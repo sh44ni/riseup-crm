@@ -6,7 +6,7 @@ triggers and cannot be modified through the application.
 import csv
 import io
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -15,7 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit_log
 from app.core.database import get_db
 from app.core.permissions import require_permission
-from app.schemas.activity import ActivityDetailResponse, ActivityFilterOptions, ActivityPage, ActivitySummary
+from app.schemas.activity import (
+    ActivityDetailResponse,
+    ActivityFilterOptions,
+    ActivityPage,
+    ActivitySummary,
+)
 from app.services import activity_log as svc
 
 router = APIRouter(prefix="/activity", tags=["Staff Activity"])
@@ -24,16 +29,16 @@ ALLOWED_ACTIONS = set(svc.ACTIONS)
 
 
 def _filters(
-    employee_id: Optional[int] = Query(None, ge=1),
-    client_id: Optional[int] = Query(None, ge=1),
-    client: Optional[str] = Query(None, max_length=120),
-    action: Optional[str] = Query(None, max_length=40),
-    category: Optional[str] = Query(None, max_length=40),
-    record_type: Optional[str] = Query(None, max_length=60),
-    date_from: Optional[datetime] = None,
-    date_to: Optional[datetime] = None,
-    q: Optional[str] = Query(None, max_length=120),
-    ip: Optional[str] = Query(None, max_length=64),
+    employee_id: int | None = Query(None, ge=1),
+    client_id: int | None = Query(None, ge=1),
+    client: str | None = Query(None, max_length=120),
+    action: str | None = Query(None, max_length=40),
+    category: str | None = Query(None, max_length=40),
+    record_type: str | None = Query(None, max_length=60),
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    q: str | None = Query(None, max_length=120),
+    ip: str | None = Query(None, max_length=64),
 ) -> svc.ActivityFilters:
     if action and action not in ALLOWED_ACTIONS:
         raise HTTPException(status_code=422, detail=f"action must be one of {sorted(ALLOWED_ACTIONS)}")
@@ -56,7 +61,7 @@ def _filters(
 @router.get("", response_model=ActivityPage)
 async def list_activity(
     filters: svc.ActivityFilters = Depends(_filters),
-    cursor: Optional[str] = Query(None, max_length=200),
+    cursor: str | None = Query(None, max_length=200),
     limit: int = Query(50, ge=1, le=svc.MAX_PAGE),
     user: Any = Depends(require_permission("activity.view")),
     db: AsyncSession = Depends(get_db),
@@ -145,7 +150,7 @@ async def get_activity_entry(
     return ActivityDetailResponse(data=detail)
 
 
-def _csv_safe(value: Optional[str]) -> str:
+def _csv_safe(value: str | None) -> str:
     """Neutralise spreadsheet formula injection in exported text."""
     if not value:
         return ""

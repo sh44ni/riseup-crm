@@ -1,49 +1,93 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Icon } from '@/components/shared/Icon';
 import { PHONE_HREF, PHONE_NUMBER } from '@/lib/utils';
+import { formatPhone, getPageAttribution, isValidUsPhone } from '@/lib/ballpark';
+import { useLeadSubmission } from '@/lib/leadSubmission';
+import { services } from '@/lib/data/services';
 import CustomSelect from '@/components/shared/CustomSelect';
-import { Turnstile } from '@/components/shared/Turnstile';
+
+const CATEGORY_BADGES: Record<string, { label: string; color: 'sky' | 'rose' | 'emerald' | 'gold' | 'slate' }> = {
+  residential: { label: 'Roofing', color: 'sky' },
+  repairs: { label: 'Repair', color: 'rose' },
+  solar: { label: 'Solar', color: 'gold' },
+  commercial: { label: 'Commercial', color: 'slate' },
+  construction: { label: 'Class B', color: 'emerald' },
+};
+
+const SERVICE_DROPDOWN_OPTIONS = [
+  ...services.map((s) => {
+    const meta = s.category ? CATEGORY_BADGES[s.category] : undefined;
+    return {
+      value: s.slug,
+      label: s.name,
+      ...(meta ? { badge: meta.label, badgeColor: meta.color } : {}),
+    };
+  }),
+  { value: 'other', label: 'Other Roofing or Construction Inquiry' },
+];
 
 export function ContactForm() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [serviceType, setServiceType] = useState('residential');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [formStartedAt, setFormStartedAt] = useState<number>(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
+  const [serviceType, setServiceType] = useState('roof-replacement');
 
-  useEffect(() => {
-    setFormStartedAt(Date.now());
-  }, []);
+
+
+  const { submissionKey, resetSubmissionKey } = useLeadSubmission();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
+    if (!isValidUsPhone(phone)) {
+      setErrorMessage('Please enter a valid 10-digit US phone number.');
+      return;
+    }
     setSubmitting(true);
+    setErrorMessage(null);
     try {
       const fd = new FormData(e.currentTarget);
+
+      const attribution = getPageAttribution();
       const body = {
+        submissionKey: submissionKey(),
         fullName: fd.get('fullName'),
-        phone: fd.get('phone'),
+        phone,
         email: fd.get('email'),
         serviceType: fd.get('serviceType'),
         address: fd.get('address'),
         message: fd.get('message'),
-        // Anti-Spam Defenses
-        business_fax: fd.get('business_fax') || '',
-        company_website: fd.get('company_website') || '',
-        contact_secondary_email: fd.get('contact_secondary_email') || '',
-        formStartedAt: formStartedAt || Date.now(),
-        turnstileToken,
+
+        ...(attribution ? { attribution } : {}),
       };
-      await fetch('/api/contact', {
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(
+          errData.detail || errData.error || 'Unable to submit your request right now. Please try again.'
+        );
+      }
+      const receipt = await res.json() as { ok?: boolean; submissionId?: string };
+      if (!receipt.ok || !receipt.submissionId) throw new Error('We could not confirm your request was received. Please retry.');
+      window.__ruTrackEvent?.('inquiry_received', { form_id: 'contact_form' });
+      resetSubmissionKey();
       setSubmitted(true);
-    } catch {
-      setSubmitted(true); // still show success to user
+    } catch (err: unknown) {
+
+
+
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to submit your request right now. Please check your connection and try again.';
+      setErrorMessage(msg);
     } finally {
       setSubmitting(false);
     }
@@ -56,11 +100,11 @@ export function ContactForm() {
           <div className="w-16 h-16 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full flex items-center justify-center mx-auto mb-4">
             <Icon name="check-circle" className="w-9 h-9" />
           </div>
-          <h3 className="text-2xl font-extrabold text-[var(--text-primary)] mb-2">
-            Request Confirmed!
-          </h3>
+          <h2 className="text-2xl font-extrabold text-[var(--text-primary)] mb-2">
+            Request Received!
+          </h2>
           <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto mb-6 leading-relaxed">
-            Thank you! Your inspection request has been routed to our San Diego project team. A licensed specialist will contact you shortly.
+            Thank you! Your request has been received. Rise Up will review your inquiry and follow up.
           </p>
           <div className="glass-chip rounded-2xl p-4 mb-6 text-left max-w-md mx-auto">
             <p className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-wider mb-1">
@@ -76,14 +120,40 @@ export function ContactForm() {
           </div>
           <button
             type="button"
-            onClick={() => setSubmitted(false)}
+            onClick={() => {
+              setSubmitted(false);
+              setErrorMessage(null);
+              setPhone('');
+
+
+
+            }}
             className="text-xs text-[var(--text-muted)] hover:text-brand-blue underline cursor-pointer"
           >
             ← Submit Another Inquiry
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+        <form onSubmit={handleSubmit}  className="space-y-4 sm:space-y-5">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div>
+                <p className="font-bold">Submission Error</p>
+                <p className="text-rose-700 mt-0.5">{errorMessage}</p>
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0 cursor-pointer transition-colors disabled:opacity-60"
+              >
+                {submitting ? 'Retrying...' : 'Retry'}
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="fullName" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5 block">
@@ -106,7 +176,14 @@ export function ContactForm() {
                 id="phone"
                 name="phone"
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 required
+                value={phone}
+                onChange={(e) => {
+                  setPhone(formatPhone(e.target.value));
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 placeholder="(760) 000-0000"
                 className="glass-input w-full px-4 py-3 rounded-xl text-sm font-medium"
               />
@@ -135,14 +212,7 @@ export function ContactForm() {
                 name="serviceType"
                 value={serviceType}
                 onChange={setServiceType}
-                options={[
-                  { value: 'residential', label: 'Residential Tile / Shingle' },
-                  { value: 'repair', label: 'Leak Diagnostic & Repair' },
-                  { value: 'commercial', label: 'Commercial Flat / TPO' },
-                  { value: 'solar', label: 'Solar Roofing Integration' },
-                  { value: 'construction', label: 'General Construction / Dry Rot' },
-                  { value: 'other', label: 'Other Inquiry' },
-                ]}
+                options={SERVICE_DROPDOWN_OPTIONS}
                 triggerClassName="glass-input rounded-xl text-sm font-medium py-2.5"
               />
             </div>
@@ -174,22 +244,17 @@ export function ContactForm() {
             />
           </div>
 
-          {/* Invisible Multi-Decoy Honeypots */}
-          <div className="opacity-0 absolute -left-[9999px] h-0 w-0 pointer-events-none overflow-hidden" aria-hidden="true" tabIndex={-1}>
-            <input type="text" name="business_fax" tabIndex={-1} autoComplete="off" defaultValue="" />
-            <input type="text" name="company_website" tabIndex={-1} autoComplete="off" defaultValue="" />
-            <input type="email" name="contact_secondary_email" tabIndex={-1} autoComplete="off" defaultValue="" />
-          </div>
-
-          {/* Cloudflare Turnstile (Managed/Invisible) */}
-          <Turnstile onVerify={(token) => setTurnstileToken(token)} />
 
           <button
             type="submit"
             disabled={submitting}
             className="w-full bg-[#2E9BF0] hover:bg-[#1C88DD] text-white font-bold text-xs uppercase tracking-wider py-4 px-8 rounded-xl shadow-xl shadow-brand-blue/30 transition-all flex items-center justify-center gap-2 cursor-pointer hover:brightness-110 disabled:opacity-75"
           >
-            <span>{submitting ? 'Submitting Request...' : 'Send Free Estimate Request'}</span>
+            <span>
+              {submitting
+                ? 'Submitting Request...'
+                : 'Send Free Estimate Request'}
+            </span>
             <Icon name="arrow-right" className="w-4 h-4" />
           </button>
 

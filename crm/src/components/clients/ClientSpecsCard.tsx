@@ -1,6 +1,7 @@
 import React from 'react';
-import { Home, Edit3, ShieldAlert, Sparkles, MapPin } from 'lucide-react';
+import { Home, Edit3 } from 'lucide-react';
 import { RoofSpecs } from '@/types/client360Types';
+import { normalizeStoriesValue, normalizeHoaValue } from '@/utils/propertySpecsUtils';
 
 interface ClientSpecsCardProps {
   specs: RoofSpecs;
@@ -14,7 +15,7 @@ export function ClientSpecsCard({ specs, onEdit }: ClientSpecsCardProps) {
         {/* Header matching mockup */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex items-center justify-center text-[#2F9FE3]">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex items-center justify-center text-sky-500">
               <Home size={16} />
             </div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-white tracking-tight">Property & Roof Specs</h3>
@@ -22,7 +23,7 @@ export function ClientSpecsCard({ specs, onEdit }: ClientSpecsCardProps) {
 
           <button
             onClick={onEdit}
-            className="text-xs font-semibold text-[#0284C7] dark:text-sky-400 hover:text-[#0369a1] dark:hover:text-sky-300 transition-colors flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <Edit3 size={12} />
             <span>Edit</span>
@@ -43,7 +44,7 @@ export function ClientSpecsCard({ specs, onEdit }: ClientSpecsCardProps) {
 
           <div className="py-2.5 flex items-center justify-between">
             <span className="text-slate-500 dark:text-slate-400 font-medium">Roof Material</span>
-            <span className="font-bold text-[#0284C7] dark:text-sky-400 text-right">{specs.roofMaterial}</span>
+            <span className="font-bold text-sky-600 dark:text-sky-400 text-right">{specs.roofMaterial}</span>
           </div>
 
           <div className="py-2.5 flex items-center justify-between">
@@ -59,15 +60,17 @@ export function ClientSpecsCard({ specs, onEdit }: ClientSpecsCardProps) {
 
           <div className="py-2.5 flex items-center justify-between">
             <span className="text-slate-500 dark:text-slate-400 font-medium">Stories / Age</span>
-            <span className="font-semibold text-slate-900 dark:text-white text-right">
-              {specs.stories !== 'Not Specified' ? specs.stories : '1-Story'}
+            <span className="font-semibold text-slate-900 dark:text-white text-right" data-testid="client-specs-stories">
+              {normalizeStoriesValue(specs.stories)}
               {specs.roofAgeYears > 0 ? ` • ${specs.roofAgeYears} yrs old` : ' • Age Unknown'}
             </span>
           </div>
 
           <div className="py-2.5 flex items-center justify-between">
             <span className="text-slate-500 dark:text-slate-400 font-medium">HOA Community</span>
-            <span className="font-semibold text-slate-900 dark:text-white text-right">{specs.hoaCommunity}</span>
+            <span className="font-semibold text-slate-900 dark:text-white text-right" data-testid="client-specs-hoa">
+              {normalizeHoaValue(specs.hoaCommunity)}
+            </span>
           </div>
 
           <div className="py-2.5 flex items-center justify-between">

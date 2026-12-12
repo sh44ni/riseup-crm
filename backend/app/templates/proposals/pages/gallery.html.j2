@@ -1,0 +1,3 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or 'Project photo documentation',document.title,'%02d'|format(page_number)) }}</div>
+<main class="gallery-layout {{ page.layout.id|replace('.','-') }}">{{ c.gallery(page_images,1 if page.layout.id == 'gallery.two' else 2,260 if page.layout.id == 'gallery.two' else 250 if page.layout.id == 'gallery.four' else 150 if page.layout.id == 'gallery.six' else 110) }}</main>
+{{ p.footer(document.company,page_number) }}</div>

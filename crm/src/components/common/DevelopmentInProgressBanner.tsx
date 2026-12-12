@@ -40,4 +40,4 @@ export function DevelopmentInProgressBanner({
   );
 }
 
-export default DevelopmentInProgressBanner;
+

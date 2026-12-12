@@ -39,10 +39,10 @@ export function WeatherColorsTab({
               key={preset.name}
               type="button"
               onClick={() => setTextColors(preset.colors)}
-              className="p-3 rounded-xl border border-slate-200 dark:border-white/10 hover:border-[#1878B8] dark:hover:border-white/30 bg-slate-50/70 hover:bg-sky-50/50 dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-all flex items-center justify-between cursor-pointer group text-left"
+              className="p-3 rounded-xl border border-slate-200 dark:border-white/10 hover:border-[#087CAE] dark:hover:border-white/30 bg-slate-50/70 hover:bg-sky-50/50 dark:bg-white/[0.02] dark:hover:bg-white/[0.05] transition-all flex items-center justify-between cursor-pointer group text-left"
             >
               <div>
-                <div className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#1878B8] dark:group-hover:text-white">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#087CAE] dark:group-hover:text-white">
                   {preset.name}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -71,7 +71,7 @@ export function WeatherColorsTab({
       {/* Granular Individual Text Color Controls */}
       <div className="space-y-4 pt-3 border-t border-slate-200/80 dark:border-white/10">
         <div className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
-          <Palette size={13} className="text-[#1878B8] dark:text-sky-400" />
+          <Palette size={13} className="text-[#087CAE] dark:text-sky-400" />
           <span>Granular Individual Text Colors</span>
         </div>
 

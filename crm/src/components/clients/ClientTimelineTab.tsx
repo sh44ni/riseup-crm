@@ -44,7 +44,7 @@ export function ClientTimelineTab({ timeline, onLogActivity }: ClientTimelineTab
   return (
     <div className="space-y-4">
       {/* Top Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 light-glass-panel glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm">
         <div className="flex items-center gap-2">
           <Filter size={15} className="text-slate-400 dark:text-slate-500" />
           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Filter Activity:</span>
@@ -82,7 +82,7 @@ export function ClientTimelineTab({ timeline, onLogActivity }: ClientTimelineTab
             </div>
 
             {/* Event Content Card */}
-            <div className="flex-1 bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-4 shadow-sm group-hover:shadow-md transition-all">
+            <div className="flex-1 light-glass-card glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-4 shadow-sm group-hover:shadow-md transition-all">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-sm text-slate-900 dark:text-white">{event.title}</h4>

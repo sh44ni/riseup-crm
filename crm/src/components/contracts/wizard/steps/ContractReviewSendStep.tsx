@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ContractStudioData } from '@/types/contractStudioTypes';
 import { Check, Send, Download, Lock, AlertCircle, Loader2, ShieldCheck, Mail, Smartphone } from 'lucide-react';
 import { buildContract, sendContract, sendContractSms } from '@/api/contractApi';
-import { API_ORIGIN } from '@/lib/api';
+import { api, API_ORIGIN } from '@/lib/api';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { useToast } from '@/context/ToastContext';
 import { buildContractPayload } from './review/payloadBuilder';
 import { ContractSummaryOverview } from './review/ContractSummaryOverview';
@@ -13,6 +15,7 @@ interface StepProps {
 }
 
 export function ContractReviewSendStep({ data, onDataChange }: StepProps) {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [isSending, setIsSending] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -75,6 +78,7 @@ export function ContractReviewSendStep({ data, onDataChange }: StepProps) {
           contractNumber: buildRes.contract_number,
           signingToken: buildRes.signing_token,
         });
+        await invalidateCrmGraph(queryClient, 'contract', { contractId: cId, leadId: data.leadId, clientId: data.clientId });
         return;
       }
 
@@ -90,6 +94,7 @@ export function ContractReviewSendStep({ data, onDataChange }: StepProps) {
         contractNumber: buildRes.contract_number,
         signingToken: buildRes.signing_token,
       });
+      await invalidateCrmGraph(queryClient, 'contract', { contractId: cId, leadId: data.leadId, clientId: data.clientId });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Unknown error';
       console.error('Send contract failed:', e);
@@ -112,18 +117,11 @@ export function ContractReviewSendStep({ data, onDataChange }: StepProps) {
         contractNumber: res.contract_number,
         signingToken: res.signing_token,
       });
+      await invalidateCrmGraph(queryClient, 'contract', { contractId: res?.contract_id, leadId: data.leadId, clientId: data.clientId });
 
       if (res?.pdf_url) {
-        const fullUrl = res.pdf_url.startsWith('http')
-          ? res.pdf_url
-          : `${API_ORIGIN}${res.pdf_url}`;
-
-        // Fetch as blob so browser directly saves the file instead of navigating to a new tab
-        const pdfResp = await fetch(fullUrl, { credentials: 'include' });
-        if (!pdfResp.ok) {
-          throw new Error(`Failed to fetch generated PDF (HTTP ${pdfResp.status})`);
-        }
-        const blob = await pdfResp.blob();
+        const fullUrl = res.pdf_url.startsWith('http') ? res.pdf_url : `${API_ORIGIN}${res.pdf_url}`;
+        const blob = await api.requestBlob(fullUrl);
         const blobUrl = URL.createObjectURL(blob);
 
         const a = document.createElement('a');
@@ -149,147 +147,118 @@ export function ContractReviewSendStep({ data, onDataChange }: StepProps) {
 
   return (
     <div className="space-y-6">
-      {/* Sent confirmation notification banner */}
       {sendSuccess || data.status === 'sent' ? (
-        <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-6 text-center animate-in fade-in">
-          <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs">
+        <div className="bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-6 text-center animate-in fade-in">
+          <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs">
             <Check size={24} strokeWidth={3} />
           </div>
-          <h3 className="text-lg font-bold text-emerald-800">Contract Dispatched to Client!</h3>
-          <p className="text-sm text-emerald-600 font-medium mt-1 max-w-xl mx-auto">
-            {sendFeedback ||
-              `The contract has been dispatched directly to ${data.clientName || 'the client'} via Email and SMS.`}
+          <h3 className="text-lg font-bold text-emerald-800 dark:text-emerald-200">Contract Dispatched to Client!</h3>
+          <p className="text-sm text-emerald-600 dark:text-emerald-400 font-medium mt-1 max-w-xl mx-auto">
+            {sendFeedback || `The contract has been dispatched directly to ${data.clientName || 'the client'} via Email and SMS.`}
           </p>
         </div>
       ) : null}
 
-      {/* Contract terms, scope, and pricing summary */}
       <ContractSummaryOverview data={data} />
 
-      {/* UNIFIED DISPATCH & DOCUMENT ACTIONS */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+      <div className="modal-inner-tile rounded-2xl p-6 space-y-6 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 pb-4">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
-              <ShieldCheck size={18} className="text-[#1878B8]" />
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+              <ShieldCheck size={18} className="text-brand-600 dark:text-sky-400" />
               <span>Contract Delivery &amp; Export</span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Dispatches the contract to the client's verified communication channels or downloads the current high-res PDF.
             </p>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200">
+          <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/10">
             CSLB Compliant
           </span>
         </div>
 
-        {/* LOCKED CLIENT CONTACT INFORMATION (Non-editable) */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-700 uppercase tracking-wider">
+        <div className="recessed-glass-input rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
             <span>Recipient Delivery Channels</span>
-            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500 lowercase">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 lowercase">
               <Lock size={11} className="text-slate-400" />
               <span>locked to client 360</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Email (Locked) */}
-            <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-slate-200">
-              <div className="w-8 h-8 rounded-lg bg-sky-50 text-[#1878B8] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 p-3 modal-inner-tile rounded-lg">
+              <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-brand-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                 <Mail size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                   Client Email
                 </div>
-                <div className="text-xs font-bold text-slate-800 truncate">
-                  {data.clientEmail || (
-                    <span className="text-amber-600 font-normal italic">Missing email (add in Client 360)</span>
-                  )}
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                  {data.clientEmail || <span className="text-amber-600 dark:text-amber-400 font-normal italic">Missing email (add in Client 360)</span>}
                 </div>
               </div>
             </div>
 
-            {/* SMS Phone (Locked) */}
-            <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-slate-200">
-              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 p-3 modal-inner-tile rounded-lg">
+              <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <Smartphone size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                   SMS Phone
                 </div>
-                <div className="text-xs font-bold text-slate-800 truncate">
-                  {data.clientPhone || (
-                    <span className="text-amber-600 font-normal italic">Missing phone (add in Client 360)</span>
-                  )}
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                  {data.clientPhone || <span className="text-amber-600 dark:text-amber-400 font-normal italic">Missing phone (add in Client 360)</span>}
                 </div>
               </div>
             </div>
           </div>
 
           {!hasContactInfo && (
-            <div className="flex items-center gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 font-medium">
-              <AlertCircle size={14} className="shrink-0 text-amber-600" />
+            <div className="flex items-center gap-2 p-2.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 rounded-lg text-xs text-amber-800 dark:text-amber-200 font-medium">
+              <AlertCircle size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
               <span>Please add the client's email or phone number via Client 360 before sending.</span>
             </div>
           )}
         </div>
 
-        {/* EXACTLY TWO BUTTONS: 1 SEND AND 1 DOWNLOAD PDF */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {/* BUTTON 1: SEND (Dispatches to Email & SMS) */}
           <button
             type="button"
             onClick={handleSendContract}
             disabled={isSending || !hasContactInfo}
-            className={`py-3.5 px-5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`py-3.5 px-5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed btn-alive-sheen ${
               sendSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                 : 'bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white hover:shadow-lg hover:scale-[1.01]'
             }`}
           >
             {isSending ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                <span>Sending via Email &amp; SMS...</span>
-              </>
+              <><Loader2 size={16} className="animate-spin" /><span>Sending via Email &amp; SMS...</span></>
             ) : sendSuccess ? (
-              <>
-                <Check size={16} strokeWidth={3} />
-                <span>Re-Send Contract (Email &amp; SMS)</span>
-              </>
+              <><Check size={16} strokeWidth={3} /><span>Re-Send Contract (Email &amp; SMS)</span></>
             ) : (
-              <>
-                <Send size={16} />
-                <span>Send Contract (Email &amp; SMS)</span>
-              </>
+              <><Send size={16} /><span>Send Contract (Email &amp; SMS)</span></>
             )}
           </button>
 
-          {/* BUTTON 2: DOWNLOAD PDF (Generates current PDF) */}
           <button
             type="button"
             onClick={handleDownloadCurrentPdf}
             disabled={isDownloading}
-            className="py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01]"
+            className="py-3.5 px-5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01]"
           >
             {isDownloading ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                <span>Compiling Current PDF...</span>
-              </>
+              <><Loader2 size={16} className="animate-spin" /><span>Compiling Current PDF...</span></>
             ) : (
-              <>
-                <Download size={16} />
-                <span>Download Contract PDF</span>
-              </>
+              <><Download size={16} /><span>Download Contract PDF</span></>
             )}
           </button>
         </div>
 
-        <p className="text-[11px] text-slate-400 text-center">
+        <p className="text-[11px] text-slate-400 dark:text-slate-500 text-center">
           Clicking Send dispatches the contract to the client's verified email and SMS with their secure signing link.
         </p>
       </div>
@@ -297,4 +266,4 @@ export function ContractReviewSendStep({ data, onDataChange }: StepProps) {
   );
 }
 
-export default ContractReviewSendStep;
+

@@ -9,7 +9,7 @@ signature is the highest ``version``. Contracts snapshot the signatory name/titl
 signatory, and the counter-sign step stamps the signature itself.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,11 +29,11 @@ _VERSION_COLUMNS = """
 """
 
 
-def _iso(value: Any) -> Optional[str]:
+def _iso(value: Any) -> str | None:
     return value.isoformat() if hasattr(value, "isoformat") else (str(value) if value else None)
 
 
-def serialize_version(row: Any, include_data: bool = False) -> Dict[str, Any]:
+def serialize_version(row: Any, include_data: bool = False) -> dict[str, Any]:
     d = dict(row)
     out = {
         "id": d.get("id"),
@@ -54,7 +54,7 @@ def serialize_version(row: Any, include_data: bool = False) -> Dict[str, Any]:
     return out
 
 
-async def get_current_signature(db: AsyncSession) -> Optional[Dict[str, Any]]:
+async def get_current_signature(db: AsyncSession) -> dict[str, Any] | None:
     """Return the current company signature (including image data) or ``None``."""
     row = (await db.execute(text(f"""
         SELECT {_VERSION_COLUMNS}, v.signature_data,
@@ -78,7 +78,7 @@ async def get_current_signature(db: AsyncSession) -> Optional[Dict[str, Any]]:
     return data
 
 
-async def get_signature_status(db: AsyncSession) -> Dict[str, Any]:
+async def get_signature_status(db: AsyncSession) -> dict[str, Any]:
     """Lightweight, image-free status used by the contract wizard."""
     row = (await db.execute(text("""
         SELECT version, signer_name, signer_title, created_at
@@ -97,7 +97,7 @@ async def get_signature_status(db: AsyncSession) -> Dict[str, Any]:
     }
 
 
-async def list_signature_history(db: AsyncSession, limit: int = 100) -> List[Dict[str, Any]]:
+async def list_signature_history(db: AsyncSession, limit: int = 100) -> list[dict[str, Any]]:
     rows = (await db.execute(
         text(f"SELECT {_VERSION_COLUMNS} FROM company_signature_versions v ORDER BY v.version DESC LIMIT :lim"),
         {"lim": limit},
@@ -105,7 +105,7 @@ async def list_signature_history(db: AsyncSession, limit: int = 100) -> List[Dic
     return [serialize_version(r) for r in rows]
 
 
-async def get_signature_version(db: AsyncSession, version: int) -> Optional[Dict[str, Any]]:
+async def get_signature_version(db: AsyncSession, version: int) -> dict[str, Any] | None:
     row = (await db.execute(
         text(f"SELECT {_VERSION_COLUMNS}, v.signature_data FROM company_signature_versions v WHERE v.version = :ver"),
         {"ver": version},
@@ -113,15 +113,15 @@ async def get_signature_version(db: AsyncSession, version: int) -> Optional[Dict
     return serialize_version(row, include_data=True) if row else None
 
 
-def is_contract_counter_signed(contract_data: Dict[str, Any]) -> bool:
+def is_contract_counter_signed(contract_data: dict[str, Any]) -> bool:
     return bool(contract_data.get("is_counter_signed") or contract_data.get("counter_signed_at"))
 
 
 async def stamp_signatory_on_contract_data(
     db: AsyncSession,
-    contract_data: Dict[str, Any],
-    signature: Optional[Dict[str, Any]] = None,
-) -> Optional[Dict[str, Any]]:
+    contract_data: dict[str, Any],
+    signature: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """
     Point every contractor reference of a not-yet-executed contract to the configured
     company signatory. Executed contracts keep the signatory they were signed with.

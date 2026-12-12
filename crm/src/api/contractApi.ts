@@ -44,6 +44,7 @@ export interface ContractRow {
   contract_number: string;
   status: 'draft' | 'sent' | 'client_signed' | 'signed' | string;
   is_archived?: boolean;
+  is_uploaded?: boolean;
   client_signed_at?: string | null;
   counter_signed_at?: string | null;
   created_at: string;
@@ -102,6 +103,52 @@ export async function buildContract(
   return api.request('/admin/contracts/build', {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+export interface UploadContractPayload {
+  file: File;
+  leadId?: string | number | null;
+  clientId?: string | number | null;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  contractPrice?: string | number | null;
+  notes?: string;
+  sendEmail?: boolean;
+}
+
+export async function uploadContractPdf(payload: UploadContractPayload): Promise<{
+  ok: boolean;
+  success: boolean;
+  contract_id: number;
+  contract_number: string;
+  pdf_url: string;
+  status: string;
+  email_sent?: boolean;
+  simulated?: boolean;
+  message: string;
+}> {
+  const form = new FormData();
+  form.append('file', payload.file);
+  if (payload.leadId != null && String(payload.leadId) !== '') {
+    form.append('leadId', String(payload.leadId));
+  }
+  if (payload.clientId != null && String(payload.clientId) !== '') {
+    form.append('clientId', String(payload.clientId));
+  }
+  if (payload.customerName) form.append('customerName', payload.customerName);
+  if (payload.customerEmail) form.append('customerEmail', payload.customerEmail);
+  if (payload.customerPhone) form.append('customerPhone', payload.customerPhone);
+  if (payload.contractPrice != null && String(payload.contractPrice) !== '') {
+    form.append('contractPrice', String(payload.contractPrice));
+  }
+  if (payload.notes) form.append('notes', payload.notes);
+  form.append('sendEmail', payload.sendEmail ? 'true' : 'false');
+
+  return api.request('/admin/contracts/upload', {
+    method: 'POST',
+    body: form,
   });
 }
 
@@ -179,7 +226,7 @@ export async function unarchiveContract(contractId: number | string): Promise<{ 
   });
 }
 
-export async function signContract(
+async function signContract(
   contractId: number,
   signedBy: string,
   signatureDate?: string
@@ -231,6 +278,6 @@ export async function signPublicContract(
 }
 
 /** Returns the URL to preview/download the contract PDF in a new tab. */
-export function previewContractUrl(contractId: number): string {
+function previewContractUrl(contractId: number): string {
   return `${API_BASE}/admin/contracts/${contractId}/preview`;
 }

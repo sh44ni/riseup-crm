@@ -1,35 +1,35 @@
+import asyncio
 import os
 import time
-import asyncio
-from datetime import date, timedelta
-from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, Response
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.logger import setup_logging, get_logger
+from app.api.docs_notes import DOCS_DESCRIPTION
+from app.api.router import api_router
 from app.core.config import settings
 from app.core.database import engine
-from app.core.redis import init_redis, close_redis, get_redis
 from app.core.errors import DomainError
-from app.api.router import api_router
-from app.api.docs_notes import DOCS_DESCRIPTION
+from app.core.logger import get_logger, setup_logging
+from app.core.redis import close_redis, get_redis, init_redis
 from app.middlewares.telemetry import TelemetryMiddleware
+
 logger = get_logger(__name__)
 
-STATIC_DEV_DIR = os.path.join(os.path.dirname(__file__), "static", "developer")
 STATIC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "static"))
+STATIC_DEV_DIR = os.path.join(STATIC_DIR, "developer")
 os.makedirs(STATIC_DIR, exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # ── Startup ──
-    logger.info(f"Starting Rise Up Roofing FastAPI backend & Developer Engine...")
+    logger.info("Starting Rise Up Roofing FastAPI backend & Developer Engine...")
     setup_logging()
     from app.core.sentry import init_sentry
     init_sentry()
@@ -40,58 +40,143 @@ async def lifespan(app: FastAPI):
         from sqlalchemy import text
         async with engine.begin() as conn:
             await conn.execute(text("SELECT 1"))
-            await conn.execute(text("""
-                CREATE TABLE IF NOT EXISTS spam_attempts (
-                    id BIGSERIAL PRIMARY KEY,
-                    block_reason VARCHAR(64) NOT NULL,
-                    block_detail TEXT,
-                    form_type VARCHAR(64),
-                    ip_address VARCHAR(128),
-                    user_agent TEXT,
-                    page_referer TEXT,
-                    payload_snapshot JSONB,
-                    submitted_at TIMESTAMPTZ DEFAULT NOW()
-                )
-            """))
-            await conn.execute(text("CREATE INDEX IF NOT EXISTS idx_spam_attempts_submitted_at ON spam_attempts (submitted_at DESC)"))
-            await conn.execute(text("CREATE INDEX IF NOT EXISTS idx_spam_attempts_block_reason ON spam_attempts (block_reason)"))
-            for stmt in [
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS line_items JSONB DEFAULT '[]'::jsonb",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_terms TEXT DEFAULT 'Due Upon Receipt'",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pdf_url TEXT",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS sent_to_email TEXT",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS balance NUMERIC(10, 2)",
-                "ALTER TABLE payments ADD COLUMN IF NOT EXISTS notes TEXT",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS subtotal_amount NUMERIC(12, 2)",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12, 2) DEFAULT 0",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS tax_rate NUMERIC(6, 3) DEFAULT 0",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(12, 2) DEFAULT 0",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(12, 2) DEFAULT 0",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS accepted_methods JSONB DEFAULT '[]'::jsonb",
-                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_instructions TEXT",
-                "CREATE SEQUENCE IF NOT EXISTS invoice_number_seq START WITH 1000",
-                "UPDATE invoices SET status = 'pending' WHERE status IN ('sent', 'draft')",
-            ]:
-                await conn.execute(text(stmt))
-            os.makedirs(os.path.join(STATIC_DIR, "uploads", "invoices"), exist_ok=True)
-        logger.warning("Async PostgreSQL connection, spam_attempts, and invoices schema healthy.")
+            got_lock = (await conn.execute(text("SELECT pg_try_advisory_xact_lock(948271)"))).scalar()
+            if got_lock:
+                await conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS spam_attempts (
+                        id BIGSERIAL PRIMARY KEY,
+                        block_reason VARCHAR(64) NOT NULL,
+                        block_detail TEXT,
+                        form_type VARCHAR(64),
+                        ip_address VARCHAR(128),
+                        user_agent TEXT,
+                        page_referer TEXT,
+                        payload_snapshot JSONB,
+                        submitted_at TIMESTAMPTZ DEFAULT NOW()
+                    )
+                """))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS idx_spam_attempts_submitted_at ON spam_attempts (submitted_at DESC)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS idx_spam_attempts_block_reason ON spam_attempts (block_reason)"))
+                ddl_statements = """
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS line_items JSONB DEFAULT '[]'::jsonb;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_terms TEXT DEFAULT 'Due Upon Receipt';
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pdf_url TEXT;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS sent_to_email TEXT;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS balance NUMERIC(10, 2);
+                    ALTER TABLE payments ADD COLUMN IF NOT EXISTS notes TEXT;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS subtotal_amount NUMERIC(12, 2);
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12, 2) DEFAULT 0;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS tax_rate NUMERIC(6, 3) DEFAULT 0;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(12, 2) DEFAULT 0;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(12, 2) DEFAULT 0;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS accepted_methods JSONB DEFAULT '[]'::jsonb;
+                    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_instructions TEXT;
+                    CREATE SEQUENCE IF NOT EXISTS invoice_number_seq START WITH 1000;
+                    ALTER TABLE warranties ALTER COLUMN job_id DROP NOT NULL;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS template_key TEXT DEFAULT 'combined_30_10';
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS project_title TEXT;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS material_subtitle TEXT;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS representative_name TEXT;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS representative_email TEXT;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS signature_type TEXT DEFAULT 'typed';
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS signature_data TEXT;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS pdf_url TEXT;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;
+                    ALTER TABLE warranties ADD COLUMN IF NOT EXISTS sent_to_email TEXT;
+                    ALTER TABLE users ADD COLUMN IF NOT EXISTS warranty_signer_name TEXT;
+                    ALTER TABLE users ADD COLUMN IF NOT EXISTS warranty_signature_type TEXT DEFAULT 'typed';
+                    ALTER TABLE users ADD COLUMN IF NOT EXISTS warranty_signature_data TEXT;
+                    ALTER TABLE client_documents ALTER COLUMN file_size TYPE TEXT USING file_size::text;
+                    ALTER TABLE client_documents ALTER COLUMN file_url DROP NOT NULL;
+                    ALTER TABLE client_documents ADD COLUMN IF NOT EXISTS url TEXT;
+                    ALTER TABLE client_documents ADD COLUMN IF NOT EXISTS doc_type TEXT;
+                    CREATE INDEX IF NOT EXISTS ix_client_documents_client_id ON client_documents (client_id);
+                    ALTER TABLE clients ADD COLUMN IF NOT EXISTS state TEXT DEFAULT 'CA';
+                    ALTER TABLE leads ADD COLUMN IF NOT EXISTS state TEXT DEFAULT 'CA';
+                """
+                for stmt in ddl_statements.split(";"):
+                    if stmt.strip():
+                        await conn.execute(text(stmt.strip()))
+                from app.core.permissions import seed_system_rbac
+                await seed_system_rbac(conn)
+        logger.warning("Async PostgreSQL connection, spam_attempts, invoices, and warranties schema healthy.")
     except Exception as e:
         logger.warning(f"Startup connection/schema notice: {e}")
 
-    # Seed system RBAC permissions and default Owner role
+    try:
+        from sqlalchemy import text
+        from app.services.sync import parse_address_components
+        from app.utils.formatting import format_city_name, format_person_name, format_street_address, format_zip_code
+        async with engine.begin() as conn:
+            await conn.execute(text("ALTER TABLE clients ADD COLUMN IF NOT EXISTS state TEXT DEFAULT 'CA'"))
+            await conn.execute(text("ALTER TABLE leads ADD COLUMN IF NOT EXISTS state TEXT DEFAULT 'CA'"))
+
+            c_rows = (await conn.execute(text("SELECT id, full_name, address, city, zip, state FROM clients"))).mappings().all()
+            for r in c_rows:
+                new_name = format_person_name(r["full_name"]) or r["full_name"]
+                parsed = parse_address_components(r["address"], r["city"], r["zip"], r["state"])
+                new_addr = parsed["address"] or ("Address Pending" if r["address"] else None)
+                new_city = parsed["city"]
+                new_zip = parsed["zip"] or (format_zip_code(r["zip"]) if r["zip"] else None)
+                new_state = parsed["state"] or "CA"
+                if (new_name, new_addr, new_city, new_zip, new_state) != (r["full_name"], r["address"], r["city"], r["zip"], r["state"]):
+                    await conn.execute(
+                        text("UPDATE clients SET full_name = :n, address = :a, city = :c, zip = :z, state = :s WHERE id = :id"),
+                        {"n": new_name, "a": new_addr, "c": new_city, "z": new_zip, "s": new_state, "id": r["id"]},
+                    )
+
+            l_rows = (await conn.execute(text("SELECT id, full_name, address, city, zip, state FROM leads"))).mappings().all()
+            for r in l_rows:
+                new_name = format_person_name(r["full_name"]) or r["full_name"]
+                parsed = parse_address_components(r["address"], r["city"], r["zip"], r["state"])
+                new_addr = parsed["address"] or ("Address Pending" if r["address"] else None)
+                new_city = parsed["city"]
+                new_zip = parsed["zip"] or (format_zip_code(r["zip"]) if r["zip"] else None)
+                new_state = parsed["state"] or "CA"
+                if (new_name, new_addr, new_city, new_zip, new_state) != (r["full_name"], r["address"], r["city"], r["zip"], r["state"]):
+                    await conn.execute(
+                        text("UPDATE leads SET full_name = :n, address = :a, city = :c, zip = :z, state = :s WHERE id = :id"),
+                        {"n": new_name, "a": new_addr, "c": new_city, "z": new_zip, "s": new_state, "id": r["id"]},
+                    )
+
+            for tbl in ("estimates", "contracts", "jobs"):
+                try:
+                    t_rows = (await conn.execute(text(f"SELECT id, customer_name, address, city, zip FROM {tbl}"))).mappings().all()
+                    for r in t_rows:
+                        new_name = format_person_name(r["customer_name"]) if r["customer_name"] else r["customer_name"]
+                        new_addr = format_street_address(r["address"]) if r["address"] else r["address"]
+                        new_city = format_city_name(r["city"]) if r["city"] else r["city"]
+                        new_zip = format_zip_code(r["zip"]) if r["zip"] else r["zip"]
+                        if (new_name, new_addr, new_city, new_zip) != (r["customer_name"], r["address"], r["city"], r["zip"]):
+                            await conn.execute(
+                                text(f"UPDATE {tbl} SET customer_name = :n, address = :a, city = :c, zip = :z WHERE id = :id"),
+                                {"n": new_name, "a": new_addr, "c": new_city, "z": new_zip, "id": r["id"]},
+                            )
+                except Exception:
+                    pass
+    except Exception as e:
+        logger.warning(f"Startup formatting normalization notice: {e}")
+
     try:
         async with engine.begin() as conn:
-            from app.core.permissions import seed_system_rbac
-            await seed_system_rbac(conn)
+            for sub in ("invoices", "warranties", "clients"):
+                os.makedirs(os.path.join(STATIC_DIR, "uploads", sub), exist_ok=True)
+            from app.api.admin import client_warranties as _cw
+            _cw._SCHEMA_ENSURED = True
     except Exception as e:
-        logger.warning(f"Startup RBAC seeding notice: {e}")
+        logger.warning(f"Startup uploads notice: {e}")
 
     # Background task: take daily stats snapshot + backfill
     async def _take_snapshot():
-        from app.core.database import async_session_factory
+        from datetime import date as _date
+        from datetime import datetime as _datetime
+        from datetime import time as _time
+        from datetime import timedelta as _timedelta
+
         from sqlalchemy import text as _text
-        from datetime import date as _date, datetime as _datetime, time as _time, timedelta as _timedelta
+
+        from app.core.database import async_session_factory
         try:
             async with async_session_factory() as session:
                 # Backfill last 30 days if empty
@@ -118,7 +203,7 @@ async def lifespan(app: FastAPI):
                             ON CONFLICT (snapshot_date) DO NOTHING
                         """), {"snap_date": snap_date, "cutoff_dt": cutoff_dt})
                     await session.commit()
-                    logger.info(f"Backfilled 31 days of dashboard history")
+                    logger.info("Backfilled 31 days of dashboard history")
                 else:
                     # Just take today's snapshot
                     await session.execute(_text("""
@@ -147,7 +232,7 @@ async def lifespan(app: FastAPI):
                             total_pipeline_value = EXCLUDED.total_pipeline_value
                     """))
                     await session.commit()
-                    logger.info(f"Today's dashboard snapshot recorded")
+                    logger.info("Today's dashboard snapshot recorded")
         except Exception as e:
             logger.error(f"Error: {e}")
     
@@ -157,7 +242,16 @@ async def lifespan(app: FastAPI):
     avatars_dir = os.path.join(STATIC_DIR, "uploads", "avatars")
     os.makedirs(avatars_dir, exist_ok=True)
 
-    yield
+    from app.services.lead_intake_worker import run_worker
+    intake_worker = asyncio.create_task(run_worker())
+    try:
+        yield
+    finally:
+        intake_worker.cancel()
+        try:
+            await intake_worker
+        except asyncio.CancelledError:
+            pass
     # ── Shutdown ──
     logger.info("Shutting down Rise Up Roofing FastAPI backend...")
     await close_redis()
@@ -213,11 +307,12 @@ app.add_middleware(TelemetryMiddleware)
 
 # ── Enterprise Security Headers & No-Store Middleware ──
 from app.middlewares.security_headers import SecurityHeadersMiddleware
+
 app.add_middleware(SecurityHeadersMiddleware)
 
 
 # ── Custom Error Handlers with CORS Header Preservation ──
-def _is_allowed_origin(origin: Optional[str]) -> bool:
+def _is_allowed_origin(origin: str | None) -> bool:
     if not origin:
         return False
     if origin in origins or origin.endswith(".riseuprac.com"):
@@ -323,6 +418,7 @@ async def _check_redis() -> bool:
 
 
 from sqlalchemy.exc import SQLAlchemyError
+
 from app.schemas.health import HealthCheckResponse, ReadinessCheckResponse
 
 
@@ -334,7 +430,7 @@ async def _check_migrations() -> bool:
                 res = await conn.execute(_text("SELECT version_num FROM alembic_version LIMIT 1"))
                 return bool(res.scalar_one_or_none())
         return await asyncio.wait_for(_probe(), timeout=HEALTH_CHECK_TIMEOUT_SECONDS)
-    except (SQLAlchemyError, asyncio.TimeoutError, OSError):
+    except (TimeoutError, SQLAlchemyError, OSError):
         logger.warning("Readiness check: migrations unreachable or not applied")
         return False
 

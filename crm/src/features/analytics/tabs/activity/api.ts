@@ -7,7 +7,7 @@ import type {
   ActivitySummary,
 } from './types';
 
-export function filtersToQuery(filters: ActivityFilters, extra: Record<string, string> = {}): string {
+function filtersToQuery(filters: ActivityFilters, extra: Record<string, string> = {}): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries({ ...filters, ...extra })) {
     if (value !== undefined && value !== null && String(value).trim() !== '') {
@@ -33,14 +33,9 @@ export const activityApi = {
   filterOptions(): Promise<ActivityFilterOptions> {
     return httpClient.get<ActivityFilterOptions>('/admin/activity/filters');
   },
-  /** Downloads the filtered CSV (cookie/bearer auth, so fetch + blob rather than a bare link). */
+  /** Downloads the filtered CSV (cookie/bearer auth, so httpClient.getBlob rather than a bare link). */
   async exportCsv(filters: ActivityFilters): Promise<void> {
-    const res = await fetch(`/api/admin/activity/export.csv${filtersToQuery(filters)}`, {
-      credentials: 'include',
-      headers: httpClient.getAuthHeaders('GET'),
-    });
-    if (!res.ok) throw new Error(`Export failed (${res.status})`);
-    const blob = await res.blob();
+    const blob = await httpClient.getBlob(`/admin/activity/export.csv${filtersToQuery(filters)}`);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, ShieldCheck, UserCheck } from 'lucide-react';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
+import { useCompany } from '@/context/CompanyContext';
 
 interface ClientDirectoryHeroProps {
   searchQuery: string;
@@ -25,6 +26,7 @@ export function ClientDirectoryHero({
   isOwnOnly,
   totalClientsCount,
 }: ClientDirectoryHeroProps) {
+  const { company } = useCompany();
   return (
     <CrmPageHero
       pageId="clients"
@@ -62,20 +64,20 @@ export function ClientDirectoryHero({
         ) : undefined
       }
       bottomRightBadges={
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-[11px] font-semibold text-slate-700">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
           {isOwnOnly && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/90 dark:border-indigo-800/60 text-[10px] font-bold text-indigo-800 dark:text-indigo-300 shadow-2xs shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
               <span>My Clients Only</span>
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/90 border border-emerald-200/90 text-[10px] font-bold text-emerald-800 shadow-2xs shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800/60 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 shadow-2xs shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>{totalClientsCount} Verified Records</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50/90 border border-sky-200/90 text-[10px] font-bold text-sky-800 shadow-2xs shrink-0">
-            <ShieldCheck size={11} className="text-sky-600" />
-            <span>CSLB #1084221</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50/90 dark:bg-sky-950/60 border border-sky-200/90 dark:border-sky-800/60 text-[10px] font-bold text-sky-800 dark:text-sky-300 shadow-2xs shrink-0">
+            <ShieldCheck size={11} className="text-sky-600 dark:text-sky-400" />
+            <span>CSLB #{company.licenseNumber}</span>
           </span>
         </div>
       }

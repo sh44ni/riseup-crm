@@ -9,14 +9,14 @@
 import { httpClient } from '@/shared/api/client';
 import { TeamOperationEvent, CalendarStats, CalendarWeather } from '@/types/calendarTypes';
 
-export interface CalendarEventsApiResponse {
+interface CalendarEventsApiResponse {
   success: boolean;
   data: TeamOperationEvent[];
   events?: TeamOperationEvent[];
   message?: string;
 }
 
-export interface SingleCalendarEventApiResponse {
+interface SingleCalendarEventApiResponse {
   success: boolean;
   data: TeamOperationEvent;
   task?: { id: number };
@@ -58,7 +58,7 @@ export async function fetchCalendarEventsFromBackend(params?: {
   }
 }
 
-export const fetchCalendarOperations = fetchCalendarEventsFromBackend;
+const fetchCalendarOperations = fetchCalendarEventsFromBackend;
 
 /**
  * Fallback to legacy events endpoint
@@ -165,12 +165,12 @@ export async function createCalendarEventOnBackend(
       };
     }
     return event;
-  } catch {
-    return null;
+  } catch (err) {
+    throw err;
   }
 }
 
-export const createTeamTask = createCalendarEventOnBackend;
+const createTeamTask = createCalendarEventOnBackend;
 
 /**
  * Update an existing operation or task on the backend
@@ -203,12 +203,12 @@ export async function updateCalendarEventOnBackend(
     }
     await httpClient.patch<unknown>('/admin/tasks', payload);
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    throw err;
   }
 }
 
-export const updateTeamTask = updateCalendarEventOnBackend;
+const updateTeamTask = updateCalendarEventOnBackend;
 
 /**
  * Toggle task completion status
@@ -224,9 +224,9 @@ export async function deleteCalendarEventOnBackend(id: string): Promise<boolean>
   try {
     await httpClient.delete<unknown>(`/admin/tasks?id=${encodeURIComponent(id)}`);
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    throw err;
   }
 }
 
-export const deleteTeamTask = deleteCalendarEventOnBackend;
+const deleteTeamTask = deleteCalendarEventOnBackend;

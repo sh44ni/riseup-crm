@@ -171,5 +171,108 @@ describe('clientAdapter and isClientLost logic', () => {
       expect(videoItem?.fileSize).toBe('50.0 MB');
       expect(videoItem?.uploadedBy).toBe('Drone Pilot Sarah');
     });
+
+    it('restores reactivated client to active_job with pipeline stage banner and win-back touchpoint tasks', () => {
+      const raw: BackendClient = {
+        id: 85,
+        full_name: 'Reactivated Homeowner',
+        status: 'active_job',
+        client_category: 'new_client',
+        lost_reason: null,
+        lead_lost_reason: null,
+        lead_pipeline_stage: 'follow_up',
+        lead_estimated_value: 18500,
+        created_at: '2026-01-01T00:00:00Z',
+      };
+
+      const record = backendClientToClient360(raw, {
+        tasks: [
+          {
+            id: 501,
+            title: 'Win-Back Touchpoint 1: Re-Engagement Call & Homeowner Status Check',
+            event_type: 'win_back',
+            due_at: '2026-10-16T12:00:00Z',
+            priority: 'high',
+            completed_at: null,
+          },
+        ],
+      });
+
+      expect(record.status).toBe('active_job');
+      expect(isClientLost(record)).toBe(false);
+      expect(record.lossPostMortem).toBeUndefined();
+      expect(record.activeJob).toBeDefined();
+      expect(record.activeJob?.stage).toBe('FOLLOW-UP • WIN-BACK');
+      expect(record.activeJob?.contractValue).toBe(18500);
+      expect(record.tasks).toHaveLength(1);
+      expect(record.tasks[0].isWinBackTask).toBe(true);
+    });
+
+    it('maps actual backend warranty DB columns into completedJob and warrantySummary.certificates', () => {
+      const raw: BackendClient = {
+        id: 90,
+        full_name: 'Warranty Homeowner',
+        status: 'completed',
+        client_category: 'existing_client',
+        created_at: '2026-01-01T00:00:00Z',
+      };
+
+      const record = backendClientToClient360(raw, {
+        warranties: [
+          {
+            id: 12,
+            warranty_number: 'WRN-2026-999',
+            manufacturer: 'Owens Corning Platinum',
+            workmanship_years: 25,
+            materials_years: 50,
+            coverage_summary: 'Full system non-prorated coverage',
+            issue_date: '2026-03-01',
+            expiration_date: '2051-03-01',
+            status: 'active',
+          },
+        ],
+      });
+
+      expect(record.completedJob?.warrantyCertNumber).toBe('WRN-2026-999');
+      expect(record.completedJob?.warrantyExpires).toBe('2051-03-01');
+      expect(record.warrantySummary.certificates).toHaveLength(1);
+      const cert = record.warrantySummary.certificates[0];
+      expect(cert.certificateNumber).toBe('WRN-2026-999');
+      expect(cert.certNumber).toBe('WRN-2026-999');
+      expect(cert.provider).toBe('Owens Corning Platinum');
+      expect(cert.issuer).toBe('Owens Corning Platinum');
+      expect(cert.durationYears).toBe(25);
+      expect(cert.termYears).toBe(25);
+      expect(cert.coverageDetails).toBe('Full system non-prorated coverage');
+      expect(cert.coverage).toBe('Full system non-prorated coverage');
+      expect(cert.expiresAt).toBe('2051-03-01');
+      expect(cert.validUntil).toBe('2051-03-01');
+    });
+
+    it('reports collectedCash === 0 and pendingDeposit === 15000 for unpaid invoices when total_paid is null', () => {
+      const raw: BackendClient = {
+        id: 95,
+        full_name: 'Unpaid Invoice Homeowner',
+        status: 'active_job',
+        client_category: 'existing_client',
+        total_paid: null,
+        created_at: '2026-01-01T00:00:00Z',
+      };
+
+      const record = backendClientToClient360(raw, {
+        invoices: [
+          {
+            id: 301,
+            invoice_number: 'INV-2026-0301',
+            amount: 15000,
+            balance: 15000,
+            status: 'sent',
+            due_date: '2026-04-01',
+          },
+        ],
+      });
+      expect(record.billingSummary.collectedCash).toBe(0);
+      expect(record.billingSummary.pendingDeposit).toBe(15000);
+    });
   });
 });

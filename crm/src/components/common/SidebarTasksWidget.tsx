@@ -46,8 +46,8 @@ export function SidebarTasksWidget() {
             ======================================================== */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 leading-none">
-            <h3 className="text-xs font-bold text-[#1F1F1F] dark:text-white">Tasks</h3>
-            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-white/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-white/80 dark:border-white/10 shadow-2xs">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Tasks</h3>
+            <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 shadow-2xs">
               {tasks.length}
             </span>
             <span className="text-[9px] text-slate-400 dark:text-slate-400 font-medium ml-1">
@@ -57,12 +57,22 @@ export function SidebarTasksWidget() {
 
           <Link
             to="/tasks?tab=personal_notes"
-            className="text-[9.5px] font-bold text-[#0284c7] hover:text-[#0369a1] dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-0.5 group transition-colors"
+            className="text-[9.5px] font-bold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-0.5 group transition-colors"
           >
             <span>Tasks</span>
             <ArrowRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
+
+        {/* Live Progress Bar */}
+        {tasks.length > 0 && (
+          <div className="h-1 w-full rounded-full bg-slate-200/70 dark:bg-slate-800/80 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-500 ease-out"
+              style={{ width: `${Math.max(progressPercent, completedCount > 0 ? 12 : 4)}%` }}
+            />
+          </div>
+        )}
 
         {/* ========================================================
             2. STICKY NOTE CARDS (Authentic Pastel Tint & Aligned Badges)
@@ -74,7 +84,7 @@ export function SidebarTasksWidget() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="mt-1 text-[9.5px] font-bold text-[#0284c7] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="mt-1 text-[9.5px] font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus size={10} /> Add sticky note
               </button>
@@ -91,7 +101,7 @@ export function SidebarTasksWidget() {
                 <div
                   key={task.id}
                   onClick={() => setSelectedTaskForDetail(task)}
-                  className={`group relative p-2 pl-3 rounded-xl transition-all border cursor-pointer ${
+                  className={`group relative p-2 pl-3 rounded-xl transition-all duration-200 border cursor-pointer hover:-translate-y-0.5 ${
                     task.completed
                       ? 'bg-white/40 dark:bg-slate-900/40 border-slate-200/70 dark:border-white/10 opacity-70 backdrop-blur-xs'
                       : `${theme.bg} ${theme.border} ${theme.hoverBorder} shadow-2xs hover:shadow-xs`
@@ -115,8 +125,8 @@ export function SidebarTasksWidget() {
                       aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
                       className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-all shrink-0 mt-0.5 cursor-pointer ${
                         task.completed
-                          ? 'bg-emerald-500 border-emerald-500 text-white shadow-2xs'
-                          : 'border-slate-300 dark:border-slate-600 group-hover:border-[#0284c7] bg-white/90 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700'
+                          ? 'bg-emerald-500 border-emerald-500 text-white shadow-2xs scale-105'
+                          : 'border-slate-300 dark:border-slate-600 group-hover:border-sky-600 bg-white/90 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700'
                       }`}
                     >
                       {task.completed && <Check size={9} className="stroke-[3]" />}
@@ -177,9 +187,9 @@ export function SidebarTasksWidget() {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="w-full py-1.5 px-3 rounded-xl liquid-glass-btn text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-[#0284c7] dark:hover:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-2xs"
+          className="w-full py-1.5 px-3 rounded-xl liquid-glass-btn text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-2xs"
         >
-          <Plus size={11} className="text-slate-400 group-hover:text-[#0284c7] transition-colors" />
+          <Plus size={11} className="text-slate-400 group-hover:text-sky-600 transition-colors" />
           <span>Add Task</span>
         </button>
       </div>

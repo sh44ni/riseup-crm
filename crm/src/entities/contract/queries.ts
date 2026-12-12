@@ -20,7 +20,7 @@ export function useContractsListQuery(
   });
 }
 
-export function useContractsByLeadQuery(leadId: number | string, options?: { enabled?: boolean }) {
+function useContractsByLeadQuery(leadId: number | string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['contracts', 'by-lead', String(leadId)] as const,
     queryFn: () => getContractsByLead(Number(leadId)),
@@ -29,7 +29,7 @@ export function useContractsByLeadQuery(leadId: number | string, options?: { ena
   });
 }
 
-export function useDraftContractByLeadQuery(leadId: number | string, options?: { enabled?: boolean }) {
+function useDraftContractByLeadQuery(leadId: number | string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['contracts', 'draft-by-lead', String(leadId)] as const,
     queryFn: () => getDraftContractByLead(leadId),

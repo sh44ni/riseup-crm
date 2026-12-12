@@ -1,0 +1,14 @@
+{{header()}}{{title(c.scopeTitleNavy,c.scopeTitleBlue,35,252,1033,'big')}}
+<p class="a subheading" style="left:50px;top:315px;width:1000px">{{field(c.scopePersonalization.replace('{name}',client.name),'content.scopePersonalization')}}</p>
+<p class="a note" style="left:50px;top:345px;width:1000px">{{ field(c.scopeNote, 'content.scopeNote') }}</p>
+{% set service = proposal.services[0] %}{% set service_index = 0 %}
+<div class="a panel-title repair-title" style="left:25px;top:375px;width:760px;height:80px"><span class="number">01</span><img src="{{art['repair-icon']}}" alt="">{{field(service.title,'services.'~service_index~'.title')}}</div>
+{% set offsets=[466,565,713,852,993,1132] %}{% set heights=[91,139,129,132,132,90] %}{% set widths=[610,568,540,552,550,455] %}
+{% for stage in proposal.stages %}{% set stage_index = loop.index0 %}<div class="repair-stage" style="top:{{offsets[loop.index0]}}px;height:{{heights[loop.index0]}}px;width:{{widths[loop.index0]}}px" data-fit><span class="number">{{'%02d'|format(loop.index)}}</span><h3>{{field(stage.title,'stages.'~stage_index~'.title')}}</h3><ul class="bullets">{% for bullet in stage.bullets %}<li>{{field(bullet,'stages.'~stage_index~'.bullets.'~loop.index0)}}</li>{% endfor %}</ul></div>{% endfor %}
+{{photo('scope-aerial',650,395,425,280,clip='polygon(20% 0,100% 0,100% 100%,0 100%)')}}
+{{photo('scope-detail',638,685,437,205,true)}}
+<div class="a panel repair-product" style="left:596px;top:862px;width:475px;height:229px"><img class="a" src="{{art['underlayment-icon']}}" alt="" style="left:78px;top:5px;width:63px;height:65px"><h3 class="a" style="left:154px;top:4px;width:310px;font-size:22px;color:#1532ff">{{ field(c.productTitle, 'content.productTitle') }}</h3><p class="a" style="left:154px;top:31px;width:310px;font-size:18px;line-height:20px">{{ field(c.productDescription, 'content.productDescription') }}</p>{{photo('product-repair',0,90,473,135,fit='contain')}}</div>
+<div class="a investment repair-investment" style="left:515px;top:1099px;width:557px;height:89px">{{ field(c.investment, 'content.investment') }}<div class="repair-price"><strong>{{field(service.price|price,'services.'~service_index~'.price')}}</strong><span>{{field(service.priceCaption,'services.'~service_index~'.priceCaption')}}</span></div><span class="discount-ribbon">{{field(c.discount,'content.discount')}}</span></div>
+<div class="a warranty-strip" style="left:515px;top:1192px;width:557px;height:43px">{{icon('shield')}}{{field(service.warranty,'services.'~service_index~'.warranty')}}</div>
+<div class="a original-price" style="left:650px;top:1238px;background:white;font-size:24px"><s>{{field(service.originalPrice|price,'services.'~service_index~'.originalPrice')}}</s> {{ field(c.originalPrice, 'content.originalPrice') }}</div>
+{{inclusions(1245,40,1030)}}

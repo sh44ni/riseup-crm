@@ -34,8 +34,8 @@ export function ClaimLeadModal({
     try {
       await onConfirm();
       onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to claim lead. Please try again.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to claim lead. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -50,10 +50,10 @@ export function ClaimLeadModal({
   return createPortal(
     <div
       onClick={handleCancel}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md modal-backdrop-enter"
     >
       <div
-        className="relative w-full max-w-md rounded-3xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-3xl border border-white/90 dark:border-white/10 shadow-[0_25px_90px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_90px_rgba(0,0,0,0.85)] p-6 space-y-5 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-3xl modal-glass-shell modal-spring-enter p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Specular top bevel */}
@@ -85,7 +85,7 @@ export function ClaimLeadModal({
         </div>
 
         {/* Lead Context Summary Card */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 space-y-2">
+        <div className="p-3.5 rounded-2xl modal-inner-tile space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-sm font-black text-slate-900 dark:text-white truncate">
               {leadName || 'Lead Details'}
@@ -100,7 +100,7 @@ export function ClaimLeadModal({
           <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-200/60 dark:border-white/5">
             {service && (
               <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-semibold truncate">
-                <Briefcase size={12} className="text-[#1878B8] shrink-0" />
+                <Briefcase size={12} className="text-sky-600 dark:text-sky-400 shrink-0" />
                 <span className="truncate">{service}</span>
               </div>
             )}
@@ -120,7 +120,7 @@ export function ClaimLeadModal({
         </div>
 
         {/* Confirmation Body Description */}
-        <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/40 text-xs text-sky-900 dark:text-sky-200 space-y-1">
+        <div className="p-3.5 rounded-2xl modal-inner-tile bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/40 text-xs text-sky-900 dark:text-sky-200 space-y-1">
           <p className="font-semibold leading-relaxed">
             Are you sure you want to claim this lead?
           </p>
@@ -150,7 +150,7 @@ export function ClaimLeadModal({
             type="button"
             onClick={handleConfirm}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="btn-alive-sheen px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting ? (
               <>

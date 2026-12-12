@@ -72,7 +72,7 @@ export const jobs: Job[] = [
     title: 'Administrative Staff',
     department: 'Office',
     employmentType: 'full-time',
-    description: 'Handle scheduling, client calls, paperwork, and support daily office operations at our San Diego headquarters. You are the organizational backbone that keeps our projects running smoothly.',
+    description: 'Handle scheduling, client calls, paperwork, and support daily office operations at our Oceanside office (2182 S El Camino Real, Oceanside, CA 92054). You are the organizational backbone that keeps our projects running smoothly.',
     responsibilities: [
       'Answer and route incoming client calls',
       'Schedule inspections, installations, and follow-up appointments',

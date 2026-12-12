@@ -1,0 +1,234 @@
+.page-heading {
+  margin: 22px 0 24px;
+}
+.scope-layout {
+  display: grid;
+  gap: 18px;
+  align-items: stretch;
+}
+.scope-two-column,
+.scope-alternatives,
+.scope-packages {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.scope-three-column {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.scope-four-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.scope-three-column .service-card-title {
+  display: block;
+  padding: 15px 13px;
+  min-height: 136px;
+}
+.scope-three-column .service-card-title > span {
+  display: block;
+  margin-bottom: 10px;
+}
+.scope-three-column .service-card-title h3 {
+  font-size: 16px;
+}
+.scope-three-column .service-body {
+  padding: 14px 13px;
+}
+.scope-three-column .service-price .investment {
+  padding: 15px 13px;
+}
+.scope-three-column .investment-value {
+  font-size: 25px;
+}
+.scope-three-column .service-card .photo-window {
+  height: 135px;
+}
+.scope-four-grid .service-card-title {
+  padding: 11px 13px;
+}
+.scope-four-grid .service-card-title h3 {
+  font-size: 15px;
+}
+.scope-four-grid .service-card-title .eyebrow {
+  display: none;
+}
+.scope-four-grid .service-card .photo-window {
+  height: 80px;
+}
+.scope-four-grid .service-body {
+  padding: 10px 14px;
+}
+.scope-four-grid .scope-list {
+  gap: 5px;
+}
+.scope-four-grid .service-price .investment {
+  padding: 10px 14px;
+  min-height: 94px;
+}
+.scope-four-grid .investment-value {
+  font-size: 24px;
+}
+.scope-four-grid .service-price .investment .eyebrow {
+  display: block;
+  font-size: 10px;
+}
+.scope-four-grid .service-warranty {
+  padding: 7px 13px;
+}
+.scope-layout + .credential-strip {
+  margin-top: 20px;
+}
+.cover .project-heading h1 {
+  font-size: 52px;
+  line-height: 1.08;
+  max-width: 650px;
+}
+.cover .project-heading {
+  margin: 26px 0;
+}
+.cover .project-heading .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+.cover-hero {
+  position: relative;
+  height: 338px;
+  flex-shrink: 0;
+}
+.hero-main {
+  height: 100%;
+  clip-path: polygon(4% 0, 100% 0, 100% 92%, 0 100%, 0 12%);
+  overflow: hidden;
+}
+.hero-main > img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.featured-condition {
+  position: absolute;
+  bottom: -4px;
+  right: 0;
+  width: 232px;
+  margin: 0;
+  border: 5px solid white;
+  box-shadow: 0 4px 16px #0002;
+}
+.featured-condition img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+}
+.featured-condition figcaption {
+  background: var(--ink);
+  color: white;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.cover-option-count {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  background: var(--sun);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  font-family: ProposalHeading, sans-serif;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+}
+.cover-option-count span {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+}
+.collage-cover {
+  height: 338px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.collage-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+.collage-cover .collage-cell:first-child {
+  grid-row: span 2;
+  clip-path: polygon(7% 0, 100% 0, 100% 100%, 0 100%, 0 10%);
+}
+.branded-cover-art {
+  height: 180px;
+  background: var(--wash);
+  display: flex;
+  align-items: center;
+  gap: 35px;
+  padding: 24px 30px;
+  border-left: 6px solid var(--sky);
+  flex-shrink: 0;
+}
+.branded-cover-art img {
+  width: 115px;
+  height: 115px;
+}
+.branded-cover-art .eyebrow {
+  font-size: 9px;
+  letter-spacing: 1.3px;
+}
+.branded-cover-art p {
+  font-family: ProposalHeading, sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.6px;
+  margin-top: 12px;
+}
+.cover .client-details {
+  margin-top: auto;
+  font-size: 14px;
+}
+.cover .credential-strip {
+  margin-top: 20px;
+}
+.cover .doc-footer {
+  margin-top: 18px;
+}
+.scope-layout .offer-panel dl {
+  margin: 16px 0;
+}
+.scope-layout .offer-panel .investment-value {
+  font-size: 30px;
+}
+.scope-packages.single-offer {
+  grid-template-columns: 1fr;
+}
+
+.collage-cell {
+  overflow: hidden;
+  min-height: 0;
+}
+.featured-window {
+  height: 140px;
+  overflow: hidden;
+}
+.service-price .investment {
+  min-height: 108px;
+}
+.scope-three-column .scope-list {
+  gap: 7px;
+}
+.scope-three-column .material-callout {
+  margin-top: 14px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.cover.long-title .cover-hero {
+  height: 180px;
+}

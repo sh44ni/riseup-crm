@@ -17,7 +17,7 @@ export interface DashboardModalsSectionProps {
   onCloseDealModal: () => void;
   canAdvanceStage: boolean;
   onAdvanceDeal: (dealId: string, nextStage: PipelineStageId) => void;
-  onUpdateDeal: (updated?: PipelineDealItem | EnrichedDeal | unknown) => void;
+  onUpdateDeal: (updated?: Partial<PipelineDealItem & EnrichedDeal>) => void;
   isCreateLeadOpen: boolean;
   createLeadStage: string;
   onCloseCreateLead: () => void;
@@ -32,6 +32,7 @@ export interface DashboardModalsSectionProps {
   onSubmitFollowUp: (payload: { method: 'call' | 'sms' | 'email' | 'in_person'; notes: string; outcome?: string }) => Promise<void>;
   gatedEstimateCard: GatedLeadCard | null;
   onCloseGatedEstimate: () => void;
+  onSuccessGatedEstimate?: () => void;
   selectedCounterSignContract: ContractRow | null;
   onCloseCounterSign: () => void;
   onSuccessCounterSign: () => void;
@@ -71,6 +72,7 @@ export function DashboardModalsSection({
   onSubmitFollowUp,
   gatedEstimateCard,
   onCloseGatedEstimate,
+  onSuccessGatedEstimate,
   selectedCounterSignContract,
   onCloseCounterSign,
   onSuccessCounterSign,
@@ -126,16 +128,16 @@ export function DashboardModalsSection({
                 city: followUpModalCard.location.split(',')[0] || 'Oceanside',
                 service: followUpModalCard.service,
                 serviceColor: followUpModalCard.serviceColor,
-                value: followUpModalCard.value ?? 15000,
+                value: followUpModalCard.value ?? 0,
                 stageId: 'follow_up' as PipelineStageId,
                 daysInStage: 0,
                 estimator: {
-                  name: 'Jake Miller',
-                  avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
-                  role: 'Senior Estimator',
+                  name: followUpModalCard.assignedToName || 'Assigned Rep',
+                  avatar: '',
+                  role: 'Estimator',
                 },
                 slaStatus: followUpModalCard.isFollowupOverdue ? 'overdue' : 'on_track',
-                slaText: followUpModalCard.isFollowupOverdue ? 'Overdue 7d+' : 'On track',
+                slaText: followUpModalCard.isFollowupOverdue ? 'Overdue' : 'On track',
                 photosCount: 0,
                 notes: '',
                 isFollowupOverdue: followUpModalCard.isFollowupOverdue,
@@ -154,6 +156,7 @@ export function DashboardModalsSection({
         deal={gatedEstimateCard}
         isOpen={Boolean(gatedEstimateCard)}
         onClose={onCloseGatedEstimate}
+        onUploaded={onSuccessGatedEstimate}
       />
 
       <CounterSignModal

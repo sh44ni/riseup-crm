@@ -78,7 +78,7 @@ export function TasksKpiCards({
         value={upcomingCount}
         deltaLabel="Next 7 Days"
         icon={Calendar}
-        iconGradient="from-[#1878B8] to-[#55C4F5]"
+        iconGradient="from-[#087CAE] to-[#5BC3EF]"
         color="#0284c7"
         hoverBorderColor="hover:border-sky-400"
         blurColor="bg-sky-400/15 group-hover:bg-sky-400/25"

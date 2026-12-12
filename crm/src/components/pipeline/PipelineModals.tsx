@@ -10,7 +10,7 @@ import { ReassignLeadModal } from '@/components/pipeline/ReassignLeadModal';
 
 import { BackwardMoveModal, BackwardMoveWarning } from '@/components/pipeline/BackwardMoveModal';
 
-export interface DropIntent {
+interface DropIntent {
   card: MoveModalCard;
   fromCol: MoveModalColumn;
   toCol: MoveModalColumn;
@@ -42,6 +42,7 @@ interface PipelineModalsProps {
   
   gatedEstimateDeal: GatedLeadCard | null;
   setGatedEstimateDeal: (d: GatedLeadCard | null) => void;
+  onGatedUploaded?: () => void;
   
   claimModalDeal: PipelineDealItem | null;
   setClaimModalDeal: (d: PipelineDealItem | null) => void;
@@ -58,7 +59,7 @@ export function PipelineModals({
   dropIntent, isMoving, handleConfirmMove, handleCancelMove,
   backwardMoveWarning, setBackwardMoveWarning,
   followUpModalDeal, setFollowUpModalDeal, isSavingFollowUp, handleLogFollowUpSubmit,
-  gatedEstimateDeal, setGatedEstimateDeal,
+  gatedEstimateDeal, setGatedEstimateDeal, onGatedUploaded,
   claimModalDeal, setClaimModalDeal, handleConfirmClaimDeal,
   reassignModalDeal, setReassignModalDeal, handleReassignSuccess
 }: PipelineModalsProps) {
@@ -102,6 +103,7 @@ export function PipelineModals({
         deal={gatedEstimateDeal}
         isOpen={Boolean(gatedEstimateDeal)}
         onClose={() => setGatedEstimateDeal(null)}
+        onUploaded={onGatedUploaded}
       />
 
       <ClaimLeadModal

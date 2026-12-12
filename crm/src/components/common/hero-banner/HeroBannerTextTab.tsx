@@ -49,7 +49,7 @@ export function HeroBannerTextTab({
           value={eyebrow}
           onChange={(e) => setEyebrow(e.target.value)}
           placeholder={defaultText.eyebrow}
-          className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#1878B8] dark:focus:border-sky-400 focus:outline-none text-xs text-slate-900 dark:text-white font-semibold placeholder:text-slate-400 dark:placeholder:text-slate-600"
+          className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#087CAE] dark:focus:border-sky-400 focus:outline-none text-xs text-slate-900 dark:text-white font-semibold placeholder:text-slate-400 dark:placeholder:text-slate-600"
         />
       </div>
 
@@ -73,7 +73,7 @@ export function HeroBannerTextTab({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={defaultText.title}
-          className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#1878B8] dark:focus:border-sky-400 focus:outline-none text-sm text-slate-900 dark:text-white font-bold placeholder:text-slate-400 dark:placeholder:text-slate-600"
+          className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#087CAE] dark:focus:border-sky-400 focus:outline-none text-sm text-slate-900 dark:text-white font-bold placeholder:text-slate-400 dark:placeholder:text-slate-600"
         />
       </div>
 
@@ -97,7 +97,7 @@ export function HeroBannerTextTab({
           value={subtitle}
           onChange={(e) => setSubtitle(e.target.value)}
           placeholder={defaultText.subtitle}
-          className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#1878B8] dark:focus:border-sky-400 focus:outline-none text-xs text-slate-900 dark:text-slate-200 font-medium placeholder:text-slate-400 dark:placeholder:text-slate-600 resize-none"
+          className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#087CAE] dark:focus:border-sky-400 focus:outline-none text-xs text-slate-900 dark:text-slate-200 font-medium placeholder:text-slate-400 dark:placeholder:text-slate-600 resize-none"
         />
       </div>
 

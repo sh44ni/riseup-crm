@@ -136,7 +136,7 @@ export function ClientBillingTab({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
+        <div className="light-glass-card glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
           <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
             Total Billed
           </div>
@@ -146,7 +146,7 @@ export function ClientBillingTab({
           <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">All Invoices & Scope</div>
         </div>
 
-        <div className="bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
+        <div className="light-glass-card glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
           <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
             Collected Cash
           </div>
@@ -156,7 +156,7 @@ export function ClientBillingTab({
           <div className="text-[11px] text-emerald-700/70 dark:text-emerald-400/70 mt-1">Cleared Payments on File</div>
         </div>
 
-        <div className="bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
+        <div className="light-glass-card glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm">
           <div className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wide">
             Pending / Balance Due
           </div>
@@ -170,7 +170,7 @@ export function ClientBillingTab({
       </div>
 
       {/* Invoices List Section */}
-      <div className="bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm space-y-4">
+      <div className="light-glass-panel glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm space-y-4">
         {/* Header with Title and Create Invoice Action */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/10">
           <div className="flex items-center gap-2.5">
@@ -231,7 +231,7 @@ export function ClientBillingTab({
               return (
                 <div
                   key={inv.id}
-                  className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/70 dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-white/20 transition-all overflow-hidden"
+                  className="rounded-2xl modal-inner-tile hover:border-slate-300 dark:hover:border-white/20 transition-all overflow-hidden"
                 >
                   {/* Top Row / Summary */}
                   <div

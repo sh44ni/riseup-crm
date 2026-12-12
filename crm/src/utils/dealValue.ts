@@ -18,7 +18,7 @@ const AVG_COST_PER_SQFT = 6.5; // USD per sq ft
 /** Minimum sq ft threshold — below this we treat it as "no data". */
 const MIN_SQFT = 1;
 
-export type ValueSource = 'contract' | 'estimate_sent' | 'sqft_estimate' | 'unavailable';
+type ValueSource = 'contract' | 'estimate_sent' | 'sqft_estimate' | 'unavailable';
 
 export interface ResolvedValue {
   /** The dollar amount to display (undefined when source = 'unavailable'). */
@@ -85,6 +85,16 @@ const PRE_ESTIMATE_STAGES = new Set([
   'stage_3_site_visit_estimate',
 ]);
 
+const ACTIVE_JOB_STAGES = new Set([
+  'active_jobs',
+  'stage_5_completion_followup',
+  'contract_signed',
+  'won',
+  'closed_won',
+  'completed',
+  'job_completed',
+]);
+
 /**
  * Resolve the best available value for a pipeline deal.
  *
@@ -109,9 +119,10 @@ export function resolveDisplayValue(params: DealValueParams): ResolvedValue {
   );
   const stage = (params.stageId ?? params.stage_id ?? params.granular_stage ?? params.pipeline_stage ?? '').toLowerCase().trim();
   const isPreEstimateStage = Boolean(stage && PRE_ESTIMATE_STAGES.has(stage));
+  const isActiveJobStage = Boolean(stage && ACTIVE_JOB_STAGES.has(stage));
 
-  // 1. Contract signed → show locked contract value
-  if (isSigned && cv > 0) {
+  // 1. Contract signed / Active Job → show contract value (or saved deal value)
+  if ((isSigned || isActiveJobStage) && cv > 0) {
     return {
       amount: cv,
       source: 'contract',
@@ -119,30 +130,65 @@ export function resolveDisplayValue(params: DealValueParams): ResolvedValue {
       tooltip: 'Final signed contract amount.',
     };
   }
+  if (isActiveJobStage && ev > 0) {
+    return {
+      amount: ev,
+      source: 'contract',
+      label: 'Deal Value',
+      tooltip: 'Active job deal value.',
+    };
+  }
 
   // 2. Pre-estimate stages (New Leads, Initial Contact, Estimate Scheduled):
-  // An estimate has NOT been sent for this stage. If size was added manually, reflect it immediately!
+  // An estimate has NOT been sent for this stage. If deal value was added manually, reflect it immediately!
   if (isPreEstimateStage) {
+    if (ev > 0) {
+      return {
+        amount: ev,
+        source: 'sqft_estimate',
+        label: 'Deal Value',
+        tooltip: 'Estimated deal value. Send an estimate to lock in the formal amount.',
+      };
+    }
     if (sqf >= MIN_SQFT) {
-      const sqftEstimate = ev > 0 ? ev : Math.round(sqf * AVG_COST_PER_SQFT);
+      const sqftEstimate = Math.round(sqf * AVG_COST_PER_SQFT);
       return {
         amount: sqftEstimate,
         source: 'sqft_estimate',
-        label: 'Est. from Sq Ft',
-        tooltip: `Estimated from ${sqf.toLocaleString()} sq ft. Send an estimate to lock in the real amount.`,
+        label: 'Deal Value',
+        tooltip: `Estimated deal value (${sqf.toLocaleString()} sq ft). Send an estimate to lock in the formal amount.`,
       };
     }
     return {
       amount: undefined,
       source: 'unavailable',
       label: 'Unknown',
-      tooltip: 'Roof size not specified yet. Add sq ft to calculate estimated value.',
+      tooltip: 'Deal value not specified yet. Add deal value to set estimated amount.',
     };
   }
 
   // 3. Estimate Sent / Follow-Up / Contract Sent stages:
-  // If an estimate was sent with the manual upload option (external PDF) or is missing an in-app total:
-  // User requirement: "however we have manual estimate upload so if an estimate is sent with upload option the value should stay unkown"
+  // If a formal in-CRM estimate was sent with a known total:
+  if (sentAt && !isUploaded && et > 0) {
+    return {
+      amount: et,
+      source: 'estimate_sent',
+      label: 'Estimate Amount',
+      tooltip: `Estimate of $${et.toLocaleString()} sent on ${new Date(sentAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.`,
+    };
+  }
+
+  // 4. Direct deal value recorded manually
+  if (ev > 0) {
+    return {
+      amount: ev,
+      source: 'sqft_estimate',
+      label: 'Deal Value',
+      tooltip: 'Estimated deal value. Send an estimate to lock in the formal amount.',
+    };
+  }
+
+  // If an estimate was sent with the manual upload option (external PDF) and no manual deal value is set:
   if (sentAt && (isUploaded || et <= 0)) {
     return {
       amount: undefined,
@@ -152,32 +198,22 @@ export function resolveDisplayValue(params: DealValueParams): ResolvedValue {
     };
   }
 
-  // If a formal in-CRM estimate was sent with a known total:
-  if (sentAt && et > 0) {
-    return {
-      amount: et,
-      source: 'estimate_sent',
-      label: 'Estimate Amount',
-      tooltip: `Estimate of $${et.toLocaleString()} sent on ${new Date(sentAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.`,
-    };
-  }
-
-  // 4. Sq ft recorded manually → derive estimate (recalculated live from sq ft)
+  // 5. Fallback if legacy sq ft recorded without explicit estimated_value
   if (sqf >= MIN_SQFT) {
-    const sqftEstimate = ev > 0 ? ev : Math.round(sqf * AVG_COST_PER_SQFT);
+    const sqftEstimate = Math.round(sqf * AVG_COST_PER_SQFT);
     return {
       amount: sqftEstimate,
       source: 'sqft_estimate',
-      label: 'Est. from Sq Ft',
-      tooltip: `Estimated from ${sqf.toLocaleString()} sq ft. Send an estimate to lock in the real amount.`,
+      label: 'Deal Value',
+      tooltip: `Estimated deal value (${sqf.toLocaleString()} sq ft). Send an estimate to lock in the formal amount.`,
     };
   }
 
-  // 5. Nothing available (lead enters without size) → Unknown
+  // 6. Nothing available → Unknown
   return {
     amount: undefined,
     source: 'unavailable',
     label: 'Unknown',
-    tooltip: 'Roof size not specified yet. Add sq ft to calculate estimated value.',
+    tooltip: 'Deal value not specified yet. Add deal value to set estimated amount.',
   };
 }

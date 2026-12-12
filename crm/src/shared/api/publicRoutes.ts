@@ -3,14 +3,53 @@
  * Aligns with backend PUBLIC_BACKEND_ROUTES in backend/app/core/public_routes.py.
  */
 
-export const PUBLIC_PAGES = [
+const PUBLIC_EXACT_ROUTES = [
+  '/',
+  '/health',
+  '/ready',
+  '/favicon.ico',
+  '/openapi.json',
+  '/api/admin/auth/login',
+  '/api/admin/auth',
+  '/api/admin/auth/verify-otp',
+  '/api/admin/auth/resend-otp',
+] as const;
+
+const PUBLIC_PREFIX_ROUTES = [
+  '/docs',
+  '/redoc',
+  '/developer',
+  '/developers',
+  '/api/developer',
+  '/api/public',
+  '/api/cron',
+  '/api/contact',
+  '/api/estimate',
+  '/api/estimator',
+  '/api/financing',
+  '/api/track',
+  '/api/proposal',
+  '/api/reviews',
+  '/api/review',
+  '/api/inspection',
+  '/api/warranty',
+  '/api/portal',
+  '/api/contract',
+  '/api/contract/sign',
+  '/static',
+] as const;
+
+const PUBLIC_PAGES = [
   '/login',
   '/accept-invite',
   '/contract/sign',
   '/changelogs',
+  '/sms-privacy-policy',
+  '/internal-sms-privacy-policy',
+  '/privacy-policy',
 ] as const;
 
-export const PUBLIC_ENDPOINTS = [
+const PUBLIC_ENDPOINTS = [
   '/auth/login',
   '/auth/me',
   '/admin/auth/login',
@@ -21,12 +60,19 @@ export const PUBLIC_ENDPOINTS = [
   '/public/invitations',
   '/public/contracts',
   '/contract/sign',
+  '/contract/',
+  '/inspection/',
+  '/warranty/',
+  '/review/',
 ] as const;
 
-export const EXTERNAL_PUBLIC_PAGES = [
+const EXTERNAL_PUBLIC_PAGES = [
   '/contract/sign',
   '/sign/contract',
   '/accept-invite',
+  '/sms-privacy-policy',
+  '/internal-sms-privacy-policy',
+  '/privacy-policy',
 ] as const;
 
 export function isOnPublicPage(): boolean {

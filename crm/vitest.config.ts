@@ -25,10 +25,10 @@ export default defineConfig({
       // Measured at the start of P1 (lines 0.36 / functions 6.18 / branches 23.11), rounded down.
       // Ratchet: raise these whenever coverage improves; never lower them.
       thresholds: {
-        lines: 0.3,
+        lines: 20,
         functions: 6,
         branches: 23,
-        statements: 0.3,
+        statements: 20,
       },
     },
   },

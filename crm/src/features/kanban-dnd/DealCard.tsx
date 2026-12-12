@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Clock,
   MapPin,
-  Pencil,
   Camera,
   Calendar,
   UserCheck,
@@ -15,11 +14,9 @@ import {
   PipelineDealItem,
   StageDefinition,
   PipelineStageId,
-  DealCard as PipelineDealCard,
 } from '@/components/pipeline/pipelineTypes';
 import { DealValueBadge } from '@/components/shared/DealValueBadge';
 import { LeadSourceBadge } from '@/components/shared/LeadSourceBadge';
-import { LeadAddressEditor } from '@/components/pipeline/LeadAddressEditor';
 import { KanbanColumn } from './types';
 
 export interface DealCardComponentProps {
@@ -31,18 +28,6 @@ export interface DealCardComponentProps {
   canClaimLead?: boolean;
   canReassignLead?: boolean;
   isDark?: boolean;
-  isEditingAddress?: boolean;
-  addressFormStreet?: string;
-  addressFormCity?: string;
-  addressFormZip?: string;
-  isSavingAddress?: boolean;
-  addressSaveError?: string | null;
-  onStreetChange?: (val: string) => void;
-  onCityChange?: (val: string) => void;
-  onZipChange?: (val: string) => void;
-  onStartEditAddress?: (deal: PipelineDealItem, e: React.SyntheticEvent) => void;
-  onCancelEditAddress?: (e?: React.SyntheticEvent) => void;
-  onSaveAddress?: (deal: PipelineDealItem, e: React.SyntheticEvent) => void;
   onSelectDeal: (deal: PipelineDealItem) => void;
   onAdvanceDeal?: (dealId: string, nextStageId: PipelineStageId) => void;
   onDragStart?: (dealId: string, stageId: PipelineStageId) => void;
@@ -51,6 +36,7 @@ export interface DealCardComponentProps {
   onReassignDeal?: (deal: PipelineDealItem) => void;
   onFollowUpDeal?: (deal: PipelineDealItem) => void;
   getServiceBadgeClass?: (color?: string) => string;
+  animationDelay?: number;
 }
 
 const defaultBadgeClass = (color?: string) => {
@@ -92,18 +78,6 @@ function DealCardComponent({
   canClaimLead = false,
   canReassignLead = false,
   isDark = false,
-  isEditingAddress = false,
-  addressFormStreet = '',
-  addressFormCity = '',
-  addressFormZip = '',
-  isSavingAddress = false,
-  addressSaveError = null,
-  onStreetChange,
-  onCityChange,
-  onZipChange,
-  onStartEditAddress,
-  onCancelEditAddress,
-  onSaveAddress,
   onSelectDeal,
   onAdvanceDeal,
   onDragStart,
@@ -112,10 +86,33 @@ function DealCardComponent({
   onReassignDeal,
   onFollowUpDeal,
   getServiceBadgeClass = defaultBadgeClass,
+  animationDelay,
 }: DealCardComponentProps) {
+  const [isDragging, setIsDragging] = React.useState(false);
   const isOverdue = Boolean(deal.isFollowupOverdue);
   const isEstimateSent = deal.stageId === 'estimate_sent';
   const isFollowUpStage = deal.stageId === 'follow_up';
+
+  React.useEffect(() => {
+    if (!isDragging) return;
+    const keepMoveCursor = (e: DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    };
+    const clearDraggingCursor = () => {
+      setIsDragging(false);
+      document.body.classList.remove('crm-dragging');
+    };
+    window.addEventListener('dragover', keepMoveCursor);
+    window.addEventListener('dragend', clearDraggingCursor);
+    window.addEventListener('drop', clearDraggingCursor);
+    return () => {
+      window.removeEventListener('dragover', keepMoveCursor);
+      window.removeEventListener('dragend', clearDraggingCursor);
+      window.removeEventListener('drop', clearDraggingCursor);
+      document.body.classList.remove('crm-dragging');
+    };
+  }, [isDragging]);
 
   return (
     <div
@@ -123,25 +120,46 @@ function DealCardComponent({
       draggable={canAdvanceStage}
       onDragStart={(e) => {
         if (!canAdvanceStage) return;
+        setIsDragging(true);
+        document.body.classList.add('crm-dragging');
         e.dataTransfer.effectAllowed = 'move';
         onDragStart?.(deal.id, stage.id as PipelineStageId);
       }}
-      onDragEnd={onDragEnd}
+      onDragEnd={() => {
+        setIsDragging(false);
+        document.body.classList.remove('crm-dragging');
+        onDragEnd?.();
+      }}
       onClick={() => onSelectDeal(deal)}
       style={{
         borderLeftWidth: isOverdue ? '4px' : '3.5px',
         borderLeftColor: isOverdue ? '#ef4444' : stage.accentColor,
+        animationDelay: animationDelay !== undefined ? `${animationDelay}ms` : undefined,
       }}
-      className={`rounded-xl p-2 space-y-1.5 ${
+      className={`relative overflow-hidden rounded-xl p-2 space-y-1.5 animate-card-enter ${
         canAdvanceStage
-          ? 'cursor-grab active:cursor-grabbing active:opacity-50 active:scale-95'
+          ? isDragging
+            ? 'cursor-grabbing'
+            : 'cursor-grab active:cursor-grabbing'
           : 'cursor-pointer'
-      } group shadow-2xs hover:shadow-md transition-all select-none transform-gpu ${
+      } ${
+        isDragging ? 'scale-[1.02] -rotate-1 opacity-75 shadow-xl ring-2 ring-sky-400/40' : ''
+      } group transition-all select-none transform-gpu ${
         isOverdue
-          ? 'bg-red-50/85 dark:bg-red-950/40 border-2 border-red-500 ring-2 ring-red-400/25 shadow-red-100/50'
+          ? 'bg-red-50/90 dark:bg-red-950/40 border-2 border-red-500 ring-2 ring-red-400/25 shadow-md shadow-red-100/60 hover:-translate-y-0.5'
           : 'liquid-glass-tile'
       }`}
     >
+      {/* Subtle stage-colored ambient radial refraction & top specular rim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/95 dark:via-white/25 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-15 group-hover:opacity-30 transition-opacity duration-300 blur-xl"
+        style={{ backgroundColor: isOverdue ? '#ef4444' : stage.accentColor }}
+      />
       {/* Overdue Alert Banner */}
       {isOverdue && (
         <div className="flex items-center justify-between px-1.5 py-0.5 rounded-md bg-red-600 text-white font-black text-[8.5px] tracking-wide animate-pulse shadow-2xs">
@@ -234,44 +252,19 @@ function DealCardComponent({
         </div>
       </div>
 
-      {/* Row 2: Location & Inline Address Editor */}
-      {isEditingAddress && onSaveAddress && onCancelEditAddress && onStreetChange && onCityChange && onZipChange ? (
-        <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
-          <LeadAddressEditor
-            card={deal as unknown as PipelineDealCard}
-            street={addressFormStreet}
-            city={addressFormCity}
-            zip={addressFormZip}
-            isSaving={isSavingAddress}
-            errorMessage={addressSaveError}
-            onStreetChange={onStreetChange}
-            onCityChange={onCityChange}
-            onZipChange={onZipChange}
-            onSave={(_c, e) => onSaveAddress(deal, e)}
-            onCancel={onCancelEditAddress}
-          />
+      {/* Row 2: Location */}
+      <div className="flex items-center justify-between text-[9px] text-slate-500 dark:text-slate-400 font-medium min-w-0">
+        <div className="flex items-center gap-1 truncate min-w-0 flex-1">
+          <MapPin size={8.5} className="text-slate-400 shrink-0" />
+          <span className="truncate">
+            {deal.address && deal.address !== 'Address pending'
+              ? `${deal.address}${deal.city && !deal.address.toLowerCase().includes(deal.city.toLowerCase()) ? `, ${deal.city}` : ''}`
+              : deal.city
+                ? `${deal.city}, CA`
+                : 'No address set'}
+          </span>
         </div>
-      ) : (
-        <div className="flex items-center justify-between text-[9px] text-slate-500 dark:text-slate-400 font-medium group/addr min-w-0">
-          <div className="flex items-center gap-1 truncate min-w-0 flex-1">
-            <MapPin size={8.5} className="text-slate-400 shrink-0" />
-            <span className="truncate">
-              {deal.address ? `${deal.address}, ${deal.city}` : deal.city || 'No address set'}
-            </span>
-          </div>
-          {onStartEditAddress && (
-            <button
-              type="button"
-              aria-label="Edit address"
-              title="Edit address"
-              onClick={(e) => onStartEditAddress(deal, e)}
-              className="opacity-0 group-hover:opacity-100 group-hover/addr:opacity-100 transition-opacity p-0.5 hover:text-sky-600 dark:hover:text-sky-400 text-slate-400 cursor-pointer shrink-0 ml-1"
-            >
-              <Pencil size={8.5} />
-            </button>
-          )}
-        </div>
-      )}
+      </div>
 
       {/* Row 3: Service Badge, Roof Sq Ft & Lead Source Micro-Badges */}
       <div className="flex items-center gap-1 flex-wrap min-w-0">
@@ -338,7 +331,7 @@ function DealCardComponent({
             <button
               type="button"
               onClick={() => onClaimDeal(deal)}
-              className="w-full py-0.5 px-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[9px] flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-2xs"
+              className="btn-sheen-sweep w-full py-1 px-2 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-[9px] flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-sm hover:shadow-emerald-500/25 active:scale-[0.98]"
             >
               <UserCheck size={9.5} />
               <span>Claim Lead</span>
@@ -348,13 +341,13 @@ function DealCardComponent({
       ) : (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-between text-[9px] pt-1 border-t border-slate-200/50 dark:border-white/5"
+          className="flex items-center justify-between text-[9px] pt-1 border-t border-slate-200/60 dark:border-white/5"
         >
           <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400 min-w-0">
-            <span className="w-3.5 h-3.5 rounded-full bg-slate-200/80 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 font-bold text-[7.5px] flex items-center justify-center shrink-0">
+            <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 border border-slate-300/70 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-bold text-[7.5px] flex items-center justify-center shrink-0 shadow-2xs">
               {(deal.estimator?.name || 'A').charAt(0).toUpperCase()}
             </span>
-            <span className="truncate max-w-[85px] font-medium" title={deal.estimator?.name || 'Assigned'}>
+            <span className="truncate max-w-[85px] font-semibold" title={deal.estimator?.name || 'Assigned'}>
               {deal.estimator?.name?.split(' ')[0] || 'Assigned'}
             </span>
           </div>
@@ -363,7 +356,7 @@ function DealCardComponent({
             <button
               type="button"
               onClick={() => onReassignDeal(deal)}
-              className="text-[8px] font-bold px-1.5 py-0.2 rounded bg-slate-100/90 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-0.5 transition-colors cursor-pointer"
+              className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100/95 hover:bg-sky-50 dark:bg-white/10 dark:hover:bg-sky-950/40 text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300 border border-slate-200/80 dark:border-white/10 hover:border-sky-300/70 flex items-center gap-0.5 transition-all duration-150 cursor-pointer shadow-2xs active:scale-95"
               title="Reassign to another staff member"
               aria-label="Reassign lead"
             >
@@ -380,7 +373,7 @@ function DealCardComponent({
           <button
             type="button"
             onClick={() => onFollowUpDeal(deal)}
-            className="w-full py-0.5 px-2 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-bold text-[9px] flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-2xs"
+            className="btn-sheen-sweep w-full py-1 px-2 rounded-md bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-[9px] flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-sm hover:shadow-purple-500/25 active:scale-[0.98]"
           >
             <PhoneCall size={9.5} />
             <span>Log Follow-Up Call</span>
@@ -394,12 +387,12 @@ function DealCardComponent({
           <button
             type="button"
             onClick={() => onAdvanceDeal(deal.id, nextStageDef.id)}
-            className="w-full py-0.5 px-1.5 rounded-md bg-slate-100 hover:bg-sky-50 dark:bg-white/5 dark:hover:bg-sky-950/30 text-slate-600 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 text-[8px] font-semibold flex items-center justify-center gap-1 transition-colors border border-slate-200/60 dark:border-white/5"
+            className="w-full py-0.5 px-1.5 rounded-md bg-slate-100/90 hover:bg-sky-50 dark:bg-white/5 dark:hover:bg-sky-950/30 text-slate-600 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 text-[8px] font-semibold flex items-center justify-center gap-1 transition-all duration-150 border border-slate-200/70 hover:border-sky-300/70 dark:border-white/5 group/adv"
             title={`Advance to ${nextStageDef.shortTitle}`}
             aria-label={`Advance to ${nextStageDef.shortTitle}`}
           >
             <span>Advance to {nextStageDef.shortTitle}</span>
-            <ArrowRight size={8} />
+            <ArrowRight size={8} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" />
           </button>
         </div>
       )}
@@ -439,16 +432,8 @@ function areDealCardPropsEqual(
   if (prev.stage.id !== next.stage.id) return false;
   if (prev.stage.accentColor !== next.stage.accentColor) return false;
   if (prev.nextStageDef?.id !== next.nextStageDef?.id) return false;
-  if (prev.isEditingAddress !== next.isEditingAddress) return false;
-  if (next.isEditingAddress) {
-    if (prev.addressFormStreet !== next.addressFormStreet) return false;
-    if (prev.addressFormCity !== next.addressFormCity) return false;
-    if (prev.addressFormZip !== next.addressFormZip) return false;
-    if (prev.isSavingAddress !== next.isSavingAddress) return false;
-    if (prev.addressSaveError !== next.addressSaveError) return false;
-  }
   return true;
 }
 
 export const DealCard = React.memo(DealCardComponent, areDealCardPropsEqual);
-export default DealCard;
+

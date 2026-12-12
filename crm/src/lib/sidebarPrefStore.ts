@@ -19,11 +19,14 @@ export function getSavedPinned(userId?: string): boolean {
   }
 }
 
+const SIDEBAR_PIN_EVENT = 'riseup:sidebar-pin-changed';
+
 export function savePinned(pinned: boolean, userId?: string): void {
   if (typeof window === 'undefined') return;
   try {
     const key = getSidebarStorageKey(userId);
     localStorage.setItem(key, JSON.stringify(pinned));
+    window.dispatchEvent(new CustomEvent(SIDEBAR_PIN_EVENT, { detail: { key, pinned } }));
   } catch {
     // Ignore localStorage quota or private mode errors
   }
@@ -55,11 +58,11 @@ export function useSidebarPin() {
     setPinned((prev) => !prev);
   }, [setPinned]);
 
-  // Sync across tabs/windows
+  // Sync across components in the same tab AND across tabs/windows
   useEffect(() => {
+    const targetKey = getSidebarStorageKey(userId);
     const handleStorage = (e: StorageEvent) => {
-      const key = getSidebarStorageKey(userId);
-      if (e.key === key && e.newValue !== null) {
+      if (e.key === targetKey && e.newValue !== null) {
         try {
           setIsPinnedState(JSON.parse(e.newValue) === true);
         } catch {
@@ -67,8 +70,18 @@ export function useSidebarPin() {
         }
       }
     };
+    const handleCustom = (e: Event) => {
+      const detail = (e as CustomEvent<{ key: string; pinned: boolean }>).detail;
+      if (detail && detail.key === targetKey) {
+        setIsPinnedState(Boolean(detail.pinned));
+      }
+    };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(SIDEBAR_PIN_EVENT, handleCustom);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(SIDEBAR_PIN_EVENT, handleCustom);
+    };
   }, [userId]);
 
   return { isPinned, setPinned, togglePinned };

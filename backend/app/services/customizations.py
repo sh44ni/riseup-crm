@@ -1,5 +1,5 @@
 """Per-user UI customization persistence (ORM only) with a write-through Redis cache."""
-from typing import Any, Dict, Optional
+from typing import Any
 
 import orjson
 from sqlalchemy import delete, select
@@ -23,18 +23,18 @@ def _cache_key(user_id: int) -> str:
     return f"crm:customizations:{user_id}"
 
 
-def _is_empty(config: Dict[str, Any]) -> bool:
+def _is_empty(config: dict[str, Any]) -> bool:
     return all(v in (None, "") for v in config.values())
 
 
-async def _load_map(db: AsyncSession, user_id: int) -> Dict[str, Dict[str, Any]]:
+async def _load_map(db: AsyncSession, user_id: int) -> dict[str, dict[str, Any]]:
     rows = (
         await db.execute(select(UserUiCustomization).where(UserUiCustomization.user_id == user_id))
     ).scalars().all()
     return {r.slot_key: dict(r.config or {}) for r in rows}
 
 
-async def _refresh_cache(user_id: int, data: Dict[str, Dict[str, Any]]) -> None:
+async def _refresh_cache(user_id: int, data: dict[str, dict[str, Any]]) -> None:
     # Write-through after commit: the cache is always recomputed from the DB, never invalidated.
     try:
         await cache_set(_cache_key(user_id), orjson.dumps(data).decode("utf-8"), ttl_seconds=CACHE_TTL_SECONDS)
@@ -42,7 +42,7 @@ async def _refresh_cache(user_id: int, data: Dict[str, Dict[str, Any]]) -> None:
         await cache_delete(_cache_key(user_id))
 
 
-async def get_user_map(db: AsyncSession, user_id: int) -> Dict[str, Dict[str, Any]]:
+async def get_user_map(db: AsyncSession, user_id: int) -> dict[str, dict[str, Any]]:
     cached = await cache_get(_cache_key(user_id))
     if cached:
         try:
@@ -54,7 +54,7 @@ async def get_user_map(db: AsyncSession, user_id: int) -> Dict[str, Dict[str, An
     return data
 
 
-async def _upsert(db: AsyncSession, user_id: int, slot_key: str, config: Dict[str, Any]) -> None:
+async def _upsert(db: AsyncSession, user_id: int, slot_key: str, config: dict[str, Any]) -> None:
     row = await db.get(UserUiCustomization, (user_id, slot_key))
     if row is None:
         db.add(UserUiCustomization(user_id=user_id, slot_key=slot_key, config=config))
@@ -66,9 +66,9 @@ async def save_slot(
     db: AsyncSession,
     user_id: int,
     slot_key: str,
-    raw: Dict[str, Any],
+    raw: dict[str, Any],
     apply_to_all: bool = False,
-) -> Dict[str, Dict[str, Any]]:
+) -> dict[str, dict[str, Any]]:
     """Validate and store one slot. Returns the user's full customization map."""
     config = validate_slot_config(slot_key, raw)
     family = slot_type(slot_key)
@@ -108,7 +108,7 @@ async def save_slot(
     return data
 
 
-async def delete_slot(db: AsyncSession, user_id: int, slot_key: str) -> Dict[str, Dict[str, Any]]:
+async def delete_slot(db: AsyncSession, user_id: int, slot_key: str) -> dict[str, dict[str, Any]]:
     await db.execute(
         delete(UserUiCustomization).where(
             UserUiCustomization.user_id == user_id, UserUiCustomization.slot_key == slot_key
@@ -120,7 +120,7 @@ async def delete_slot(db: AsyncSession, user_id: int, slot_key: str) -> Dict[str
     return data
 
 
-def sniff_image_size(content: bytes) -> Optional[Dict[str, int]]:
+def sniff_image_size(content: bytes) -> dict[str, int] | None:
     """Return {'width','height'} using Pillow, or None when the format can't be decoded (e.g. AVIF)."""
     try:
         import io

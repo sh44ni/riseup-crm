@@ -1,19 +1,42 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FileText, CheckCircle2, XCircle, Clock, DollarSign, Download, Eye, Layers } from 'lucide-react';
 import { Client360Record } from '@/types/client360Types';
 
 interface ClientQuotesJobsTabProps {
   client: Client360Record;
+  canViewFinances?: boolean;
+  onUpdateDealValue?: (amount: number) => Promise<void>;
 }
 
-export function ClientQuotesJobsTab({ client }: ClientQuotesJobsTabProps) {
+export function ClientQuotesJobsTab({
+  client,
+  canViewFinances = true,
+  onUpdateDealValue,
+}: ClientQuotesJobsTabProps) {
   const { quotes, activeJob, completedJob, lossPostMortem } = client;
+  const [valueEditOpen, setValueEditOpen] = useState(false);
+  const [valueInput, setValueInput] = useState('');
+  const [isSavingValue, setIsSavingValue] = useState(false);
+
+  const handleValueSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateDealValue) return;
+    const parsed = parseFloat(valueInput.replace(/[$,\s]/g, ''));
+    if (isNaN(parsed) || parsed <= 0) return;
+    setIsSavingValue(true);
+    try {
+      await onUpdateDealValue(Math.round(parsed));
+      setValueEditOpen(false);
+    } finally {
+      setIsSavingValue(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       {/* Active or Completed Job Summary */}
       {(activeJob || completedJob || lossPostMortem) && (
-        <div className="bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm space-y-4">
+        <div className="light-glass-panel glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
             <div className="flex items-center gap-2">
               <Layers size={18} className="text-[#0284C7] dark:text-sky-400" />
@@ -25,7 +48,7 @@ export function ClientQuotesJobsTab({ client }: ClientQuotesJobsTabProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 space-y-1">
+            <div className="p-3.5 rounded-xl modal-inner-tile space-y-1">
               <span className="text-slate-500 dark:text-slate-400 font-medium">Specified Material</span>
               <div className="font-bold text-slate-900 dark:text-white text-sm">{client.roofSpecs.roofMaterial}</div>
               <div className="text-slate-400 dark:text-slate-500">
@@ -33,15 +56,61 @@ export function ClientQuotesJobsTab({ client }: ClientQuotesJobsTabProps) {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 space-y-1">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Contract / Estimated Value</span>
+            <div className="p-3.5 rounded-xl modal-inner-tile space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Deal / Contract Value</span>
+                {activeJob && canViewFinances && onUpdateDealValue && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const curVal = activeJob.contractValue || 0;
+                      setValueInput(curVal > 0 ? String(curVal) : '');
+                      setValueEditOpen((v) => !v);
+                    }}
+                    className="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                  >
+                    {activeJob.contractValue > 0 ? 'Edit' : '+ Add'}
+                  </button>
+                )}
+              </div>
               <div className="font-bold text-slate-900 dark:text-white text-sm">
                 ${(activeJob?.contractValue || completedJob?.totalPaid || lossPostMortem?.proposedValue || 0).toLocaleString()}
               </div>
+              {valueEditOpen && activeJob && canViewFinances && onUpdateDealValue && (
+                <form onSubmit={handleValueSubmit} className="flex items-center gap-1 pt-1">
+                  <div className="relative flex-1 min-w-[80px]">
+                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">$</span>
+                    <input
+                      type="number"
+                      min={1}
+                      step="any"
+                      value={valueInput}
+                      onChange={(e) => setValueInput(e.target.value)}
+                      placeholder="15000"
+                      className="w-full text-xs pl-4 pr-1.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-slate-900 dark:text-white focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+                      autoFocus
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSavingValue}
+                    className="text-[10px] font-bold px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingValue ? '...' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setValueEditOpen(false)}
+                    className="text-[10px] font-bold px-1.5 py-1 rounded-lg bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-300 hover:bg-slate-300 transition-colors cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </form>
+              )}
               <div className="text-slate-400 dark:text-slate-500">Assigned: {client.assignedRep.name}</div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 space-y-1">
+            <div className="p-3.5 rounded-xl modal-inner-tile space-y-1">
               <span className="text-slate-500 dark:text-slate-400 font-medium">Project Status</span>
               <div className="font-bold text-slate-900 dark:text-white text-sm">
                 {activeJob?.stage || (completedJob ? 'Completed & Warrantied' : 'Closed Lost Archive')}
@@ -53,7 +122,7 @@ export function ClientQuotesJobsTab({ client }: ClientQuotesJobsTabProps) {
       )}
 
       {/* Estimates & Proposals List */}
-      <div className="bg-white/90 dark:bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm space-y-4">
+      <div className="light-glass-panel glossy-sheen rounded-2xl border border-slate-200/90 dark:border-white/10 p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
           <div className="flex items-center gap-2">
             <FileText size={18} className="text-[#0284C7] dark:text-sky-400" />
@@ -65,7 +134,7 @@ export function ClientQuotesJobsTab({ client }: ClientQuotesJobsTabProps) {
         </div>
 
         {quotes.map((quote) => (
-          <div key={quote.id} className="p-4 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-white/20 transition-all space-y-3">
+          <div key={quote.id} className="p-4 rounded-xl modal-inner-tile hover:border-slate-300 dark:hover:border-white/20 transition-all space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">

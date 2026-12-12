@@ -15,7 +15,9 @@ export interface User {
   signature_access?: SignatureAccess;
 }
 
-export interface AuthContextType {
+export type PermissionScope = 'none' | 'own' | 'assigned' | 'all';
+
+interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
@@ -28,7 +30,7 @@ export interface AuthContextType {
   logout: () => Promise<void>;
   hasPermission: (permission: string, requiredScope?: 'all' | 'assigned' | 'own') => boolean;
   can: (permission: string) => boolean;
-  getScope: (permission: string) => 'none' | 'own' | 'assigned' | 'all';
+  getScope: (permission: string) => PermissionScope;
   hasRole: (roleName: string) => boolean;
   /** Company signature access check (hierarchical: edit ⊃ use ⊃ view). Owner always passes. */
   canSignature: (level: Exclude<SignatureAccess, 'none'>) => boolean;
@@ -128,6 +130,11 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       setTokenState(null);
       api.setToken(null);
       setIsHydrating(false);
+      try {
+        window.dispatchEvent(new CustomEvent('riseup:auth-logout'));
+      } catch {
+        // Ignore in non-browser environments
+      }
     }
   }, []);
 
@@ -153,11 +160,21 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       const normKey = permission.replace(/:/g, '.');
       let userScope = perms[normKey] || perms[permission];
 
-      // Seamless alias fallback: tasks module aligns with calendar permissions if tasks.* not explicitly customized
+      // Explicit tasks.delete never falls back to calendar permissions
+      if (normKey === 'tasks.delete') {
+        if (!userScope || userScope === 'none') return false;
+        if (!requiredScope) return true;
+        if (requiredScope === 'all') return userScope === 'all';
+        if (requiredScope === 'assigned') return userScope === 'all' || userScope === 'assigned';
+        if (requiredScope === 'own') return userScope === 'all' || userScope === 'assigned' || userScope === 'own';
+        return false;
+      }
+
+      // Seamless alias fallback: tasks view/create/edit align with calendar permissions if tasks.* not explicitly customized
       if (!userScope && normKey.startsWith('tasks.')) {
         if (normKey === 'tasks.view') {
           userScope = perms['calendar.view'];
-        } else if (normKey === 'tasks.create' || normKey === 'tasks.edit' || normKey === 'tasks.delete') {
+        } else if (normKey === 'tasks.create' || normKey === 'tasks.edit') {
           userScope = perms['calendar.create_event'] || perms['calendar.view'];
         }
       }
@@ -188,7 +205,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   );
 
   const getScope = useCallback(
-    (permission: string): 'none' | 'own' | 'assigned' | 'all' => {
+    (permission: string): PermissionScope => {
       if (!user) return 'none';
       if (isOwner || user.permissions?.['*'] === 'all') return 'all';
       const normKey = permission.replace(/:/g, '.');

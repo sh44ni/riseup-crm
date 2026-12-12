@@ -1,7 +1,8 @@
 import orjson
-from fastapi import APIRouter, Request, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
 
 router = APIRouter(tags=["Estimator"])
@@ -139,11 +140,15 @@ async def get_estimator_config(db: AsyncSession = Depends(get_db)):
             "encinitas": 560,
             "vista": 460,
         }),
-        "wasteFactors": pricing_config.get("wasteFactors", {
+        "wasteFactors": {
             "gableStandard": 10,
             "hipComplex": 15,
             "cutValleysDormers": 18,
-        }),
+            "gableSimple": 10,
+            "hipValleyComplex": 15,
+            "mansardTurret": 18,
+            **(pricing_config.get("wasteFactors") or {}),
+        },
         "presets": presets_all,
     }
 
@@ -208,6 +213,7 @@ async def calculate_estimator(request: Request, db: AsyncSession = Depends(get_d
     b_low = float(res["base_fee_low"])
     b_high = float(res["base_fee_high"])
     term_months = int(res["financing_term_months"] or 60)
+    apr = float(res["financing_apr"] or 0.0)
 
     # Multiplier evaluation
     pitch_mult = 1.0
@@ -224,8 +230,16 @@ async def calculate_estimator(request: Request, db: AsyncSession = Depends(get_d
     low = round((b_low + (sqft * p_low)) * mult)
     high = round((b_high + (sqft * p_high)) * mult)
     midpoint = round((low + high) / 2.0)
-    monthly_low = round(low / term_months)
-    monthly_high = round(high / term_months)
+
+    if apr <= 0 or term_months <= 0:
+        monthly_low = round(low / term_months) if term_months > 0 else 0
+        monthly_high = round(high / term_months) if term_months > 0 else 0
+    else:
+        monthly_rate = (apr / 100.0) / 12.0
+        factor = (1.0 + monthly_rate) ** term_months
+        amort = (monthly_rate * factor) / (factor - 1.0)
+        monthly_low = round(low * amort)
+        monthly_high = round(high * amort)
 
     # Save to estimator_leads for marketing funnel analytics
     try:
@@ -261,6 +275,7 @@ async def calculate_estimator(request: Request, db: AsyncSession = Depends(get_d
         "monthlyLow": monthly_low,
         "monthlyHigh": monthly_high,
         "termMonths": term_months,
+        "financingApr": apr,
         "formattedRange": f"${low:,} – ${high:,}",
         "formattedMonthly": f"${monthly_low}/mo – ${monthly_high}/mo",
     }

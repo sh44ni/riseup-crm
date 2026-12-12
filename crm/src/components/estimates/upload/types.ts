@@ -42,7 +42,7 @@ export const STAGE_PRIORITY: Record<string, number> = {
   cold_lead: 4,
 };
 
-export const STAGE_LABELS: Record<string, string> = {
+const STAGE_LABELS: Record<string, string> = {
   estimate_scheduled: 'Estimate Scheduled',
   est_scheduled: 'Estimate Scheduled',
   inspection_scheduled: 'Inspection Scheduled',

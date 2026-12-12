@@ -34,7 +34,7 @@ repos:
         language: fail
         entry: "These files must never be committed (PDFs, archives, environment files). Remove them from the commit."
         files: (\.pdf$|\.zip$|(^|/)\.env($|\.))
-        exclude: (^|/)\.env\.example$
+        exclude: ((^|/)\.env\.example$|^website/lib/safety-docs/files/RU_SAF_.*\.pdf$)
 
       - id: crm-lint-staged
         name: CRM eslint (errors only) + prettier on staged files

@@ -1,0 +1,6 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or 'Supporting project information',document.title,'%02d'|format(page_number)) }}</div><main class="appendix-layout">
+{% if page.showSummary and view.summary %}<section><h3>Project summary</h3><p class="flow-text">{{ view.summary }}</p></section>{% endif %}
+{% for service in page_services %}<section><h3>{{ service.title }}</h3>{% if service.scope %}{{ p.checklist(service.scope) }}{% endif %}{% for field,label in [('materials','Materials & allowances'),('inclusions','Project inclusions'),('exclusions','Exclusions & conditions')] %}{% if service[field] %}<h4>{{ label }}</h4>{{ p.checklist(service[field],'neutral' if field == 'exclusions' else 'check') }}{% endif %}{% endfor %}</section>{% endfor %}
+{% for policy in view.warranties %}<section><h3>{{ policy.title }}</h3>{{ p.checklist(policy.terms) }}</section>{% endfor %}
+{% if view.findings %}<section><h3>Inspection notes</h3>{{ p.checklist(view.findings) }}</section>{% endif %}
+{{ c.financing(view.financing) }}</main>{{ p.footer(document.company,page_number) }}</div>

@@ -1,0 +1,31 @@
+{% import 'primitives.html.j2' as p with context %}{% import 'composites.html.j2' as c with context %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Proposal composite components</title><style>{% include 'foundations.css' %}{% include 'primitives.css' %}{% include 'composites.css' %}</style></head><body>
+{% for group in ['Branded header family','Service presentations','Detailed scope & materials','Investment & alternatives','Inspection & evidence','Warranty & payment sections','Extended payment schedules','Photo documentation'] %}<article class="sheet" data-group="{{ loop.index }}"><div class="sheet-inner">{{ c.header(company,property,assets,'dense') }}<div style="margin-top:22px">{{ p.heading(group,'COMPOSITE LIBRARY · DEVELOPMENT FIXTURES','%02d'|format(loop.index)) }}</div><main class="composite-content">
+{% if loop.index == 1 %}
+<div><div class="demo-label">Promotional brand header</div>{{ c.header(company,property,assets,'promotional') }}</div>
+<div><div class="demo-label">Compact inner-page header</div>{{ c.header(company,property,assets) }}</div>
+<div><div class="demo-label">Photo-led header</div>{{ c.header(company,property,assets,'compact',photo) }}</div>
+{% elif loop.index == 2 %}
+<div class="demo-row">{{ c.service_card(services[0],180000,1,photo,[policies[0]]) }}{{ c.service_card(services[1],395000,2,'',[policies[0]],'compact') }}</div>
+<div class="demo-note">The text-led variation omits the photo slot. Both cards retain complete scope and a consistent price/warranty hierarchy.</div>
+{% elif loop.index == 3 %}
+{{ c.service_card(detailed,270000,1,'',[policies[0]],'detailed',320000) }}
+{% elif loop.index == 4 %}
+<div class="demo-row">{{ c.investment(offers[0],395000,[services[1]],amounts) }}{{ c.investment(offers[1],650000,services,amounts,true) }}</div>
+{{ c.financing(financing) }}
+<div class="demo-note">These are alternative offers. The package total is explicit; the individual services are displayed for scope context, not added again to the package price.</div>
+{% elif loop.index == 5 %}
+{{ c.inspection('Localized roof work and solar access',findings,photo) }}
+{{ c.gallery(images[:4],2,145) }}
+{% elif loop.index == 6 %}
+{{ c.warranty_panel(policies[0]) }}{{ c.warranty_panel(policies[1]) }}
+{{ c.payment_schedule(payments[:3],payment_amounts) }}
+{% elif loop.index == 7 %}
+{{ c.payment_schedule(payments,payment_amounts) }}
+{{ c.financing(financing) }}
+<div class="demo-note">Eight milestones preserve readable titles and full due conditions over two rows. Larger schedules continue to another page rather than reducing font size.</div>
+{% elif loop.index == 8 %}
+{{ c.gallery(images,2,110) }}
+{% endif %}
+</main>{{ p.footer(company,loop.index,'COMPOSITE LIBRARY') }}</div></article>{% endfor %}
+</body></html>

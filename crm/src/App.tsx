@@ -31,15 +31,17 @@ const TasksPage = lazyWithRetry(() => import('@/pages/TasksPage'));
 const AnalyticsPage = lazyWithRetry(() => import('@/features/analytics/AnalyticsPage'));
 const WarrantiesPage = lazyWithRetry(() => import('@/pages/WarrantiesPage'));
 const MarketingPage = lazyWithRetry(() => import('@/pages/MarketingPage').then(m => ({ default: m.MarketingPage })));
+const PantherChatsPage = lazyWithRetry(() => import('@/features/panther/PantherChatsPage'));
 const ContractSignWizardPage = lazyWithRetry(() => import('@/pages/ContractSignWizardPage').then(m => ({ default: m.ContractSignWizardPage })));
 const ChangelogPage = lazyWithRetry(() => import('@/pages/ChangelogPage'));
+const SmsPrivacyPolicyPage = lazyWithRetry(() => import('@/pages/SmsPrivacyPolicyPage').then(m => ({ default: m.SmsPrivacyPolicyPage })));
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
 import { ToastProvider } from '@/context/ToastContext';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-export function App() {
+function App() {
   return (
     <ErrorBoundary fallbackTitle="CRM Application Error">
       <QueryClientProvider client={queryClient}>
@@ -55,6 +57,9 @@ export function App() {
                 <Route path="/contract/sign/:token" element={<ContractSignWizardPage />} />
                 <Route path="/sign/contract/:token" element={<ContractSignRedirect />} />
                 <Route path="/changelogs" element={<ChangelogPage />} />
+                <Route path="/sms-privacy-policy" element={<SmsPrivacyPolicyPage />} />
+                <Route path="/internal-sms-privacy-policy" element={<SmsPrivacyPolicyPage />} />
+                <Route path="/privacy-policy" element={<SmsPrivacyPolicyPage />} />
 
               <Route element={<CrmLayout />}>
                 <Route index element={<DashboardPage />} />
@@ -126,6 +131,7 @@ export function App() {
                 <Route path="reports" element={<Navigate to="/analytics" replace />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="analytics/:tab" element={<AnalyticsPage />} />
+                <Route path="marketing/chats" element={<PermissionRoute permission="reports.view"><PermissionRoute permission="leads.view"><PantherChatsPage /></PermissionRoute></PermissionRoute>} />
                 <Route
                   path="marketing"
                   element={

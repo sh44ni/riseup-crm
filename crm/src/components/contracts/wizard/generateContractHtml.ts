@@ -29,7 +29,7 @@ export class ContractValidationError extends Error {
   }
 }
 
-export function validateContractData(data: Partial<ContractStudioData>): void {
+function validateContractData(data: Partial<ContractStudioData>): void {
   if (!data || typeof data !== 'object') {
     throw new ContractValidationError('Contract data payload is required');
   }
@@ -165,7 +165,7 @@ export function generateContractHtml(data: ContractStudioData, page: number | 'a
 
     // Cover Page
     contractTitle: escapeHtml(data.contractTitle || 'HOME IMPROVEMENT CONTRACT'),
-    propertyPhotoUrl: data.propertyPhotoUrl || '',
+    propertyPhotoUrl: escapeHtml(data.propertyPhotoUrl || ''),
     preparedByName: escapeHtml(data.preparedByName || data.salespersonName || 'Rise Up Representative'),
     preparedByTitle: escapeHtml(data.preparedByTitle || 'Project Manager'),
 
@@ -185,7 +185,7 @@ export function generateContractHtml(data: ContractStudioData, page: number | 'a
     workersCompCarrier: escapeHtml(data.workersCompCarrier || 'PACIFIC UNITED INSURANCE SERVICES'),
     workersCompPhone: escapeHtml(data.workersCompPhone || '(619) 274-8144'),
     paymentRows: (data.paymentSchedule || []).map((p) => ({
-      number: p.number,
+      number: escapeHtml(String(p.number ?? '')),
       description: p.description,
       amount: typeof p.amount === 'number' ? p.amount : Number(p.amount) || 0,
     })),

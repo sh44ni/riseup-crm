@@ -63,16 +63,35 @@ export function JobInspectorModal({
   const [completionNotes, setCompletionNotes] = useState('');
   const [isCompleting, setIsCompleting] = useState(false);
 
+  // Deal value inline edit
+  const [valueEditOpen, setValueEditOpen] = useState(false);
+  const [valueInput, setValueInput] = useState('');
+  const [isSavingValue, setIsSavingValue] = useState(false);
+
   useEffect(() => {
     if (job) {
       setIsCompleteDialogOpen(false);
       setShowAddForm(false);
       setNewMilestoneTitle('');
       setNewMilestoneDesc('');
+      setValueEditOpen(false);
     }
   }, [job?.id]);
 
   if (!isOpen || !job) return null;
+
+  const handleValueSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseFloat(valueInput.replace(/[$,\s]/g, ''));
+    if (isNaN(parsed) || parsed <= 0) return;
+    setIsSavingValue(true);
+    try {
+      await onUpdateJob(job.id, { contract_value: Math.round(parsed) });
+      setValueEditOpen(false);
+    } finally {
+      setIsSavingValue(false);
+    }
+  };
 
   const totalMilestones = job.milestones?.length || 0;
   const completedMilestones = job.milestones?.filter((m) => m.status === 'completed').length || 0;
@@ -117,12 +136,12 @@ export function JobInspectorModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xl overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xl overflow-y-auto modal-backdrop-enter"
     >
       {/* Main Modal Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-3xl rounded-[28px] bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-3xl border border-white/95 dark:border-white/10 shadow-[0_25px_90px_rgba(0,0,0,0.40),0_0_0_1px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_25px_90px_rgba(0,0,0,0.85)] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200 select-none"
+        className="relative w-full max-w-3xl rounded-[28px] modal-glass-shell modal-spring-enter overflow-hidden my-auto max-h-[92vh] flex flex-col select-none"
       >
         {/* Specular top rim */}
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white dark:via-white/20 to-transparent" />
@@ -137,7 +156,7 @@ export function JobInspectorModal({
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-lg bg-[#1878B8]/15 text-[#0284C7] dark:text-sky-400 border border-[#1878B8]/30">
+                  <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-lg bg-[#087CAE]/15 text-[#0284C7] dark:text-sky-400 border border-[#087CAE]/30">
                     {job.job_number}
                   </span>
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -163,13 +182,13 @@ export function JobInspectorModal({
                     </a>
                   )}
                   <a
-                    href={`https://maps.google.com/?q=${encodeURIComponent(job.address ? `${job.address}, ${job.city}` : 'Carlsbad, CA')}`}
+                    href={`https://maps.google.com/?q=${encodeURIComponent(job.address ? `${job.address}${job.city ? `, ${job.city}` : ''}` : 'Address Pending')}`}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center gap-1 hover:text-[#0284C7] dark:hover:text-sky-400 transition-colors"
                   >
                     <MapPin size={12} className="text-slate-400 dark:text-slate-500" />
-                    <span>{job.address ? `${job.address}, ${job.city || ''}` : 'San Diego County, CA'}</span>
+                    <span>{job.address ? `${job.address}${job.city ? `, ${job.city}` : ''}` : 'Address Pending'}</span>
                   </a>
                 </div>
               </div>
@@ -178,9 +197,53 @@ export function JobInspectorModal({
             {/* Right: Value + Close + Complete */}
             <div className="flex items-center sm:items-end flex-row sm:flex-col justify-between sm:justify-center gap-2 shrink-0">
               <div className="flex items-center gap-2">
-                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-white/10 px-3 py-1 rounded-xl border border-slate-200 dark:border-white/10">
-                  ${job.contract_value.toLocaleString(undefined, { minimumFractionDigits: 0 })}
-                </span>
+                {valueEditOpen ? (
+                  <form onSubmit={handleValueSubmit} className="flex items-center gap-1">
+                    <div className="relative w-28">
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+                      <input
+                        type="number"
+                        min={1}
+                        step="any"
+                        value={valueInput}
+                        onChange={(e) => setValueInput(e.target.value)}
+                        placeholder="15000"
+                        className="w-full text-xs pl-5 pr-2 py-1.5 rounded-xl border border-slate-300 dark:border-white/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                        autoFocus
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isSavingValue}
+                      className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {isSavingValue ? '...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setValueEditOpen(false)}
+                      className="text-xs font-bold px-2 py-1.5 rounded-xl bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-300 transition-colors cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/10 px-3 py-1 rounded-xl border border-slate-200 dark:border-white/10">
+                    <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      ${job.contract_value.toLocaleString(undefined, { minimumFractionDigits: 0 })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setValueInput(job.contract_value > 0 ? String(job.contract_value) : '');
+                        setValueEditOpen(true);
+                      }}
+                      className="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:underline ml-1 cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={onClose}
@@ -255,7 +318,7 @@ export function JobInspectorModal({
                       className={`h-full rounded-full transition-all duration-500 ${
                         progress === 100
                           ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                          : 'bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5]'
+                          : 'bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF]'
                       }`}
                       style={{ width: `${progress}%` }}
                     />
@@ -275,7 +338,7 @@ export function JobInspectorModal({
                         className={`flex items-center gap-3 p-3 rounded-xl border transition-all group ${
                           isCompleted
                             ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-700/40'
-                            : 'bg-white dark:bg-white/5 border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                            : 'modal-inner-tile hover:border-slate-300 dark:hover:border-white/20'
                         }`}
                       >
                         {/* Toggle checkbox */}
@@ -334,7 +397,7 @@ export function JobInspectorModal({
 
               {/* Add milestone — inline form */}
               {showAddForm ? (
-                <form onSubmit={handleAddMilestoneSubmit} className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0F172A] p-3 space-y-2">
+                <form onSubmit={handleAddMilestoneSubmit} className="modal-inner-tile rounded-xl p-3 space-y-2">
                   <input
                     type="text"
                     autoFocus
@@ -395,7 +458,7 @@ export function JobInspectorModal({
               />
 
               {activities.length > 0 && (
-                <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/5 p-4 space-y-2.5">
+                <div className="modal-inner-tile rounded-xl p-4 space-y-2.5">
                   <h4 className="font-bold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                     <Clock size={12} className="text-slate-400 dark:text-slate-500" />
                     <span>Activity Timeline</span>
@@ -426,8 +489,8 @@ export function JobInspectorModal({
 
         {/* ═══ COMPLETE JOB DIALOG ═══ */}
         {isCompleteDialogOpen && (
-          <div className="absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-md p-6 flex flex-col justify-center items-center animate-in fade-in duration-200">
-            <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#0B1320] p-6 shadow-2xl border border-white/60 dark:border-white/10 space-y-4 animate-in zoom-in-95 duration-200">
+          <div className="absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-md p-6 flex flex-col justify-center items-center modal-backdrop-enter">
+            <div className="max-w-md w-full rounded-2xl modal-glass-shell modal-spring-enter p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                   <CheckCircle2 size={22} className="stroke-[2.5]" />
@@ -473,7 +536,7 @@ export function JobInspectorModal({
                   type="button"
                   onClick={handleConfirmCompleteJob}
                   disabled={isCompleting}
-                  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md shadow-emerald-500/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                  className="btn-alive-sheen flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md shadow-emerald-500/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   {isCompleting ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={14} className="stroke-[2.5]" />}
                   <span>Confirm Complete</span>

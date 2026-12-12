@@ -1,9 +1,8 @@
 from datetime import datetime
-from typing import Optional
-from sqlalchemy import (
-    BigInteger, Integer, Float, Text, DateTime, func, Index
-)
+
+from sqlalchemy import BigInteger, DateTime, Float, Index, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.core.database import Base
 
 

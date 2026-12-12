@@ -2,7 +2,6 @@ import {
   EstimatePlan,
   EstimateAddon,
   EstimatePricing,
-  EstimateTemplateDef,
   WizardStepDef,
 } from '@/types/estimateContractTypes';
 
@@ -25,7 +24,7 @@ export const ESTIMATE_FIELD_CAPS = {
   clientEmail: 45,
 } as const;
 
-export const ESTIMATE_DESIGN_TOKENS = {
+const ESTIMATE_DESIGN_TOKENS = {
   colors: {
     navy: '#091b36',
     navyDark: '#061425',
@@ -111,7 +110,7 @@ export const DEFAULT_ADDON_2: EstimateAddon = {
   pricePrefix: '',
 };
 
-export const DEFAULT_IMPORTANT_NOTE = 'These special "Lock-In" prices are valid when you schedule within {N} days from the date of this proposal. Work does not need to be completed within the {N}-day period.';
+const DEFAULT_IMPORTANT_NOTE = 'These special "Lock-In" prices are valid when you schedule within {N} days from the date of this proposal. Work does not need to be completed within the {N}-day period.';
 
 export const DEFAULT_PRICING: EstimatePricing = {
   lockInDays: 20,
@@ -127,41 +126,6 @@ export const WIZARD_STEPS: WizardStepDef[] = [
   { id: 'addons', label: 'Add-Ons', previewPage: 2 },
   { id: 'pricing', label: 'Special Pricing', previewPage: 2 },
   { id: 'review', label: 'Review & Send', previewPage: 2 },
-];
-
-export const TEMPLATE_REGISTRY: EstimateTemplateDef[] = [
-  {
-    id: 'two-options',
-    label: '2 Options',
-    status: 'active',
-    pageCount: 2,
-    description: 'Present two clear choices (e.g., Lift & Relay vs New Roof) to the customer.',
-    steps: WIZARD_STEPS,
-  },
-  {
-    id: 'good-better-best',
-    label: 'Good, Better, Best',
-    status: 'soon',
-    pageCount: 3,
-    description: 'Three-tiered options for maximum upsell potential.',
-    steps: [],
-  },
-  {
-    id: 'single-option',
-    label: 'Single Option',
-    status: 'soon',
-    pageCount: 1,
-    description: 'A traditional straight-forward single estimate.',
-    steps: [],
-  },
-  {
-    id: 'custom',
-    label: 'Custom Multi-Page',
-    status: 'soon',
-    pageCount: 4,
-    description: 'Fully custom estimate with multiple sections.',
-    steps: [],
-  },
 ];
 
 export function formatEstimatePrice(amount: number): string {

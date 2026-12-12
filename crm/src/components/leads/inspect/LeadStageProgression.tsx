@@ -34,7 +34,7 @@ export function LeadStageProgression({ currentStatus }: LeadStageProgressionProp
               key={step.id}
               className={`py-1.5 px-1 text-center rounded-lg font-bold text-[10px] select-none transition-all cursor-default ${
                 isCurrent
-                  ? 'bg-[#1878B8] text-white shadow-xs font-black'
+                  ? 'bg-[#087CAE] text-white shadow-xs font-black'
                   : 'text-slate-400 dark:text-slate-500 bg-transparent font-medium'
               }`}
               title={

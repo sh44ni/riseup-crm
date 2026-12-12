@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, RotateCcw, ShieldCheck, Users, CheckCircle2, Briefcase } from 'lucide-react';
+import { Plus, RotateCcw, ShieldCheck } from 'lucide-react';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
 import { CalendarFilterBar } from '@/components/calendar/CalendarFilterBar';
 import { CalendarMonthGrid } from '@/components/calendar/CalendarMonthGrid';
@@ -10,10 +10,10 @@ import { ScheduleOperationModal } from '@/components/calendar/ScheduleOperationM
 import { TeamOperationEvent, OperationCategory } from '@/types/calendarTypes';
 import { useCalendarEvents, useRegisteredUsers, useCalendarStats, useCalendarWeather } from '@/lib/calendarStore';
 
-export function CalendarPage() {
+function CalendarPage() {
   const [searchParams] = useSearchParams();
   const initialDayParam = Number(searchParams.get('day'));
-  const [selectedDay, setSelectedDay] = useState<number>(initialDayParam || 15);
+  const [selectedDay, setSelectedDay] = useState<number>(() => initialDayParam || new Date().getDate());
 
   const [viewMode, setViewMode] = useState<'month' | 'swimlanes'>('month');
   const [selectedCategory, setSelectedCategory] = useState<'all' | OperationCategory>('all');
@@ -22,28 +22,22 @@ export function CalendarPage() {
   const [search, setSearch] = useState<string>('');
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
 
-  // Dynamic Date navigation supporting any month and year
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const currentYear = currentDate.getFullYear();
-  const currentMonth = currentDate.getMonth() + 1; // 1-12
+  const currentMonth = currentDate.getMonth() + 1;
   const currentMonthName = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const handlePrevMonth = () => {
-    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-  };
-  const handleNextMonth = () => {
-    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-  };
+  const handlePrevMonth = () => setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+  const handleNextMonth = () => setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   const handleToday = () => {
     const today = new Date();
     setCurrentDate(today);
     setSelectedDay(today.getDate());
   };
 
-  const { users: teamMembers, isLoading: isTeamMembersLoading } = useRegisteredUsers();
+  const { users: teamMembers } = useRegisteredUsers();
   const stats = useCalendarStats();
   const weather = useCalendarWeather();
-
   const [editingEvent, setEditingEvent] = useState<TeamOperationEvent | null>(null);
 
   const {
@@ -57,15 +51,11 @@ export function CalendarPage() {
     refreshEvents,
   } = useCalendarEvents();
 
-  // If URL day parameter changes, update selectedDay
   useEffect(() => {
     const dayFromUrl = Number(searchParams.get('day'));
-    if (dayFromUrl && dayFromUrl >= 1 && dayFromUrl <= 31) {
-      setSelectedDay(dayFromUrl);
-    }
+    if (dayFromUrl && dayFromUrl >= 1 && dayFromUrl <= 31) setSelectedDay(dayFromUrl);
   }, [searchParams]);
 
-  // Global keyboard shortcut: ⌘ / Win + K to focus search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -78,7 +68,6 @@ export function CalendarPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Category event counts
   const eventCounts = useMemo(() => {
     const counts: Record<string, number> = { all: events.length };
     events.forEach((evt) => {
@@ -87,25 +76,16 @@ export function CalendarPage() {
     return counts;
   }, [events]);
 
-  // Filtered events
   const filteredEvents = useMemo(() => {
     let list = events;
-
-    // Filter by category
     if (selectedCategory !== 'all') {
       list = list.filter((e) => e.category === selectedCategory);
     }
-
-    // Filter by status
-    if (selectedStatus !== 'all') {
-      if (selectedStatus === 'completed') {
-        list = list.filter((e) => e.completed || e.status === 'completed');
-      } else if (selectedStatus === 'active') {
-        list = list.filter((e) => !e.completed && e.status !== 'completed');
-      }
+    if (selectedStatus === 'completed') {
+      list = list.filter((e) => e.completed || e.status === 'completed');
+    } else if (selectedStatus === 'active') {
+      list = list.filter((e) => !e.completed && e.status !== 'completed');
     }
-
-    // Filter by registered assignee / team member
     if (selectedAssignee !== 'all') {
       list = list.filter(
         (e) =>
@@ -113,29 +93,22 @@ export function CalendarPage() {
           (e.assignedToName && e.assignedToName.toLowerCase() === selectedAssignee.toLowerCase())
       );
     }
-
-    // Filter by search query
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(
         (e) =>
           e.title.toLowerCase().includes(q) ||
-          (e.description && e.description.toLowerCase().includes(q)) ||
-          (e.customerName && e.customerName.toLowerCase().includes(q)) ||
-          (e.entityName && e.entityName.toLowerCase().includes(q)) ||
-          (e.address && e.address.toLowerCase().includes(q)) ||
-          (e.city && e.city.toLowerCase().includes(q)) ||
-          (e.assignedToName && e.assignedToName.toLowerCase().includes(q)) ||
-          (e.assignedToRole && e.assignedToRole.toLowerCase().includes(q))
+          Boolean(e.description?.toLowerCase().includes(q)) ||
+          Boolean(e.customerName?.toLowerCase().includes(q)) ||
+          Boolean(e.entityName?.toLowerCase().includes(q)) ||
+          Boolean(e.address?.toLowerCase().includes(q)) ||
+          Boolean(e.city?.toLowerCase().includes(q)) ||
+          Boolean(e.assignedToName?.toLowerCase().includes(q)) ||
+          Boolean(e.assignedToRole?.toLowerCase().includes(q))
       );
     }
-
     return list;
   }, [events, selectedCategory, selectedStatus, selectedAssignee, search]);
-
-  const handleRefresh = async () => {
-    await refreshEvents();
-  };
 
   const handleOpenCreate = () => {
     setEditingEvent(null);
@@ -168,26 +141,13 @@ export function CalendarPage() {
     setShowCreateModal(true);
   };
 
-  const handleUpdateEvent = async (id: string, updates: Partial<TeamOperationEvent>) => {
-    await updateEvent(id, updates);
-  };
-
-  const handleDeleteEvent = async (id: string) => {
-    await deleteEvent(id);
-  };
-
   const handleAddEvent = async (newEvent: TeamOperationEvent) => {
     await addEvent(newEvent);
     setSelectedDay(newEvent.dayNumber);
   };
 
-  const handleToggleStatus = async (eventId: string) => {
-    await toggleEventStatus(eventId);
-  };
-
   return (
     <div className="h-full flex flex-col min-h-0 w-full select-none gap-2">
-      {/* 1. Unified Hero Banner with Search & Actions */}
       <CrmPageHero
         compact={true}
         pageId="calendar"
@@ -201,20 +161,18 @@ export function CalendarPage() {
         onSearchClear={() => setSearch('')}
         topRightActions={
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* New Task Button */}
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="h-8 sm:h-9 flex items-center gap-1.5 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
+              className="h-8 sm:h-9 flex items-center gap-1.5 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-sky-600 via-sky-500 to-sky-400 text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
             >
               <Plus size={14} className="stroke-[3]" />
               <span>Schedule Operation</span>
             </button>
 
-            {/* Refresh Button */}
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={() => refreshEvents()}
               title="Refresh schedule"
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl liquid-glass-btn flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:border-sky-400 transition-all cursor-pointer shadow-2xs"
             >
@@ -227,13 +185,11 @@ export function CalendarPage() {
         }
         bottomRightBadges={
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-            {/* 1. Active Team Members (Live from DB) */}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/20 dark:border-emerald-800/40 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 shadow-2xs shrink-0 backdrop-blur-xs">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>{stats.activeTeamMembers || teamMembers.length} Staff Active</span>
             </span>
 
-            {/* 2. Live Weather & OSHA Safety */}
             <span
               className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-sky-500/10 dark:bg-sky-950/40 border border-sky-500/20 dark:border-sky-800/40 text-[10px] font-bold text-sky-800 dark:text-sky-300 shadow-2xs shrink-0 backdrop-blur-xs"
               title={weather.safetyLabel}
@@ -245,7 +201,6 @@ export function CalendarPage() {
               </span>
             </span>
 
-            {/* 3. Operations Today */}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-500/10 dark:bg-indigo-950/40 border border-indigo-500/20 dark:border-indigo-800/40 text-[10px] font-bold text-indigo-800 dark:text-indigo-300 shadow-2xs shrink-0 backdrop-blur-xs">
               <ShieldCheck size={11} className="text-indigo-600 dark:text-indigo-400" />
               <span>
@@ -258,7 +213,6 @@ export function CalendarPage() {
         }
       />
 
-      {/* 2. Filter Bar (Category Pills + View Switcher + Assignee Selector + Status Toggle) */}
       <CalendarFilterBar
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -272,9 +226,7 @@ export function CalendarPage() {
         teamMembers={teamMembers}
       />
 
-      {/* 3. Main Calendar View: Month Grid OR Team Workload + Day Operations Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-1 min-h-0">
-        {/* Left Column (Month or Workload Swimlanes) */}
         <div className="lg:col-span-8 flex flex-col min-h-0 h-full">
           {viewMode === 'month' ? (
             <CalendarMonthGrid
@@ -302,7 +254,6 @@ export function CalendarPage() {
           )}
         </div>
 
-        {/* Right Column (Day Operations & Tasks Inspector) */}
         <div className="lg:col-span-4 flex flex-col min-h-0 h-full">
           <CalendarDayInspector
             selectedDay={selectedDay}
@@ -311,14 +262,13 @@ export function CalendarPage() {
             events={events}
             isLoading={isEventsLoading}
             onOpenNewTask={handleOpenCreate}
-            onToggleStatus={handleToggleStatus}
+            onToggleStatus={toggleEventStatus}
             onEditEvent={handleEditEvent}
-            onDeleteEvent={handleDeleteEvent}
+            onDeleteEvent={deleteEvent}
           />
         </div>
       </div>
 
-      {/* Modal: Schedule New Operation or Edit Existing */}
       <ScheduleOperationModal
         isOpen={showCreateModal}
         onClose={() => {
@@ -331,7 +281,7 @@ export function CalendarPage() {
         teamMembers={teamMembers}
         initialEvent={editingEvent}
         onAddEvent={handleAddEvent}
-        onUpdateEvent={handleUpdateEvent}
+        onUpdateEvent={updateEvent}
       />
     </div>
   );

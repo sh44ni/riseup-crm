@@ -1,15 +1,46 @@
-import createClient from 'openapi-fetch';
-import type { paths } from './generated/schema';
 import { ApiError } from './errors';
-import { env } from '../config/env';
-
-export {
-  PUBLIC_ENDPOINTS,
-  PUBLIC_PAGES,
-  isPublicEndpoint,
-  isOnPublicPage,
-} from './publicRoutes';
+import { loginRedirect } from '@/lib/authRedirect';
 import { isPublicEndpoint, isOnPublicPage } from './publicRoutes';
+
+function getBackendBaseUrl(): string {
+  if (import.meta.env.VITE_BACKEND_URL) return import.meta.env.VITE_BACKEND_URL.replace(/\/$/, '');
+  if (import.meta.env.VITE_API_BASE_URL && import.meta.env.VITE_API_BASE_URL !== '/api') {
+    return import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/$/, '');
+  }
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '');
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host.includes('staging.riseuprac.com')) {
+      return 'https://backend.staging.riseuprac.com';
+    }
+    if (host.includes('riseuprac.com') || host.includes('vercel.app')) {
+      return 'https://backend.riseuprac.com';
+    }
+  }
+  return 'http://localhost:8000';
+}
+
+export const API_ORIGIN = getBackendBaseUrl();
+
+const PROXIED_HOSTS = ['localhost', '127.0.0.1', 'crm.riseuprac.com', 'staging.riseuprac.com'];
+export const API_BASE = (() => {
+  if (typeof window !== 'undefined' && PROXIED_HOSTS.includes(window.location.hostname)) {
+    return '/api';
+  }
+  return `${API_ORIGIN}/api`;
+})();
+
+function resolveApiUrl(endpoint: string): string {
+  if (endpoint.startsWith('http')) return endpoint;
+  const normalized = endpoint.startsWith('/api/')
+    ? endpoint.slice(4)
+    : endpoint === '/api'
+      ? ''
+      : endpoint.startsWith('/')
+        ? endpoint
+        : `/${endpoint}`;
+  return `${API_BASE}${normalized}`;
+}
 
 // One-time cleanup of legacy tokens from browser localStorage
 if (typeof window !== 'undefined') {
@@ -41,18 +72,20 @@ export function setCsrfToken(token: string | null): void {
   csrfToken = token;
 }
 
-export function getToken(): string | null {
+function getToken(): string | null {
   return authToken;
 }
 
-export function setToken(token: string | null): void {
+function setToken(token: string | null): void {
   authToken = token;
-  if (!token) {
+  if (token) {
+    isRedirecting401 = false;
+  } else {
     csrfToken = null;
   }
 }
 
-export function getAuthHeaders(method: string = 'GET'): Record<string, string> {
+function getAuthHeaders(method: string = 'GET'): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -71,7 +104,6 @@ export function getAuthHeaders(method: string = 'GET'): Record<string, string> {
   return headers;
 }
 
-
 function handle401(url: string): void {
   if (isPublicEndpoint(url) || isOnPublicPage()) {
     return;
@@ -80,78 +112,12 @@ function handle401(url: string): void {
   if (typeof window !== 'undefined' && !isRedirecting401) {
     isRedirecting401 = true;
     if (window.location.pathname !== '/login') {
-      window.location.replace('/login');
+      window.location.replace(loginRedirect(window.location.pathname, window.location.search, window.location.hash));
     }
   }
 }
 
-const customFetch: typeof globalThis.fetch = async (input, init = {}) => {
-  const timeoutMs = 12000;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  const signal = init.signal
-    ? init.signal
-    : controller.signal;
-
-  try {
-    const res = await globalThis.fetch(input, {
-      ...init,
-      credentials: 'include',
-      signal,
-    });
-    clearTimeout(timeoutId);
-
-    const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-    if (res.status === 401) {
-      handle401(urlStr);
-    }
-
-    return res;
-  } catch (err: unknown) {
-    clearTimeout(timeoutId);
-    if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
-      throw new ApiError({
-        status: 408,
-        code: 'TIMEOUT',
-        message: `Request timed out after ${timeoutMs / 1000}s`,
-      });
-    }
-    throw err;
-  }
-};
-
-/** Typed openapi-fetch client for compile-time verified requests against OpenAPI schema */
-export const openapiClient = createClient<paths>({
-  baseUrl: env.VITE_API_BASE_URL === '/api' ? '' : env.VITE_API_BASE_URL,
-  fetch: customFetch,
-});
-
-openapiClient.use({
-  onRequest({ request }) {
-    request.headers.set('X-Client-Platform', 'crm-web');
-    if (!request.headers.has('Accept')) {
-      request.headers.set('Accept', 'application/json');
-    }
-    const method = request.method.toUpperCase();
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-      const csrf = getCsrfToken();
-      if (csrf && !request.headers.has('X-CSRF-Token')) {
-        request.headers.set('X-CSRF-Token', csrf);
-      }
-    }
-    if (authToken && !request.headers.has('Authorization')) {
-      request.headers.set('Authorization', `Bearer ${authToken}`);
-    }
-  },
-  onResponse({ response }) {
-    if (response.status === 401) {
-      handle401(response.url);
-    }
-  },
-});
-
-export class ApiHttpClient {
+class ApiHttpClient {
   getToken(): string | null {
     return getToken();
   }
@@ -160,17 +126,48 @@ export class ApiHttpClient {
     setToken(token);
   }
 
+  getCsrfToken(): string | null {
+    return getCsrfToken();
+  }
+
+  setCsrfToken(token: string | null): void {
+    setCsrfToken(token);
+  }
+
   getAuthHeaders(method: string = 'GET'): Record<string, string> {
     return getAuthHeaders(method);
   }
 
+  async getBlob(endpoint: string, options: RequestInit & { timeoutMs?: number } = {}): Promise<Blob> {
+    const { timeoutMs = 60_000, ...fetchOptions } = options;
+    const url = resolveApiUrl(endpoint);
+    const method = (fetchOptions.method || 'GET').toUpperCase();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await globalThis.fetch(url, {
+        ...fetchOptions,
+        signal: fetchOptions.signal ? AbortSignal.any([fetchOptions.signal, controller.signal]) : controller.signal,
+        method,
+        credentials: 'include',
+        headers: {
+          ...getAuthHeaders(method),
+          ...((fetchOptions.headers as Record<string, string>) || {}),
+        },
+      });
+      if (!res.ok) {
+        if (res.status === 401) handle401(url);
+        throw ApiError.fromResponse(res.status, await res.json().catch(() => ({})));
+      }
+      return await res.blob();
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
   async request<T = unknown>(endpoint: string, options: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
     const { timeoutMs = 12000, ...fetchOptions } = options;
-    const url = endpoint.startsWith('http')
-      ? endpoint
-      : endpoint.startsWith('/api')
-        ? endpoint
-        : `/api${endpoint}`;
+    const url = resolveApiUrl(endpoint);
 
     const method = (fetchOptions.method || 'GET').toUpperCase();
     const headers: Record<string, string> = {
@@ -200,7 +197,7 @@ export class ApiHttpClient {
 
       clearTimeout(timeoutId);
 
-      if (res.status === 401) {
+      if (res.status === 401 && !isPublicEndpoint(endpoint) && !isOnPublicPage()) {
         handle401(url);
         throw new ApiError({
           status: 401,
@@ -263,4 +260,4 @@ export class ApiHttpClient {
 }
 
 export const httpClient = new ApiHttpClient();
-export default openapiClient;
+

@@ -21,11 +21,11 @@ export const IMAGE_SPECS = {
   sidebar: { width: 600, height: 1600, minWidth: 400, minHeight: 1000, aspectLabel: 'tall portrait' },
 } as const satisfies Record<string, ImageSpec>;
 
-export const MAX_UPLOAD_MB = 8;
+const MAX_UPLOAD_MB = 8;
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
 const ALLOWED = new Set(ACCEPT.split(','));
 
-export function describeSpec(spec: ImageSpec): string {
+function describeSpec(spec: ImageSpec): string {
   return `Recommended ${spec.width}×${spec.height} px (${spec.aspectLabel}) · minimum ${spec.minWidth}×${spec.minHeight} · JPG, PNG, WebP or AVIF · max ${MAX_UPLOAD_MB} MB`;
 }
 
@@ -133,16 +133,16 @@ export function ImageUploadField({
         compact ? 'flex-col items-center justify-center gap-1 aspect-video p-2' : 'flex-col items-center justify-center gap-2 py-8 px-4'
       } ${
         dragOver
-          ? 'border-[#1878B8] bg-sky-50 dark:bg-sky-500/10'
-          : 'border-slate-300 hover:border-[#1878B8] dark:border-white/20 dark:hover:border-sky-400/60 bg-slate-50/70 dark:bg-white/[0.02]'
+          ? 'border-[#087CAE] bg-sky-50 dark:bg-sky-500/10'
+          : 'border-slate-300 hover:border-[#087CAE] dark:border-white/20 dark:hover:border-sky-400/60 bg-slate-50/70 dark:bg-white/[0.02]'
       } ${busy ? 'cursor-wait opacity-70' : 'cursor-pointer'}`}
     >
       {busy ? (
-        <Loader2 size={compact ? 16 : 22} className="animate-spin text-[#1878B8] dark:text-sky-400" />
+        <Loader2 size={compact ? 16 : 22} className="animate-spin text-[#087CAE] dark:text-sky-400" />
       ) : compact ? (
-        <ImagePlus size={16} className="text-[#1878B8] dark:text-sky-400" />
+        <ImagePlus size={16} className="text-[#087CAE] dark:text-sky-400" />
       ) : (
-        <Upload size={22} className="text-[#1878B8] dark:text-sky-400" />
+        <Upload size={22} className="text-[#087CAE] dark:text-sky-400" />
       )}
       <span className={`font-bold text-slate-800 dark:text-white ${compact ? 'text-[11px]' : 'text-sm'}`}>
         {busy ? 'Uploading…' : compact ? 'Add image' : multiple ? 'Drop images here or click to upload' : 'Drop an image here or click to upload'}
@@ -189,7 +189,7 @@ export function ImageUploadField({
         <div className="flex items-center gap-3 p-2.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.02]">
           <img src={images[0]} alt="Selected" className="w-24 h-14 rounded-lg object-cover bg-slate-200 dark:bg-slate-900 shrink-0" />
           <div className="flex-1 min-w-0 text-[11px] text-slate-500 dark:text-slate-400 truncate">{images[0].split('/').pop()}</div>
-          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="px-3 py-1.5 rounded-lg bg-[#1878B8] hover:bg-[#14649a] text-white text-xs font-bold cursor-pointer disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="px-3 py-1.5 rounded-lg bg-[#087CAE] hover:bg-[#14649a] text-white text-xs font-bold cursor-pointer disabled:opacity-50">
             {busy ? 'Uploading…' : 'Replace'}
           </button>
           <button type="button" aria-label="Remove image" onClick={() => remove(0)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-white/5 text-rose-500 border border-slate-200 dark:border-white/10 cursor-pointer"><Trash2 size={14} /></button>
@@ -230,4 +230,4 @@ export function ImageUploadField({
   );
 }
 
-export default ImageUploadField;
+

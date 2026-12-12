@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutList, LayoutGrid } from 'lucide-react';
 
-export type CrmViewMode = 'table' | 'cards';
+type CrmViewMode = 'table' | 'cards';
 
 export interface ViewToggleProps {
   viewMode: CrmViewMode;

@@ -1,5 +1,17 @@
-from sqlalchemy import Column, BigInteger, String, Boolean, DateTime, JSON, Integer, ForeignKey, func
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    func,
+)
+
 from app.core.database import Base
+
 
 class ApiKey(Base):
     __tablename__ = "api_keys"

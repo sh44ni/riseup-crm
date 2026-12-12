@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { api } from '@/lib/api';
 
-export interface EstimateSummary {
+interface EstimateSummary {
   totalCount: number;
   pipelineValue: number;
   acceptedCount: number;
@@ -21,7 +21,7 @@ export interface EstimateRow {
   customer_phone?: string;
   customer_email?: string;
   customer_address?: string;
-  total?: number;
+  total?: number | null;
   template_key?: string;
   pdf_url?: string;
   created_at: string;

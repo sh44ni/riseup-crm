@@ -61,15 +61,17 @@ export function PromptDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="prompt-dialog-title"
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-150"
+      onClick={onCancel}
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md modal-backdrop-enter"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-white dark:bg-[#0B1320] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-5 space-y-4 animate-in zoom-in-95 duration-150"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md modal-glass-shell modal-spring-enter rounded-2xl p-5 space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-[#1878B8] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-brand-600 flex items-center justify-center shrink-0">
               <Edit3 size={18} />
             </div>
             <h3 id="prompt-dialog-title" className="text-sm font-bold text-slate-900 dark:text-white">
@@ -98,7 +100,7 @@ export function PromptDialog({
           value={value}
           placeholder={placeholder}
           onChange={(e) => setValue(e.target.value)}
-          className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#1878B8]"
+          className="w-full px-3.5 py-2 text-xs rounded-xl recessed-glass-input text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden"
         />
 
         <div className="flex items-center justify-end gap-2 pt-1">
@@ -112,7 +114,7 @@ export function PromptDialog({
           <button
             type="submit"
             disabled={!value.trim()}
-            className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-[#1878B8] hover:bg-[#146399] disabled:opacity-50 transition-all cursor-pointer shadow-xs"
+            className="btn-alive-sheen px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 transition-all cursor-pointer shadow-xs"
           >
             {confirmLabel}
           </button>

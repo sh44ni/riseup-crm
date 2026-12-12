@@ -35,6 +35,7 @@ PUBLIC_ROUTES: Dict[Tuple[str, str], str] = {
     ("GET", "/api/cron/sweep-pipeline-followups"): "Cron job for pipeline reminders (secured by X-Cron-Secret)",
     ("POST", "/api/cron/sweep-pipeline-followups"): "Cron job for pipeline reminders (secured by X-Cron-Secret)",
     ("GET", "/api/cron/sync-reviews"): "Cron job for Google review sync (secured by X-Cron-Secret)",
+    ("POST", "/api/reviews/manual-import"): "Manual review import webhook (secured by CRON_SECRET or MIGRATION_KEY)",
 
     # Developer Platform Authentication & Static Pages
     ("POST", "/api/developer/auth/login"): "Developer platform session login",
@@ -44,8 +45,6 @@ PUBLIC_ROUTES: Dict[Tuple[str, str], str] = {
     ("GET", "/developer/{rest_of_path:path}"): "Developer portal SPA static assets",
     ("GET", "/developers"): "Developer portal documentation redirect",
     ("GET", "/developers/{rest_of_path:path}"): "Developer portal SPA static assets",
-
-    # Surprising Unauthenticated Admin Routes (P3 Security Backlog Findings)
-    ("GET", "/api/admin/weather"): "P3 Backlog Finding: Unauthenticated weather endpoint under /admin router; needs require_auth or move to public",
-    ("POST", "/api/admin/estimator/calculate"): "P3 Backlog Finding: Unauthenticated duplicate calculator endpoint under /admin router; needs require_auth or removal",
+    ("GET", "/seo"): "SEO Command Center SPA static assets",
+    ("GET", "/seo/{rest_of_path:path}"): "SEO Command Center SPA static assets",
 }

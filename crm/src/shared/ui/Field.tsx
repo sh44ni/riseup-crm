@@ -1,5 +1,4 @@
 import React, { useId } from 'react';
-import { cn } from '../lib/cn';
 
 export interface FieldProps {
   label: string;
@@ -39,13 +38,13 @@ export function Field({
   };
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={['flex flex-col gap-1.5', className].filter(Boolean).join(' ')}>
       <label
         htmlFor={fieldId}
-        className={cn(
+        className={[
           'text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between',
-          labelClassName
-        )}
+          labelClassName,
+        ].filter(Boolean).join(' ')}
       >
         <span>
           {label}
@@ -74,4 +73,4 @@ export function Field({
   );
 }
 
-export default Field;
+

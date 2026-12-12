@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/queryKeys';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import {
   createJob,
   updateJob,
@@ -15,9 +15,7 @@ export function useCreateJobMutation() {
   return useMutation({
     mutationFn: (payload: CreateJobPayload) => createJob(payload),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
+      invalidateCrmGraph(queryClient, 'job');
     },
   });
 }
@@ -29,41 +27,50 @@ export function useUpdateJobMutation() {
     mutationFn: ({ id, payload }: { id: number | string; payload: Record<string, unknown> }) =>
       updateJob(id, payload),
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'job', { jobId: id });
     },
   });
 }
 
-export function useUpdateJobMilestonesMutation() {
+function useUpdateJobMilestonesMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, milestones }: { id: number | string; milestones: JobMilestone[] }) =>
       updateJob(id, { milestones }),
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'job', { jobId: id });
     },
   });
+}
+
+export interface CompleteJobVariables {
+  id: number | string;
+  notes?: string;
+  authorName?: string;
+  authorRole?: string;
 }
 
 export function useCompleteJobMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number | string) => completeJob(id),
-    onSettled: (_data, _err, id) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    mutationFn: (vars: number | string | CompleteJobVariables) =>
+      typeof vars === 'object' && vars !== null
+        ? completeJob(vars.id, {
+            notes: vars.notes,
+            authorName: vars.authorName,
+            authorRole: vars.authorRole,
+          })
+        : completeJob(vars),
+    onSettled: (_data, _err, vars) => {
+      const jobId = typeof vars === 'object' && vars !== null ? vars.id : vars;
+      invalidateCrmGraph(queryClient, 'job', { jobId });
     },
   });
 }
 
-export function useAddJobActivityMutation() {
+function useAddJobActivityMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -75,9 +82,7 @@ export function useAddJobActivityMutation() {
       payload: { note: string; authorName?: string; authorRole?: string };
     }) => logJobActivity(id, payload),
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.activities(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'job', { jobId: id });
     },
   });
 }

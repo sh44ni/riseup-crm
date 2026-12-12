@@ -19,6 +19,7 @@ const routeChunkLoaders: Record<string, () => Promise<unknown>> = {
   '/finances': () => import('@/pages/FinancesPage'),
   '/warranties': () => import('@/pages/WarrantiesPage'),
   '/marketing': () => import('@/pages/MarketingPage'),
+  '/marketing/chats': () => import('@/features/panther/PantherChatsPage'),
   '/analytics': () => import('@/features/analytics/AnalyticsPage'),
   '/settings': () => import('@/pages/SettingsPage'),
 };

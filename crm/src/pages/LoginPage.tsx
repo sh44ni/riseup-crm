@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { safeReturnPath } from '@/lib/authRedirect';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import {
@@ -50,7 +51,7 @@ const CRAFT_QUOTES: CraftQuote[] = [
   },
 ];
 
-export function LoginPage() {
+function LoginPage() {
   const [email, setEmail] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('crm_remembered_email') || '';
@@ -84,13 +85,15 @@ export function LoginPage() {
   const { login, user } = useAuth();
   const { city, licenseNumber, legalName, dba, publicPhone, primaryEmail } = useCompany();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = safeReturnPath(searchParams.get('returnTo'));
 
   // Redirect if already authenticated
   useEffect(() => {
     if (user) {
-      navigate('/', { replace: true });
+      navigate(returnTo, { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, returnTo]);
 
   // Gentle auto-rotation for inspiring quotes every 9 seconds
   useEffect(() => {
@@ -124,7 +127,7 @@ export function LoginPage() {
         }
       }
       await login(password, email, rememberMe);
-      navigate('/');
+      navigate(returnTo, { replace: true });
     } catch (err: any) {
       // First-time setup / uninitialized account: require OTP verification before proceeding
       if (err.detail?.code === 'OTP_REQUIRED') {
@@ -207,7 +210,7 @@ export function LoginPage() {
         </>
       ) : (
         <>
-          <div className="absolute -top-24 left-[5%] w-[600px] h-[600px] bg-[#1878B8]/15 rounded-full blur-[130px] pointer-events-none" />
+          <div className="absolute -top-24 left-[5%] w-[600px] h-[600px] bg-[#087CAE]/15 rounded-full blur-[130px] pointer-events-none" />
           <div className="absolute bottom-[-10%] left-[25%] w-[550px] h-[550px] bg-[#EAA636]/10 rounded-full blur-[140px] pointer-events-none" />
           <div className="absolute top-[35%] right-[10%] w-[480px] h-[480px] bg-[#38BDF8]/10 rounded-full blur-[120px] pointer-events-none" />
         </>
@@ -275,7 +278,7 @@ export function LoginPage() {
               ──────────────────────────────────────────────────────────── */}
           <div className="lg:col-span-7 flex flex-col justify-center space-y-8 lg:pr-6">
             {/* Subtle Tag */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1878B8]/10 border border-[#1878B8]/20 text-[#1878B8] text-xs font-semibold w-fit">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#087CAE]/10 border border-[#087CAE]/20 text-[#087CAE] text-xs font-semibold w-fit">
               <Sparkles size={13} className="stroke-[2.2]" />
               <span>Rise Up Roofing CRM</span>
             </div>
@@ -322,7 +325,7 @@ export function LoginPage() {
                       onClick={() => setActiveQuoteIndex(idx)}
                       className={`h-1.5 transition-all duration-300 rounded-full cursor-pointer ${
                         idx === activeQuoteIndex
-                          ? 'w-6 bg-[#1878B8]'
+                          ? 'w-6 bg-[#087CAE]'
                           : isCoastal
                           ? 'w-1.5 bg-slate-300 hover:bg-slate-400'
                           : 'w-1.5 bg-white/20 hover:bg-white/40'
@@ -390,7 +393,7 @@ export function LoginPage() {
                 /* ── OTP Verification Step ── */
                 <div>
                   <div className="mb-6">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1878B8] to-sky-400 flex items-center justify-center text-white shadow-md shadow-sky-600/20 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#087CAE] to-sky-400 flex items-center justify-center text-white shadow-md shadow-sky-600/20 mb-4">
                       <ShieldCheck size={26} className="stroke-[2.2]" />
                     </div>
                     <h2
@@ -448,7 +451,7 @@ export function LoginPage() {
                         placeholder="••••••"
                         className={`w-full py-3.5 px-4 rounded-xl text-center font-mono text-2xl tracking-[0.35em] font-bold transition-all focus:outline-none ${
                           isCoastal
-                            ? 'bg-slate-50 hover:bg-white focus:bg-white text-slate-900 border border-slate-200 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/15'
+                            ? 'bg-slate-50 hover:bg-white focus:bg-white text-slate-900 border border-slate-200 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/15'
                             : 'bg-white/[0.04] hover:bg-white/[0.07] focus:bg-white/[0.08] text-white border border-white/10 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 placeholder-slate-600'
                         }`}
                       />
@@ -457,7 +460,7 @@ export function LoginPage() {
                     <button
                       type="submit"
                       disabled={otpLoading || otpCode.length < 4}
-                      className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1878B8] to-[#0284c7] text-white text-sm font-semibold shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 hover:brightness-105 hover:shadow-lg hover:shadow-sky-600/30 active:scale-[0.99]"
+                      className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#087CAE] to-[#0284c7] text-white text-sm font-semibold shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 hover:brightness-105 hover:shadow-lg hover:shadow-sky-600/30 active:scale-[0.99]"
                     >
                       {otpLoading ? (
                         <div className="flex items-center gap-2">
@@ -484,7 +487,7 @@ export function LoginPage() {
                             type="button"
                             onClick={handleResendOtp}
                             disabled={resendLoading}
-                            className="font-bold text-[#1878B8] dark:text-sky-400 hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="font-bold text-[#087CAE] dark:text-sky-400 hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             {resendLoading && <RefreshCw size={11} className="animate-spin" />}
                             <span>Resend Code</span>
@@ -561,7 +564,7 @@ export function LoginPage() {
                           autoComplete="email"
                           className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all focus:outline-none ${
                             isCoastal
-                              ? 'bg-slate-50 hover:bg-white focus:bg-white text-slate-900 border border-slate-200 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/15'
+                              ? 'bg-slate-50 hover:bg-white focus:bg-white text-slate-900 border border-slate-200 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/15'
                               : 'bg-white/[0.04] hover:bg-white/[0.07] focus:bg-white/[0.08] text-white border border-white/10 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 placeholder-slate-500'
                           }`}
                         />
@@ -591,7 +594,7 @@ export function LoginPage() {
                           autoComplete="current-password"
                           className={`w-full pl-10 pr-11 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all focus:outline-none ${
                             isCoastal
-                              ? 'bg-slate-50 hover:bg-white focus:bg-white text-slate-900 border border-slate-200 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/15'
+                              ? 'bg-slate-50 hover:bg-white focus:bg-white text-slate-900 border border-slate-200 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/15'
                               : 'bg-white/[0.04] hover:bg-white/[0.07] focus:bg-white/[0.08] text-white border border-white/10 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 placeholder-slate-500'
                           }`}
                         />
@@ -614,7 +617,7 @@ export function LoginPage() {
                           type="checkbox"
                           checked={rememberMe}
                           onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 rounded text-[#1878B8] border-slate-300 dark:border-white/20 focus:ring-[#1878B8] cursor-pointer"
+                          className="w-4 h-4 rounded text-[#087CAE] border-slate-300 dark:border-white/20 focus:ring-[#087CAE] cursor-pointer"
                         />
                         <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                           Remember me on this device
@@ -626,7 +629,7 @@ export function LoginPage() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full mt-3 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1878B8] to-[#0284c7] text-white text-sm font-semibold shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 hover:brightness-105 hover:shadow-lg hover:shadow-sky-600/30 active:scale-[0.99]"
+                      className="w-full mt-3 py-3 px-4 rounded-xl bg-gradient-to-r from-[#087CAE] to-[#0284c7] text-white text-sm font-semibold shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 hover:brightness-105 hover:shadow-lg hover:shadow-sky-600/30 active:scale-[0.99]"
                     >
                       {loading ? (
                         <div className="flex items-center gap-2">
@@ -645,17 +648,26 @@ export function LoginPage() {
               )}
 
               {/* Bottom Copyright & Help */}
-              <div className="mt-8 pt-5 border-t border-slate-200/60 dark:border-white/10 text-center space-y-1">
+              <div className="mt-8 pt-5 border-t border-slate-200/60 dark:border-white/10 text-center space-y-1.5">
                 <p className="text-xs text-slate-400">
                   © {new Date().getFullYear()} {legalName || dba || 'Rise Up Roofing & Construction Inc.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setShowHelpModal(true)}
-                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#1878B8] dark:hover:text-sky-400 cursor-pointer"
-                >
-                  Need assistance? Contact operations
-                </button>
+                <div className="flex items-center justify-center gap-3 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setShowHelpModal(true)}
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#087CAE] dark:hover:text-sky-400 cursor-pointer"
+                  >
+                    Need assistance? Contact operations
+                  </button>
+                  <span className="text-slate-300 dark:text-slate-700 text-xs">•</span>
+                  <Link
+                    to="/sms-privacy-policy"
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#087CAE] dark:hover:text-sky-400 underline underline-offset-2"
+                  >
+                    SMS Privacy Policy
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

@@ -1,0 +1,4 @@
+@font-face{font-family:ProposalHeading;src:url('{{ assets.heading_font }}') format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:ProposalBody;src:url('{{ assets.body_font }}') format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+{% set colors = brand_colors|default({}) %}
+:root{--ink:{{ colors.ink|default('#1f1f1f') }};--sky:{{ colors.sky|default('#5bc3ef') }};--sun:{{ colors.sun|default('#f8c512') }};--roof:{{ colors.roof|default('#e63a2e') }};--paper:{{ colors.paper|default('#ffffff') }};--muted:#646b70;--line:#d9e0e4;--wash:#f1f7fa;--page-width:816px;--page-height:1056px;--gutter:48px}

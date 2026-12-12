@@ -3,11 +3,11 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Lead, CreateLeadInput, LeadsCounts } from '@/api/leadsApi';
+import { Lead, CreateLeadInput, LeadsCounts, fetchLeadById } from '@/api/leadsApi';
 import { queryKeys } from '@/lib/queryKeys';
 import { serializeProfileNote } from '@/lib/noteUtils';
 import { useAuth } from '@/context/AuthContext';
-import { useLeadsListQuery, useLeadSourcesQuery } from '@/entities/lead/queries';
+import { useLeadsListQuery } from '@/entities/lead/queries';
 import {
   useCreateLeadMutation,
   useUpdateLeadMutation,
@@ -21,6 +21,8 @@ export interface UseLeadsOptions {
   search?: string;
   category?: string;
   status?: string;
+  stage?: string;
+  source?: string;
 }
 
 export function useLeads(options?: UseLeadsOptions) {
@@ -36,9 +38,10 @@ export function useLeads(options?: UseLeadsOptions) {
       offset: (page - 1) * perPage,
       search: options?.search,
       category: options?.category,
-      status: options?.status,
+      status: options?.status ?? options?.stage,
+      source: options?.source,
     }),
-    [perPage, page, options?.search, options?.category, options?.status]
+    [perPage, page, options?.search, options?.category, options?.status, options?.stage, options?.source]
   );
 
   const {
@@ -49,8 +52,6 @@ export function useLeads(options?: UseLeadsOptions) {
     refetch,
   } = useLeadsListQuery(queryParams);
 
-  const { data: sources = [] } = useLeadSourcesQuery();
-
   const createLeadMutation = useCreateLeadMutation();
   const updateLeadMutation = useUpdateLeadMutation();
   const updateStageMutation = useUpdateLeadStageMutation();
@@ -59,6 +60,10 @@ export function useLeads(options?: UseLeadsOptions) {
   const addActivityMutation = useAddLeadActivityMutation();
 
   const leads = useMemo(() => data?.leads || [], [data?.leads]);
+  const sources = useMemo(
+    () => Array.from(new Set(leads.map((l) => l.source).filter((s): s is string => Boolean(s)))),
+    [leads]
+  );
   const totalCount = data?.total ?? 0;
   const counts: LeadsCounts = data?.counts || {
     all: totalCount,
@@ -151,7 +156,14 @@ export function useLeads(options?: UseLeadsOptions) {
         ? note.trim()
         : serializeProfileNote(note, authorName, authorRole);
 
-      const target = leads.find((l) => String(l.id) === String(leadId));
+      let target = leads.find((l) => String(l.id) === String(leadId));
+      if (!target) {
+        try {
+          target = await fetchLeadById(leadId);
+        } catch {
+          target = undefined;
+        }
+      }
       const updatedNotes = target?.notes
         ? `${target.notes}\n\n${formattedNote}`
         : formattedNote;

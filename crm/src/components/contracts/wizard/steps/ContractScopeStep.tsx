@@ -33,64 +33,64 @@ export function ContractScopeStep({ data, onDataChange }: StepProps) {
     <div className="space-y-6">
       {/* 1. Agreement A. Licensing Warranty (Rule 11) */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-          <Shield size={14} className="text-[#1a5ba5]" /> Agreement Section A: Licensing Warranty
+        <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <Shield size={14} className="text-brand-600 dark:text-sky-400" /> Agreement Section A: Licensing Warranty
         </label>
         <textarea
           rows={2}
           value={data.licensingClause}
           onChange={(e) => onDataChange({ licensingClause: e.target.value })}
-          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1a5ba5] transition-colors leading-relaxed"
+          className="w-full px-3 py-2 recessed-glass-input rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors leading-relaxed"
           placeholder="Contractor license warranty..."
         />
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[11px] text-slate-400 dark:text-slate-500">
           Pre-filled with California statutory licensing warranty. Fully editable.
         </p>
       </div>
 
       {/* 2. Agreement B. Project Scope Title & Opening Description */}
-      <div className="space-y-4 border-t border-slate-100 pt-4">
+      <div className="space-y-4 border-t border-slate-200/70 dark:border-white/10 pt-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-            <FileText size={14} className="text-[#1a5ba5]" /> Agreement Section B: Project Specifications Title
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <FileText size={14} className="text-brand-600 dark:text-sky-400" /> Agreement Section B: Project Specifications Title
           </label>
           <input
             type="text"
             value={data.scopeTitle}
             onChange={(e) => onDataChange({ scopeTitle: e.target.value })}
             placeholder="TILE ROOF LIFT & RELAY"
-            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-[#1a5ba5] transition-colors"
+            className="w-full px-4 py-2.5 recessed-glass-input rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-            Section B(a): General Project Description & Materials Intro
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+            Section B(a): General Project Description &amp; Materials Intro
           </label>
           <textarea
             rows={2}
             value={data.scopeIntro}
             onChange={(e) => onDataChange({ scopeIntro: e.target.value })}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1a5ba5] transition-colors resize-none leading-relaxed"
+            className="w-full px-3 py-2 recessed-glass-input rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors resize-none leading-relaxed"
           />
         </div>
       </div>
 
       {/* 3. Scope Specifications List (Rule 11 Items) */}
-      <div className="space-y-3 border-t border-slate-100 pt-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+      <div className="space-y-3 border-t border-slate-200/70 dark:border-white/10 pt-4">
+        <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 pb-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-800">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
               Scope of Work Specifications ({data.scopeSections?.length || 0})
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
               Renders in the two-column specifications grid on Page 2.
             </p>
           </div>
           <button
             type="button"
             onClick={handleAddSection}
-            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            className="px-3 py-1.5 modal-inner-tile hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Plus size={13} /> Add Specification
           </button>
@@ -100,7 +100,7 @@ export function ContractScopeStep({ data, onDataChange }: StepProps) {
           {(data.scopeSections || []).map((sec, idx) => (
             <div
               key={sec.id || idx}
-              className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 group relative"
+              className="modal-inner-tile p-3.5 rounded-xl space-y-2 group relative"
             >
               <div className="flex items-center justify-between gap-3">
                 <input
@@ -108,7 +108,7 @@ export function ContractScopeStep({ data, onDataChange }: StepProps) {
                   value={sec.heading}
                   onChange={(e) => handleUpdateSection(idx, 'heading', e.target.value)}
                   placeholder="Section Heading"
-                  className="font-bold text-xs text-[#0b1a33] bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#1a5ba5] focus:outline-none w-full"
+                  className="font-bold text-xs text-slate-900 dark:text-slate-100 bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-white/20 focus:border-brand-600 dark:focus:border-sky-400 focus:outline-none w-full"
                 />
                 <button
                   type="button"
@@ -125,7 +125,7 @@ export function ContractScopeStep({ data, onDataChange }: StepProps) {
                 value={sec.text}
                 onChange={(e) => handleUpdateSection(idx, 'text', e.target.value)}
                 placeholder="Description of materials and work..."
-                className="w-full text-xs font-normal p-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-[#1a5ba5] resize-none leading-relaxed"
+                className="w-full text-xs font-normal p-2.5 recessed-glass-input rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 resize-none leading-relaxed"
               />
             </div>
           ))}
@@ -133,32 +133,32 @@ export function ContractScopeStep({ data, onDataChange }: StepProps) {
       </div>
 
       {/* 4. Jobsite Protection & Decking Allowance Notes */}
-      <div className="space-y-3 border-t border-slate-100 pt-4">
-        <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-          <HardHat size={14} className="text-[#1a5ba5]" /> Page 2 Statutory Footnotes
+      <div className="space-y-3 border-t border-slate-200/70 dark:border-white/10 pt-4">
+        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+          <HardHat size={14} className="text-brand-600 dark:text-sky-400" /> Page 2 Statutory Footnotes
         </h3>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
             Important Conditions &amp; Decking Allowance
           </label>
           <textarea
             rows={2}
             value={data.deckingAllowanceText}
             onChange={(e) => onDataChange({ deckingAllowanceText: e.target.value })}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1a5ba5] transition-colors leading-relaxed"
+            className="w-full px-3 py-2 recessed-glass-input rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors leading-relaxed"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
             Jobsite Protection &amp; Standards Note (Title 24)
           </label>
           <textarea
             rows={2}
             value={data.jobsiteStandardsText}
             onChange={(e) => onDataChange({ jobsiteStandardsText: e.target.value })}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1a5ba5] transition-colors leading-relaxed"
+            className="w-full px-3 py-2 recessed-glass-input rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors leading-relaxed"
           />
         </div>
       </div>
@@ -166,4 +166,4 @@ export function ContractScopeStep({ data, onDataChange }: StepProps) {
   );
 }
 
-export default ContractScopeStep;
+

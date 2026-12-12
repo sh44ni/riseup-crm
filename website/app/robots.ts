@@ -6,8 +6,12 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
       disallow: [
+        '/team/',
         '/api/',
         '/admin/',
+        '/developer/',
+        '/docs/',
+        '/openapi.json',
         '/inspection/',
         '/proposal/',
         '/warranty/',

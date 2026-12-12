@@ -1,11 +1,12 @@
-from typing import Optional
-from fastapi import APIRouter, Request, Depends, HTTPException, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.audit import record_audit_log
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.audit import record_audit_log
-from app.middlewares.auth import require_permission, get_optional_current_user
+from app.middlewares.auth import get_optional_current_user, require_permission
 from app.services.sync import auto_heal_dataflow_sync
 
 router = APIRouter(prefix="/api/admin", tags=["Audit & Integrity"])
@@ -73,8 +74,8 @@ async def trigger_auto_heal(request: Request, db: AsyncSession = Depends(get_db)
 async def get_audit_logs(
     limit: int = Query(50, le=200),
     offset: int = Query(0, ge=0),
-    action: Optional[str] = None,
-    resource_type: Optional[str] = None,
+    action: str | None = None,
+    resource_type: str | None = None,
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -123,8 +124,7 @@ async def run_db_migration(
 
     is_authorized = (
         (user and user.role in ("owner", "project_manager")) or
-        (settings.MIGRATION_KEY and key == settings.MIGRATION_KEY) or
-        (settings.ADMIN_PASSWORD and key == settings.ADMIN_PASSWORD)
+        bool(settings.MIGRATION_KEY and key == settings.MIGRATION_KEY)
     )
 
     if not is_authorized:

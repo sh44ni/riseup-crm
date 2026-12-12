@@ -32,7 +32,7 @@ export function LeadNotesSection({ notes, onAddNote, onToast }: LeadNotesSection
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <FileText size={13} className="text-[#1878B8] dark:text-sky-400" />
+          <FileText size={13} className="text-[#087CAE] dark:text-sky-400" />
           <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             General Notes
           </span>
@@ -40,7 +40,7 @@ export function LeadNotesSection({ notes, onAddNote, onToast }: LeadNotesSection
       </div>
 
       {/* Note Composer */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/5 p-3 shadow-2xs space-y-2.5">
+      <div className="rounded-2xl modal-inner-tile p-3 space-y-2.5">
         <textarea
           rows={3}
           value={generalNoteText}
@@ -52,7 +52,7 @@ export function LeadNotesSection({ notes, onAddNote, onToast }: LeadNotesSection
             }
           }}
           placeholder="Add a general note for this lead..."
-          className="w-full p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1878B8] dark:focus:border-sky-500 focus:ring-2 focus:ring-sky-400/20 resize-none transition-all font-medium leading-relaxed"
+          className="w-full p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087CAE] dark:focus:border-sky-500 focus:ring-2 focus:ring-sky-400/20 resize-none transition-all font-medium leading-relaxed"
         />
 
         <div className="flex items-center justify-between pt-1">
@@ -68,7 +68,7 @@ export function LeadNotesSection({ notes, onAddNote, onToast }: LeadNotesSection
             type="button"
             onClick={handleSaveGeneralNote}
             disabled={!generalNoteText.trim() || isSavingNote}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1878B8] hover:bg-sky-600 active:scale-[0.98] disabled:opacity-40 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#087CAE] hover:bg-sky-600 active:scale-[0.98] disabled:opacity-40 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
           >
             {isSavingNote ? (
               <>
@@ -87,7 +87,7 @@ export function LeadNotesSection({ notes, onAddNote, onToast }: LeadNotesSection
 
       {/* Existing Notes Display */}
       {notes && notes.trim() ? (
-        <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line font-medium shadow-2xs max-h-48 overflow-y-auto">
+        <div className="p-3.5 rounded-2xl modal-inner-tile text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line font-medium max-h-48 overflow-y-auto">
           {notes}
         </div>
       ) : (

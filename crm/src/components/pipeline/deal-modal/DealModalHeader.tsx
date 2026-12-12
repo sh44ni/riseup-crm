@@ -42,35 +42,35 @@ export function DealModalHeader({
   onClose,
 }: DealModalHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 pb-3 border-b border-slate-200/70 dark:border-white/10 shrink-0">
-      <div>
+    <div className="flex items-start justify-between gap-4 pb-1 shrink-0">
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-          <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-2xs ${stagePillClass}`}>
+          <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-2xs uppercase tracking-wider ${stagePillClass}`}>
             {displayStageTitle}
           </span>
-          <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">
+          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-900/[0.05] dark:bg-white/[0.08] text-slate-500 dark:text-slate-400">
             ID: #{displayId.toUpperCase()}
           </span>
           {isLoadingDetails && (
             <Loader2 size={11} className="animate-spin text-sky-500" />
           )}
         </div>
-        <h2 className="text-xl font-black text-[#1F1F1F] dark:text-white tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight truncate">
           {displayName}
         </h2>
-        <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-          <MapPin size={12} className="text-[#1878B8]" />
-          <span>{displayLocation}</span>
+        <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-semibold mt-1">
+          <MapPin size={12} className="text-sky-600 dark:text-sky-400 shrink-0" />
+          <span className="truncate">{displayLocation}</span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
         {isUnassigned && canClaimLead && (
           <button
             type="button"
             onClick={onOpenClaimModal}
             disabled={isClaiming}
-            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            className="btn-alive-sheen px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
           >
             {isClaiming ? (
               <Loader2 size={12} className="animate-spin" />
@@ -84,10 +84,10 @@ export function DealModalHeader({
         <button
           type="button"
           onClick={onOpenEditContact}
-          className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-          title="Edit Contact Info (Name, Phone, Email, Address)"
+          className="px-2.5 py-1.5 rounded-xl bg-white/65 hover:bg-white/95 dark:bg-white/[0.07] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-white/15 font-bold text-xs flex items-center gap-1.5 shadow-2xs hover:-translate-y-0.5 transition-all cursor-pointer"
+          title="Edit Lead & Property Info"
         >
-          <Edit3 size={13} />
+          <Edit3 size={12} className="text-sky-600 dark:text-sky-400" />
           <span>Edit Info</span>
         </button>
 
@@ -95,10 +95,10 @@ export function DealModalHeader({
           <button
             type="button"
             onClick={onOpenReassignModal}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl bg-white/65 hover:bg-white/95 dark:bg-white/[0.07] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-white/15 font-bold text-xs flex items-center gap-1.5 shadow-2xs hover:-translate-y-0.5 transition-all cursor-pointer"
             title="Reassign lead to another staff member"
           >
-            <UserCog size={13} />
+            <UserCog size={12} className="text-slate-500 dark:text-slate-400" />
             <span>Reassign</span>
           </button>
         )}
@@ -106,10 +106,10 @@ export function DealModalHeader({
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-xl liquid-glass-btn text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+          className="w-8 h-8 rounded-xl bg-white/65 hover:bg-white/95 dark:bg-white/[0.07] dark:hover:bg-white/[0.14] border border-slate-300/70 dark:border-white/15 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-all cursor-pointer"
           title="Close modal"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       </div>
     </div>

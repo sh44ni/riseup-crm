@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>RiseUp print direction — {{ direction }}</title><style>{% include 'foundations.css' %}</style></head>
+<body><article class="sheet {{ direction }}" data-design="{{ direction }}"><span class="study-label">DESIGN STUDY · SYNTHETIC CONTENT</span><div class="sheet-inner">
+<header class="brand-header"><img src="{{ assets.logo_dark if direction == 'framed' else assets.logo_light }}" alt="RiseUp Roofing &amp; Construction"><div class="header-meta"><strong>PROJECT PROPOSAL</strong>Roofing · Solar · Construction<br>Prepared November 29, 2026</div></header><div class="rule"></div>
+{% if direction == 'architectural' %}<div class="split-study">{% endif %}
+<div class="hero">{% if photo %}<img class="photo" src="{{ photo }}" alt="Roofing reference photograph used only for layout review">{% else %}<div class="photo-fallback"><img src="{{ assets.mark }}" alt="RiseUp brand mark"></div>{% endif %}</div>
+{% if direction == 'architectural' %}<div class="side-note"><div class="eyebrow">BUILT AROUND<br>YOUR PROPERTY</div><div class="graphic-rail"></div><div class="large-mark">01—03</div><p>One coordinated plan.<br>Three carefully defined services.</p></div></div>{% endif %}
+<section class="project-heading"><div class="eyebrow">REPAIR · RESTORE · PROTECT</div><h1>Roof repair<br>&amp; <span>solar renewal.</span></h1><p>A clear scope, transparent investment, and a considered plan for the work ahead.</p></section>
+<section class="address-block"><div><div class="eyebrow">PREPARED FOR</div><strong>Example Customer</strong><p class="muted">Sample property · San Diego County</p></div><div><div class="eyebrow">YOUR PROJECT</div><strong>Tile repair &amp; solar R&amp;R</strong><p class="muted">Roof maintenance included in the scope</p></div></section>
+<footer class="doc-footer"><div><div class="footer-line"></div>RISEUP ROOFING &amp; CONSTRUCTION INC.</div><div class="page-number">PROJECT PROPOSAL &nbsp; / &nbsp; 01</div></footer>
+</div></article></body></html>

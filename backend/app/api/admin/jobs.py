@@ -1,41 +1,53 @@
-from app.core.logger import get_logger
 import json
 import re
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import text
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timezone
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from pydantic import BaseModel, Field
+from app.core.logger import get_logger
+
 
 class CompleteJobPayload(BaseModel):
-    notes: Optional[str] = ""
-    authorName: Optional[str] = None
-    authorRole: Optional[str] = None
+    notes: str | None = ""
+    authorName: str | None = None
+    authorRole: str | None = None
 
 class CreateJobActivityPayload(BaseModel):
     note: str = Field(..., min_length=1)
-    authorName: Optional[str] = None
-    authorRole: Optional[str] = None
-from app.core.permissions import require_permission, require_any_permission, build_scope_filter
-from app.services.sync import find_or_create_client, recalculate_client_stats, parse_address_components
+    authorName: str | None = None
+    authorRole: str | None = None
+from app.core.permissions import (
+    build_scope_filter,
+    check_resource_access,
+    get_permission_scope,
+    require_any_permission,
+    require_permission,
+)
+from app.core.uow import UnitOfWork
+from app.schemas.jobs import JobCreate, JobUpdate
+from app.services.sync import (
+    find_or_create_client,
+    parse_address_components,
+    recalculate_client_stats,
+)
+from app.shared.numbering import next_document_number
 from app.utils.formatting import (
+    format_city_name,
     format_person_name,
     format_street_address,
-    format_city_name,
     format_zip_code,
 )
-from app.schemas.jobs import JobCreate, JobUpdate, JobResponse
-from app.shared.numbering import next_document_number
-from app.core.uow import UnitOfWork
 
 logger = get_logger(__name__)
 
 router = APIRouter()
 
-def _parse_job_record(job: Dict[str, Any]) -> Dict[str, Any]:
+def _parse_job_record(job: dict[str, Any]) -> dict[str, Any]:
     """Helper to ensure milestones and numeric fields are properly formatted."""
     res = dict(job)
     
@@ -68,13 +80,13 @@ def _parse_job_record(job: Dict[str, Any]) -> Dict[str, Any]:
 @router.get("/jobs")
 async def get_jobs(
     request: Request,
-    status: Optional[str] = None,
-    search: Optional[str] = None,
-    user: Dict[str, Any] = Depends(require_permission("jobs:view")),
+    status: str | None = None,
+    search: str | None = None,
+    user: dict[str, Any] = Depends(require_permission("jobs:view")),
     db: AsyncSession = Depends(get_db)
 ):
-    conditions: List[str] = []
-    params: Dict[str, Any] = {}
+    conditions: list[str] = []
+    params: dict[str, Any] = {}
 
     scope = build_scope_filter(
         user=user,
@@ -160,7 +172,7 @@ async def get_jobs(
 @router.post("/jobs")
 async def create_job(
     payload: JobCreate,
-    user: Dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "estimates:create"])),
+    user: dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "estimates:create"])),
     db: AsyncSession = Depends(get_db)
 ):
     lead_id = payload.lead_id
@@ -334,10 +346,28 @@ async def create_job(
     await db.commit()
     return {"ok": True, "job": new_job}
 
+async def _assert_job_access(db: AsyncSession, job: dict[str, Any], user: Any, perm: str = "jobs:view") -> None:
+    scope = get_permission_scope(user, perm) or get_permission_scope(user, "jobs:view")
+    if scope not in ("own", "assigned"):
+        return
+    if check_resource_access(user, "jobs:view", creator_id=job.get("created_by")):
+        return
+    if job.get("lead_id"):
+        l_row = (
+            await db.execute(
+                text("SELECT created_by_user_id, assigned_to_user_id FROM leads WHERE id = :lid"),
+                {"lid": job["lead_id"]},
+            )
+        ).first()
+        if l_row and check_resource_access(user, "leads:view", creator_id=l_row[0], assigned_id=l_row[1]):
+            return
+    raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this job")
+
+
 @router.get("/jobs/{job_id}")
 async def get_job(
     job_id: int,
-    user: Dict[str, Any] = Depends(require_permission("jobs:view")),
+    user: dict[str, Any] = Depends(require_permission("jobs:view")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT * FROM jobs WHERE id = :id"), {"id": job_id})
@@ -346,6 +376,7 @@ async def get_job(
         raise HTTPException(status_code=404, detail="Job not found")
 
     job = _parse_job_record(dict(row._mapping))
+    await _assert_job_access(db, job, user, "jobs:view")
     estimate = None
     if job.get("estimate_id"):
         est_res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": job["estimate_id"]})
@@ -359,9 +390,15 @@ async def get_job(
 async def update_job(
     job_id: int,
     payload: JobUpdate,
-    user: Dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "jobs:manage_permits"])),
+    user: dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "jobs:manage_permits"])),
     db: AsyncSession = Depends(get_db)
 ):
+    existing_res = await db.execute(text("SELECT id, created_by, lead_id FROM jobs WHERE id = :id"), {"id": job_id})
+    existing_row = existing_res.first()
+    if not existing_row:
+        raise HTTPException(status_code=404, detail="Job not found")
+    await _assert_job_access(db, dict(existing_row._mapping), user, "jobs:edit")
+
     payload_dict = payload.model_dump(exclude_unset=True)
     allowed_fields = [
         "status", "customer_name", "customer_phone", "customer_email",
@@ -373,7 +410,7 @@ async def update_job(
     ]
 
     updates = []
-    params: Dict[str, Any] = {"id": job_id}
+    params: dict[str, Any] = {"id": job_id}
 
     for f in allowed_fields:
         # Check snake_case and camelCase
@@ -455,6 +492,36 @@ async def update_job(
         except Exception:
             pass
 
+    if "contract_value" in payload_dict and payload_dict["contract_value"] is not None:
+        c_val = float(payload_dict["contract_value"])
+        await db.execute(
+            text("""
+                UPDATE leads
+                SET estimated_value = :val, updated_at = NOW()
+                WHERE id = :lid OR (client_id = :cid AND :cid IS NOT NULL)
+            """),
+            {"val": c_val, "lid": updated_job.get("lead_id") or -1, "cid": updated_job.get("client_id")},
+        )
+        c_rows = (await db.execute(
+            text("SELECT id, contract_data FROM contracts WHERE lead_id = :lid OR (client_id = :cid AND :cid IS NOT NULL)"),
+            {"lid": updated_job.get("lead_id") or -1, "cid": updated_job.get("client_id")},
+        )).mappings().all()
+        for crow in c_rows:
+            cdata = crow["contract_data"]
+            if isinstance(cdata, str):
+                try:
+                    cdata = json.loads(cdata)
+                except Exception:
+                    cdata = {}
+            if isinstance(cdata, dict):
+                cdata_copy = dict(cdata)
+                cdata_copy["contractPrice"] = c_val
+                cdata_copy["contract_price"] = c_val
+                await db.execute(
+                    text("UPDATE contracts SET contract_data = CAST(:cd AS jsonb), updated_at = NOW() WHERE id = :id"),
+                    {"cd": json.dumps(cdata_copy), "id": crow["id"]},
+                )
+
     if updated_job.get("client_id"):
         await recalculate_client_stats(db, int(updated_job["client_id"]))
 
@@ -465,7 +532,7 @@ async def update_job(
 async def complete_job(
     job_id: int,
     payload: CompleteJobPayload,
-    user: Dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "jobs:manage_permits"])),
+    user: dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "jobs:manage_permits"])),
     db: AsyncSession = Depends(get_db)
 ):
     """Explicit endpoint to mark a job completed, log notes, and update client & lead stats."""
@@ -476,6 +543,7 @@ async def complete_job(
         raise HTTPException(status_code=404, detail="Job not found")
 
     job = dict(row._mapping)
+    await _assert_job_access(db, job, user, "jobs:edit")
     notes = payload_dict.get("notes", "").strip()
     author_name = payload_dict.get("authorName") or user.get("name") or "Staff"
     author_role = payload_dict.get("authorRole") or user.get("role") or "Field Manager"
@@ -545,7 +613,7 @@ async def complete_job(
 @router.get("/jobs/{job_id}/activities")
 async def get_job_activities(
     job_id: int,
-    user: Dict[str, Any] = Depends(require_permission("jobs:view")),
+    user: dict[str, Any] = Depends(require_permission("jobs:view")),
     db: AsyncSession = Depends(get_db)
 ):
     """Retrieve activity logs and notes for a specific job."""
@@ -567,7 +635,7 @@ async def get_job_activities(
 async def create_job_activity(
     job_id: int,
     payload: CreateJobActivityPayload,
-    user: Dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "jobs:manage_permits"])),
+    user: dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "jobs:manage_permits"])),
     db: AsyncSession = Depends(get_db)
 ):
     """Log a field note or progress update to the job activity timeline."""
@@ -618,7 +686,7 @@ async def create_job_activity(
 @router.delete("/jobs/{job_id}")
 async def delete_job(
     job_id: int,
-    user: Dict[str, Any] = Depends(require_permission("jobs:delete")),
+    user: dict[str, Any] = Depends(require_permission("jobs:delete")),
     db: AsyncSession = Depends(get_db)
 ):
     ex = await db.execute(text("SELECT client_id FROM jobs WHERE id = :id"), {"id": job_id})

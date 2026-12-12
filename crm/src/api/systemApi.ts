@@ -168,7 +168,7 @@ export async function getSettings(): Promise<Record<string, any>> {
 export async function updateSettings(key: string, value: any): Promise<void> {
   try {
     await api.request('/admin/settings', {
-      method: 'PUT',
+      method: 'POST',
       body: JSON.stringify({ key, value }),
     });
   } catch (error) {

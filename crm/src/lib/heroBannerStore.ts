@@ -42,7 +42,7 @@ export interface HeroSaveParams {
   subtitle: string;
 }
 
-export const HERO_FRAMING_DEFAULTS = {
+const HERO_FRAMING_DEFAULTS = {
   zoom: 100,
   positionX: 50,
   positionY: 50,

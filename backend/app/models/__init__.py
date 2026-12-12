@@ -1,87 +1,48 @@
 from app.core.database import Base
-from app.models.audit import AuditLog
-from app.models.user import User, Role, Permission, RolePermission, UserRole, Invitation, AdminSession
-from app.models.client import Client, Lead, Activity, Task, ClientDocument
-from app.models.pipeline import (
-    LeadStageChecklist, EstimateTemplate, Contract,
-    ContractSignature, ContractAuditEvent
-)
-from app.models.estimate import (
-    Estimate, EstimatorService, EstimatorPricingRule, EstimatorSizePreset,
-    EstimatorLead, FinancingPlan, FinancingSetting, FinancingCalculation
-)
-from app.models.job import (
-    Job, CrewMember, JobPhoto, JobExpense,
-    JobChangeOrder, JobPermit, JobTask
-)
-from app.models.finance import Invoice, AppSetting, Payment
-from app.models.lifecycle import Inspection, Warranty, Review, Template
-from app.models.analytics import AnalyticsEvent, ActivityLog, CallEvent
+from app.models.analytics import AnalyticsEvent
 from app.models.api_key import ApiKey
-from app.models.hero_banner import HeroBanner
-from app.models.user_customization import UserUiCustomization
-from app.models.staff_activity import StaffActivity
-from app.models.quote_banner import QuoteBanner, QuoteBannerSlide
-from app.models.calendar_event import CrewResource, CalendarEvent
+from app.models.calendar_event import CalendarEvent
+from app.models.client import Client, ClientDocument, Lead
 from app.models.crm_user_task import UserPersonalTask
-from app.models.daily_snapshot import DailyStatsSnapshot
-from app.models.company_signature import CompanySignatureVersion
+from app.models.estimate import Estimate
+from app.models.job import Job
+from app.models.pipeline import Contract
+from app.models.panther import PantherAttachment, PantherConversation, PantherEvent, PantherTurn
+from app.models.proposal_document import (
+    ProposalAiRun,
+    ProposalCatalogVersion,
+    ProposalMediaRecord,
+    ProposalRecord,
+    ProposalRevision,
+)
 from app.models.seo import SeoQuerySnapshot
+from app.models.staff_activity import StaffActivity
+from app.models.user import User
+from app.models.user_customization import UserUiCustomization
 
 __all__ = [
-    "Base",
+    "AnalyticsEvent",
     "ApiKey",
-    "AuditLog",
-    "User",
-    "Role",
-    "Permission",
-    "RolePermission",
-    "UserRole",
-    "Invitation",
-    "AdminSession",
+    "Base",
+    "CalendarEvent",
     "Client",
     "ClientDocument",
-    "Lead",
-    "Activity",
-    "Task",
-    "LeadStageChecklist",
-    "EstimateTemplate",
     "Contract",
-    "ContractSignature",
-    "ContractAuditEvent",
     "Estimate",
-    "EstimatorService",
-    "EstimatorPricingRule",
-    "EstimatorSizePreset",
-    "EstimatorLead",
-    "FinancingPlan",
-    "FinancingSetting",
-    "FinancingCalculation",
     "Job",
-    "CrewMember",
-    "JobPhoto",
-    "JobExpense",
-    "JobChangeOrder",
-    "JobPermit",
-    "JobTask",
-    "Invoice",
-    "Payment",
-    "AppSetting",
-    "Inspection",
-    "Warranty",
-    "Review",
-    "Template",
-    "AnalyticsEvent",
-    "ActivityLog",
-    "CallEvent",
-    "HeroBanner",
-    "QuoteBanner",
-    "QuoteBannerSlide",
-    "CrewResource",
-    "CalendarEvent",
-    "UserPersonalTask",
-    "DailyStatsSnapshot",
-    "CompanySignatureVersion",
+    "Lead",
+    "PantherAttachment",
+    "PantherConversation",
+    "PantherEvent",
+    "PantherTurn",
+    "ProposalRecord",
+    "ProposalRevision",
+    "ProposalCatalogVersion",
+    "ProposalAiRun",
+    "ProposalMediaRecord",
     "SeoQuerySnapshot",
+    "StaffActivity",
+    "User",
+    "UserPersonalTask",
+    "UserUiCustomization",
 ]
-

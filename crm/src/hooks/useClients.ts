@@ -7,7 +7,7 @@ import {
   ClientSummary,
   CreateClientPayload,
   CreateExistingClientPayload,
-  updateClientSpecs,
+  ReactivateClientOptions,
 } from '@/api/clientsApi';
 import {
   backendClientToClient360,
@@ -15,6 +15,8 @@ import {
 } from '@/lib/clientAdapter';
 import { Client360Record, RoofSpecs, TimelineEvent } from '@/types/client360Types';
 import { httpClient } from '@/shared/api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { useClientsListQuery, useClient360Query } from '@/entities/client/queries';
 import {
   useCreateClientMutation,
@@ -22,6 +24,7 @@ import {
   useUpdateClientMutation,
   useAddClientActivityMutation,
   useMarkClientLostMutation,
+  useReactivateClientMutation,
   useUploadClientMediaMutation,
   useDeleteClientMediaMutation,
 } from '@/entities/client/mutations';
@@ -36,6 +39,7 @@ export interface UseClientsOptions {
 }
 
 export function useClients() {
+  const queryClient = useQueryClient();
   const [params, setParams] = useState<UseClientsOptions>({});
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
 
@@ -57,6 +61,7 @@ export function useClients() {
   const updateClientMutation = useUpdateClientMutation();
   const addActivityMutation = useAddClientActivityMutation();
   const markLostMutation = useMarkClientLostMutation();
+  const reactivateClientMutation = useReactivateClientMutation();
   const uploadMediaMutation = useUploadClientMediaMutation();
   const deleteMediaMutation = useDeleteClientMediaMutation();
 
@@ -104,6 +109,14 @@ export function useClients() {
         address?: string;
         city?: string;
         zip?: string;
+        stories?: string;
+        hoaCommunity?: string;
+        roofMaterial?: string;
+        roofAreaSqFt?: number;
+        roofAgeYears?: number;
+        pitch?: string;
+        deckingCondition?: string;
+        dealValue?: number;
       }
     ) => {
       const payload: Record<string, unknown> = {};
@@ -113,16 +126,65 @@ export function useClients() {
       if (contact.address !== undefined) payload.address = contact.address;
       if (contact.city !== undefined) payload.city = contact.city;
       if (contact.zip !== undefined) payload.zip = contact.zip;
+      if (contact.dealValue !== undefined && contact.dealValue > 0) {
+        payload.contract_value = contact.dealValue;
+        payload.estimated_value = contact.dealValue;
+        payload.deal_value = contact.dealValue;
+      }
+      if (
+        contact.stories !== undefined ||
+        contact.hoaCommunity !== undefined ||
+        contact.roofMaterial !== undefined ||
+        contact.roofAreaSqFt !== undefined ||
+        contact.roofAgeYears !== undefined ||
+        contact.pitch !== undefined ||
+        contact.deckingCondition !== undefined
+      ) {
+        Object.assign(
+          payload,
+          roofSpecsToBackendPayload({
+            stories: contact.stories,
+            hoaCommunity: contact.hoaCommunity,
+            roofMaterial: contact.roofMaterial,
+            roofAreaSqFt: contact.roofAreaSqFt,
+            roofAgeYears: contact.roofAgeYears,
+            pitch: contact.pitch,
+            deckingCondition: contact.deckingCondition,
+          })
+        );
+      }
 
-      return await updateClientMutation.mutateAsync({ clientId, payload });
+      const res = await updateClientMutation.mutateAsync({ clientId, payload });
+      if (contact.dealValue !== undefined) {
+        await invalidateCrmGraph(queryClient, 'lead', { clientId });
+        await invalidateCrmGraph(queryClient, 'job', { clientId });
+      }
+      return res;
     },
-    [updateClientMutation]
+    [updateClientMutation, queryClient]
+  );
+
+  const updateDealValue = useCallback(
+    async (clientId: string | number, amount: number) => {
+      const res = await updateClientMutation.mutateAsync({
+        clientId,
+        payload: {
+          contract_value: amount,
+          estimated_value: amount,
+          deal_value: amount,
+        },
+      });
+      await invalidateCrmGraph(queryClient, 'client', { clientId });
+      await invalidateCrmGraph(queryClient, 'lead', { clientId });
+      await invalidateCrmGraph(queryClient, 'job', { clientId });
+      return res;
+    },
+    [updateClientMutation, queryClient]
   );
 
   const saveSpecs = useCallback(
     async (clientId: string | number, updatedSpecs: RoofSpecs) => {
       const payload = roofSpecsToBackendPayload(updatedSpecs);
-      await updateClientSpecs(clientId, payload);
       await updateClientMutation.mutateAsync({ clientId, payload });
     },
     [updateClientMutation]
@@ -143,24 +205,13 @@ export function useClients() {
   );
 
   const reactivateClient = useCallback(
-    async (clientId: string | number) => {
-      await updateClientMutation.mutateAsync({
+    async (clientId: string | number, options?: ReactivateClientOptions) => {
+      return await reactivateClientMutation.mutateAsync({
         clientId,
-        payload: {
-          status: 'active_job',
-          client_category: 'existing_client',
-        },
-      });
-      await addActivityMutation.mutateAsync({
-        clientId,
-        payload: {
-          title: 'Deal Reactivated from Closed Lost Archive',
-          description: 'Client reactivated to active pipeline by staff.',
-          activityType: 'system',
-        },
+        options,
       });
     },
-    [updateClientMutation, addActivityMutation]
+    [reactivateClientMutation]
   );
 
   const createNewClient = useCallback(
@@ -202,12 +253,16 @@ export function useClients() {
   }, []);
 
   const createClientTask = useCallback(async (clientId: string | number, task: unknown) => {
-    return httpClient.post(`/admin/clients/${clientId}/tasks`, task);
-  }, []);
+    const res = await httpClient.post(`/admin/clients/${clientId}/tasks`, task);
+    await invalidateCrmGraph(queryClient, 'task', { clientId });
+    return res;
+  }, [queryClient]);
 
   const toggleClientTask = useCallback(async (clientId: string | number, taskId: string | number) => {
-    return httpClient.put(`/admin/clients/${clientId}/tasks/${taskId}`, {});
-  }, []);
+    const res = await httpClient.put(`/admin/clients/${clientId}/tasks/${taskId}`, {});
+    await invalidateCrmGraph(queryClient, 'task', { clientId });
+    return res;
+  }, [queryClient]);
 
   const fetchDocuments = useCallback(async (clientId: string | number) => {
     return httpClient.get(`/admin/clients/${clientId}/documents`);
@@ -216,12 +271,16 @@ export function useClients() {
   const uploadDocument = useCallback(async (clientId: string | number, file: File) => {
     const formData = new FormData();
     formData.append('file', file);
-    return httpClient.post(`/admin/clients/${clientId}/documents`, formData);
-  }, []);
+    const res = await httpClient.post(`/admin/clients/${clientId}/documents`, formData);
+    await invalidateCrmGraph(queryClient, 'client', { clientId });
+    return res;
+  }, [queryClient]);
 
   const deleteDocument = useCallback(async (clientId: string | number, documentId: string | number) => {
-    return httpClient.delete(`/admin/clients/${clientId}/documents/${documentId}`);
-  }, []);
+    const res = await httpClient.delete(`/admin/clients/${clientId}/documents/${documentId}`);
+    await invalidateCrmGraph(queryClient, 'client', { clientId });
+    return res;
+  }, [queryClient]);
 
   const uploadMedia = useCallback(
     async (clientId: string | number, files: File[]) => {
@@ -255,6 +314,7 @@ export function useClients() {
     selectClient,
     saveSpecs,
     updateContact,
+    updateDealValue,
     logActivity,
     reactivateClient,
     markClientAsLost,

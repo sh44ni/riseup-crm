@@ -49,7 +49,7 @@ export const MarketingSpamBreakdown: React.FC<MarketingSpamBreakdownProps> = ({
       <div className="light-glass-card dark:bg-slate-900/60 dark:border dark:border-white/10 glossy-sheen rounded-2xl p-4 shadow-sm space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-slate-200/70 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-sky-500/10 text-[#1878B8] dark:text-sky-400 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-sky-500/10 text-[#087CAE] dark:text-sky-400 flex items-center justify-center">
               <Shield size={15} />
             </div>
             <div>

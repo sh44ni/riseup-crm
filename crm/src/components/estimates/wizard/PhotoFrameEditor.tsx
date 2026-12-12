@@ -1,15 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { PhotoAsset } from '@/types/estimateContractTypes';
-import { 
-  ZoomIn, 
-  ZoomOut, 
-  RotateCcw, 
-  Move, 
-  Upload, 
-  Trash2, 
-  Focus,
-  Maximize2
-} from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Move, Upload, Trash2, Focus, Maximize2 } from 'lucide-react';
 import { API_ORIGIN } from '@/lib/api';
 
 const getImgSrc = (url?: string) => {
@@ -26,7 +17,9 @@ interface PhotoFrameEditorProps {
   isReplacing?: boolean;
   label?: string;
   helperText?: string;
-  aspectRatio?: number; // width / height, defaults to 816 / 526 ≈ 1.551
+  aspectRatio?: number;
+  fit?: 'cover' | 'contain';
+  clipPath?: string;
 }
 
 export function PhotoFrameEditor({
@@ -38,25 +31,22 @@ export function PhotoFrameEditor({
   label = 'Estimate Photo Frame',
   helperText = 'Click and drag to reposition within the frame. Use the slider or mouse wheel to zoom.',
   aspectRatio = 816 / 526,
+  fit = 'cover',
+  clipPath,
 }: PhotoFrameEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
 
-  // Current values
   const currentX = photo.x ?? photo.position?.x ?? 0;
   const currentY = photo.y ?? photo.position?.y ?? 0;
   const currentZoom = Math.max(1, Math.min(3, photo.zoom ?? 1));
 
-  // Drag state
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
 
-  // Update photo crop
   const updateCrop = useCallback((x: number, y: number, zoom: number) => {
-    // Dynamic boundary limits based on zoom level (allows panning the extra zoomed/covered area)
-    const maxBoundX = Math.max(25, (zoom - 0.7) * 45);
-    const maxBoundY = Math.max(25, (zoom - 0.7) * 45);
-
+    const maxBoundX = Math.max(0, (zoom - 1) * 50);
+    const maxBoundY = maxBoundX;
     const clampedX = Math.round(Math.max(-maxBoundX, Math.min(maxBoundX, x)) * 10) / 10;
     const clampedY = Math.round(Math.max(-maxBoundY, Math.min(maxBoundY, y)) * 10) / 10;
     const clampedZoom = Math.round(Math.max(1, Math.min(3, zoom)) * 100) / 100;
@@ -67,47 +57,30 @@ export function PhotoFrameEditor({
       y: clampedY,
       zoom: clampedZoom,
       position: { x: clampedX, y: clampedY },
-      // Also update legacy focalPoint (0 to 1 range)
       focalPoint: {
         x: Math.max(0, Math.min(1, 0.5 - (clampedX / 100))),
         y: Math.max(0, Math.min(1, 0.5 - (clampedY / 100))),
-      }
+      },
     });
   }, [photo, onChange]);
 
-  // Pointer Down (Drag Start)
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return; // Primary click only
+    if (e.button !== 0) return;
     setIsDragging(true);
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      startX: currentX,
-      startY: currentY,
-    };
+    dragStartRef.current = { x: e.clientX, y: e.clientY, startX: currentX, startY: currentY };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  // Pointer Move (Dragging)
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging || !dragStartRef.current || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
-    const deltaPixelX = e.clientX - dragStartRef.current.x;
-    const deltaPixelY = e.clientY - dragStartRef.current.y;
-
-    // Convert pixels to container percentage
-    const deltaPercentX = (deltaPixelX / rect.width) * 100;
-    const deltaPercentY = (deltaPixelY / rect.height) * 100;
-
-    const newX = dragStartRef.current.startX + deltaPercentX;
-    const newY = dragStartRef.current.startY + deltaPercentY;
-
-    updateCrop(newX, newY, currentZoom);
+    const deltaPercentX = ((e.clientX - dragStartRef.current.x) / rect.width) * 100;
+    const deltaPercentY = ((e.clientY - dragStartRef.current.y) / rect.height) * 100;
+    updateCrop(dragStartRef.current.startX + deltaPercentX, dragStartRef.current.startY + deltaPercentY, currentZoom);
   };
 
-  // Pointer Up / Cancel (Drag End)
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
     setIsDragging(false);
@@ -119,59 +92,35 @@ export function PhotoFrameEditor({
     }
   };
 
-  // Wheel Zoom
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       const zoomStep = e.deltaY < 0 ? 0.08 : -0.08;
-      const nextZoom = Math.max(1, Math.min(3, currentZoom + zoomStep));
-      updateCrop(currentX, currentY, nextZoom);
+      updateCrop(currentX, currentY, Math.max(1, Math.min(3, currentZoom + zoomStep)));
     };
-
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
   }, [currentX, currentY, currentZoom, updateCrop]);
 
-  // Zoom Button Controls
-  const handleZoomIn = () => {
-    updateCrop(currentX, currentY, Math.min(3, currentZoom + 0.15));
-  };
-
-  const handleZoomOut = () => {
-    updateCrop(currentX, currentY, Math.max(1, currentZoom - 0.15));
-  };
-
-  const handleZoomSlider = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = parseFloat(e.target.value);
-    updateCrop(currentX, currentY, val);
-  };
-
-  const handleReset = () => {
-    updateCrop(0, 0, 1.0);
-  };
-
-  const handleCenter = () => {
-    updateCrop(0, 0, currentZoom);
-  };
+  const handleZoomIn = () => updateCrop(currentX, currentY, Math.min(3, currentZoom + 0.15));
+  const handleZoomOut = () => updateCrop(currentX, currentY, Math.max(1, currentZoom - 0.15));
+  const handleZoomSlider = (e: React.ChangeEvent<HTMLInputElement>) => updateCrop(currentX, currentY, parseFloat(e.target.value));
+  const handleReset = () => updateCrop(0, 0, 1.0);
+  const handleCenter = () => updateCrop(0, 0, currentZoom);
 
   return (
     <div className="space-y-3.5 bg-slate-50/70 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs">
-      {/* Header bar */}
       <div className="flex items-center justify-between gap-2">
         <div>
           <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-            <Focus size={13} className="text-[#1878B8]" />
+            <Focus size={13} className="text-sky-600" />
             {label}
           </span>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            {helperText}
-          </p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{helperText}</p>
         </div>
 
-        {/* Quick action buttons */}
         <div className="flex items-center gap-1.5 shrink-0">
           {onReplace && (
             <>
@@ -179,7 +128,7 @@ export function PhotoFrameEditor({
                 type="button"
                 onClick={() => replaceInputRef.current?.click()}
                 disabled={isReplacing}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:border-[#1878B8] hover:text-[#1878B8] transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:border-sky-600 hover:text-sky-600 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                 title="Upload a different photo"
               >
                 <Upload size={12} />
@@ -205,21 +154,19 @@ export function PhotoFrameEditor({
         </div>
       </div>
 
-      {/* Frame Container */}
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        style={{ aspectRatio: `${aspectRatio}` }}
+        style={{ aspectRatio: `${aspectRatio}`, clipPath }}
         className={`relative w-full max-h-[340px] rounded-xl overflow-hidden bg-slate-950 select-none touch-none transition-shadow ${
           isDragging
-            ? 'cursor-grabbing ring-2 ring-[#1878B8] shadow-lg'
+            ? 'cursor-grabbing ring-2 ring-sky-600 shadow-lg'
             : 'cursor-grab hover:ring-2 hover:ring-sky-400/60 shadow-md'
         }`}
       >
-        {/* Rendered Image */}
         <img
           src={getImgSrc(photo.url)}
           alt="Framed Photo"
@@ -228,41 +175,32 @@ export function PhotoFrameEditor({
           style={{
             transform: `translate(${currentX}%, ${currentY}%) scale(${currentZoom})`,
             transformOrigin: 'center center',
+            objectFit: fit,
           }}
         />
 
-        {/* Rule-of-Thirds Alignment Grid (visible on drag or hover) */}
-        <div
-          className={`absolute inset-0 pointer-events-none transition-opacity duration-200 ${
-            isDragging ? 'opacity-70' : 'opacity-25 hover:opacity-50'
-          }`}
-        >
-          {/* Vertical grid lines */}
+        <div className={`absolute inset-0 pointer-events-none transition-opacity duration-200 ${isDragging ? 'opacity-70' : 'opacity-25 hover:opacity-50'}`}>
           <div className="absolute top-0 bottom-0 left-1/3 w-px bg-white/60 shadow-xs" />
           <div className="absolute top-0 bottom-0 left-2/3 w-px bg-white/60 shadow-xs" />
-          {/* Horizontal grid lines */}
           <div className="absolute left-0 right-0 top-1/3 h-px bg-white/60 shadow-xs" />
           <div className="absolute left-0 right-0 top-2/3 h-px bg-white/60 shadow-xs" />
         </div>
 
-        {/* Center Crosshair Marker */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-40 flex items-center justify-center">
           <div className="w-full h-0.5 bg-white/90 rounded-full" />
           <div className="absolute w-0.5 h-full bg-white/90 rounded-full" />
         </div>
 
-        {/* Floating Controls Overlay Badge */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/20 text-[10px] font-bold text-white shadow-sm pointer-events-none">
-          <Move size={11} className="text-[#38bdf8]" />
+          <Move size={11} className="text-sky-400" />
           <span>{isDragging ? 'Dragging…' : 'Drag to reposition'}</span>
         </div>
 
         <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/20 text-[10px] font-mono font-bold text-white shadow-sm pointer-events-none">
-          <Maximize2 size={11} className="text-[#38bdf8]" />
+          <Maximize2 size={11} className="text-sky-400" />
           <span>{Math.round(currentZoom * 100)}%</span>
         </div>
 
-        {/* Bottom Filename Tag */}
         {photo.filename && (
           <div className="absolute bottom-2 left-3 right-3 truncate text-[10px] font-medium text-white/80 bg-slate-950/50 backdrop-blur-xs px-2 py-0.5 rounded pointer-events-none">
             {photo.filename}
@@ -270,9 +208,7 @@ export function PhotoFrameEditor({
         )}
       </div>
 
-      {/* Zoom and Position Controls Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        {/* Zoom Slider with - / + buttons */}
         <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
           <button
             type="button"
@@ -292,7 +228,7 @@ export function PhotoFrameEditor({
               step="0.02"
               value={currentZoom}
               onChange={handleZoomSlider}
-              className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#1878B8]"
+              className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-sky-600"
             />
           </div>
 
@@ -311,7 +247,6 @@ export function PhotoFrameEditor({
           </span>
         </div>
 
-        {/* Position Reset & Center Buttons */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"

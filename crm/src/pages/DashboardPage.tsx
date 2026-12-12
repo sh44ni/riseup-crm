@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Briefcase,
   Users,
@@ -13,13 +14,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCompany } from '@/context/CompanyContext';
+import { useModuleViewMode } from '@/utils/viewModePreferenceUtils';
 import { useTheme } from '@/context/ThemeContext';
 import { useDashboardStats } from '@/lib/dashboardStatsStore';
-import { usePipelineKanban } from '@/lib/pipelineStore';
-import { useDashboardAddressEdit } from '@/components/dashboard/useDashboardAddressEdit';
+import { usePipelineKanban } from '@/entities/pipeline/queries';
 import { updatePipelineDealStage, claimLead, logDealFollowUp } from '@/api/pipelineApi';
 import { getContracts, ContractRow } from '@/api/contractApi';
 import { api } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
 import { DashboardToolbar } from '@/components/dashboard/DashboardToolbar';
@@ -52,6 +55,7 @@ const STAGE_MAP: Record<string, { granularStage: PipelineStageId; pipelineStage:
 };
 
 export function DashboardPage() {
+  const queryClient = useQueryClient();
   const { user, can, isOwner, canSignature } = useAuth();
   const { companyName, licenseNumber, city } = useCompany();
   const canViewFinances = can('finances.view');
@@ -71,12 +75,16 @@ export function DashboardPage() {
     isLoading: pipelineLoading,
     refresh: refreshPipeline,
     moveCardOptimistically,
-    updateCardAddress,
   } = usePipelineKanban();
 
   const [omniSearch, setOmniSearch] = useState('');
   const [pipelineSearch, setPipelineSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'kanban' | 'list' | 'calendar'>('kanban');
+  const [viewMode, setViewMode] = useModuleViewMode<'kanban' | 'list' | 'calendar'>(
+    'dashboard',
+    'kanban',
+    user?.id,
+    ['kanban', 'list', 'calendar']
+  );
   const [selectedSource, setSelectedSource] = useState('All Sources');
   const [selectedRep, setSelectedRep] = useState('All Reps');
   const [selectedService, setSelectedService] = useState('All Services');
@@ -118,8 +126,6 @@ export function DashboardPage() {
     setToastMessage(msg);
     toastTimeoutRef.current = setTimeout(() => setToastMessage(null), 3500);
   }, []);
-
-  const addressEdit = useDashboardAddressEdit(updateCardAddress, showToast);
 
   const fetchPendingContracts = useCallback(async () => {
     if (!canCounterSign) return;
@@ -173,8 +179,21 @@ export function DashboardPage() {
       showToast('Please claim the lead first before advancing its stage.');
       return;
     }
-    if (toCol.id === 'est_sent' || toCol.id === 'estimate_sent') {
-      setGatedEstimateCard({ id: card.id, name: card.name, location: card.location, address: card.address || card.location, city: card.city, service: card.service, serviceColor: card.serviceColor, phone: card.phone, email: card.email, value: card.value, currentStageName: fromCol.title });
+    if (toCol.id === 'est_sent' || toCol.id === 'estimate_sent' || toCol.id === 'contract_sent') {
+      setGatedEstimateCard({
+        id: card.id,
+        name: card.name,
+        location: card.location,
+        address: card.address || card.location,
+        city: card.city,
+        service: card.service,
+        serviceColor: card.serviceColor,
+        phone: card.phone,
+        email: card.email,
+        value: card.value,
+        currentStageName: fromCol.title,
+        targetStage: toCol.id === 'contract_sent' ? 'contract_sent' : 'estimate_sent',
+      });
       return;
     }
     if (toCol.id === 'est_scheduled') {
@@ -200,6 +219,7 @@ export function DashboardPage() {
       showToast('Move not permitted. Card returned to original column.');
     } finally {
       setIsMoving(false);
+      await invalidateCrmGraph(queryClient, 'pipeline', { leadId: card.id });
       refreshPipeline(true);
       refreshStats(true);
     }
@@ -224,6 +244,8 @@ export function DashboardPage() {
       setIsSchedulingMove(false);
       setPendingScheduleMove(null);
       setScheduleDateTime('');
+      await invalidateCrmGraph(queryClient, 'pipeline', { leadId: card.id });
+      await invalidateCrmGraph(queryClient, 'calendar');
       refreshPipeline(true);
       refreshStats(true);
     }
@@ -266,14 +288,39 @@ export function DashboardPage() {
     }
   };
 
+  const effectiveSearch = (omniSearch || pipelineSearch).trim();
+
+  const getServiceBadgeClass = useCallback((color?: string) => {
+    switch (color?.toLowerCase()) {
+      case 'emerald':
+      case 'green':
+        return 'bg-emerald-100/90 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700/60 font-bold shadow-2xs';
+      case 'amber':
+      case 'orange':
+      case 'yellow':
+        return 'bg-amber-100/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/60 font-bold shadow-2xs';
+      case 'purple':
+      case 'violet':
+      case 'indigo':
+        return 'bg-purple-100/90 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-300/80 dark:border-purple-700/60 font-bold shadow-2xs';
+      case 'rose':
+      case 'red':
+        return 'bg-rose-100/90 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300/80 dark:border-rose-700/60 font-bold shadow-2xs';
+      default:
+        return 'bg-sky-100/90 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-300/80 dark:border-sky-700/60 font-bold shadow-2xs';
+    }
+  }, []);
+
   return (
     <div className="h-full flex flex-col justify-between min-h-0 w-full select-none gap-2">
-      {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold shadow-2xl border border-white/20 flex items-center gap-2 animate-in fade-in duration-200">
-          <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastMessage &&
+        createPortal(
+          <div className="fixed top-6 right-6 z-[99999] px-4 py-2.5 rounded-2xl modal-glass-shell text-slate-900 dark:text-white text-xs font-semibold shadow-2xl flex items-center gap-2 animate-in fade-in duration-200">
+            <CheckCircle2 size={15} className="text-emerald-500 dark:text-emerald-400 shrink-0" />
+            <span>{toastMessage}</span>
+          </div>,
+          document.body
+        )}
 
       <CrmPageHero
         compact={true}
@@ -284,6 +331,7 @@ export function DashboardPage() {
         showSearch={true}
         searchValue={omniSearch}
         onSearchChange={setOmniSearch}
+        searchRef={searchInputRef}
         searchPlaceholder="Quick find client, proposal #, job site or phone (⌘K)..."
         bottomRightBadges={
           <>
@@ -330,28 +378,16 @@ export function DashboardPage() {
           onSelectDeal={(deal) => setSelectedDeal(deal)}
           pipelineLoading={pipelineLoading}
           filteredColumns={filteredColumns}
-          pipelineSearch={pipelineSearch}
+          pipelineSearch={effectiveSearch}
           isDark={isDark}
           dragOverColId={dragOverColId}
           canAdvanceStage={canAdvanceStage}
           canViewFinances={canViewFinances}
           canClaimLead={canClaimLead}
           canReassignLead={canReassignLead}
-          editingAddressCardId={addressEdit.editingAddressCardId}
-          addressFormStreet={addressEdit.addressFormStreet}
-          addressFormCity={addressEdit.addressFormCity}
-          addressFormZip={addressEdit.addressFormZip}
-          isSavingAddress={addressEdit.isSavingAddress}
-          addressSaveError={addressEdit.addressSaveError}
-          onStreetChange={addressEdit.setAddressFormStreet}
-          onCityChange={addressEdit.setAddressFormCity}
-          onZipChange={addressEdit.setAddressFormZip}
-          onStartEditAddress={addressEdit.handleStartEdit}
-          onCancelEditAddress={addressEdit.handleCancelEdit}
-          onSaveAddress={addressEdit.handleSaveAddress}
           onDragStart={(id, colId) => { if (canAdvanceStage) { dragCardRef.current = { cardId: id, fromColId: colId }; } }}
           onDragEnd={() => { dragCardRef.current = null; setDragOverColId(null); }}
-          onDragOver={(e, colId) => { e.preventDefault(); setDragOverColId(colId); }}
+          onDragOver={(e, colId) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverColId(colId); }}
           onDragLeave={() => setDragOverColId(null)}
           onDrop={handleDrop}
           onSelectCard={(card) => {
@@ -363,7 +399,7 @@ export function DashboardPage() {
           onReassignLead={(card) => setReassignModalCard(card)}
           onFollowUp={(card) => setFollowUpModalCard(card)}
           renderColumnIcon={renderColumnIcon}
-          getServiceBadgeClass={() => 'bg-blue-100/90 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-300/80 font-bold shadow-2xs'}
+          getServiceBadgeClass={getServiceBadgeClass}
           kanbanContainerRef={kanbanContainerRef}
         />
       </div>
@@ -375,23 +411,27 @@ export function DashboardPage() {
         onAdvanceDeal={async (dealId, nextStage) => {
           try {
             await updatePipelineDealStage(dealId, nextStage, 'Quick advance');
+            await invalidateCrmGraph(queryClient, 'pipeline', { leadId: dealId });
             refreshPipeline(true);
             refreshStats(true);
           } catch {
             showToast('Stage advance not permitted.');
           }
         }}
-        onUpdateDeal={(updatedDeal?: any) => {
+        onUpdateDeal={(updatedDeal?: Partial<PipelineDealItem & EnrichedDeal>) => {
           if (updatedDeal) {
             setSelectedDeal((prev) => (prev ? { ...prev, ...updatedDeal } : prev));
           }
+          invalidateCrmGraph(queryClient, 'pipeline');
           refreshPipeline(true);
+          refreshStats(true);
         }}
         isCreateLeadOpen={isCreateLeadOpen}
         createLeadStage={createLeadStage}
         onCloseCreateLead={() => setIsCreateLeadOpen(false)}
         onCreateLead={async (_lead: CreateLeadPayload) => {
           setIsCreateLeadOpen(false);
+          await invalidateCrmGraph(queryClient, 'lead');
           refreshStats();
           refreshPipeline();
         }}
@@ -407,6 +447,7 @@ export function DashboardPage() {
           setIsLoggingFollowUp(true);
           try {
             await logDealFollowUp(followUpModalCard.id, payload);
+            await invalidateCrmGraph(queryClient, 'pipeline', { leadId: followUpModalCard.id });
             setFollowUpModalCard(null);
             refreshPipeline();
             refreshStats();
@@ -418,10 +459,15 @@ export function DashboardPage() {
         }}
         gatedEstimateCard={gatedEstimateCard}
         onCloseGatedEstimate={() => setGatedEstimateCard(null)}
+        onSuccessGatedEstimate={() => {
+          refreshPipeline(true);
+          refreshStats(true);
+        }}
         selectedCounterSignContract={selectedCounterSignContract}
         onCloseCounterSign={() => setSelectedCounterSignContract(null)}
         onSuccessCounterSign={() => {
           setSelectedCounterSignContract(null);
+          invalidateCrmGraph(queryClient, 'contract');
           fetchPendingContracts();
           refreshStats();
           refreshPipeline();
@@ -431,6 +477,7 @@ export function DashboardPage() {
         onConfirmClaim={async () => {
           if (!claimModalCard) return;
           await claimLead(claimModalCard.id);
+          await invalidateCrmGraph(queryClient, 'pipeline', { leadId: claimModalCard.id });
           refreshPipeline(true);
           refreshStats(true);
           showToast(`Claimed lead "${claimModalCard.name}"`);
@@ -438,6 +485,7 @@ export function DashboardPage() {
         reassignModalCard={reassignModalCard}
         onCloseReassign={() => setReassignModalCard(null)}
         onSuccessReassign={() => {
+          invalidateCrmGraph(queryClient, 'pipeline', { leadId: reassignModalCard?.id });
           refreshPipeline(true);
           refreshStats(true);
           showToast('Lead reassigned successfully');
@@ -455,4 +503,4 @@ export function DashboardPage() {
   );
 }
 
-export default DashboardPage;
+

@@ -1,0 +1,38 @@
+{% import 'primitives.html.j2' as p with context %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Proposal primitive library</title><style>{% include 'foundations.css' %}{% include 'primitives.css' %}</style></head><body>
+{% for group in ['Typography & identity','Photography & evidence','Customer & scope','Investment & discounts','Warranty & conditions','Payment milestones','Credentials & mapping'] %}
+<article class="sheet" data-group="{{ loop.index }}"><div class="sheet-inner"><header class="brand-header"><img src="{{ assets.logo_light }}" alt="RiseUp"><div class="header-meta"><strong>DOCUMENT DESIGN LIBRARY</strong>Primitive group {{ loop.index }} / 07<br>Development fixtures only</div></header><div class="rule"></div>{{ p.heading(group, 'PRINT PRIMITIVES · REAL CONTENT VARIATIONS', '%02d'|format(loop.index)) }}<main class="demo-content">
+{% if loop.index == 1 %}
+<div><div class="demo-label">Editorial heading / 39 pt</div><h1>A stronger plan<br>for every property.</h1></div>
+<div><div class="demo-label">Section heading / 21.75 pt</div>{{ p.heading('A complete scope for roofing, solar removal and coordinated exterior work', 'LONG HEADING FIXTURE') }}</div>
+<div class="demo-row"><div><div class="demo-label">Light-background lockup</div><img src="{{ assets.logo_light }}" alt="Color logo" style="width:260px"></div><div style="background:#1f1f1f;padding:22px"><img src="{{ assets.logo_dark }}" alt="White logo" style="width:260px"></div></div>
+<div><h3>Body copy · 10.5 pt</h3><p>Confirmed project information is expressed clearly and consistently. Services, materials, price, warranty terms and payment milestones are maintained independently of their visual presentation.</p></div>
+{% elif loop.index == 2 %}
+<div class="demo-row">{{ p.photo(photo,'Roof overview · source reference photo','angled',210) }}{{ p.photo(photo,'Detail photograph with a longer caption explaining the confirmed area of work','plain',210) }}</div>
+<div class="demo-row three">{{ p.photo(photo,'Landscape frame','plain',120) }}{{ p.photo(photo,'Taller composition','plain',200) }}{{ p.photo(photo,'','plain',150) }}</div>
+<div class="demo-note">Missing optional photo: {{ p.photo('', 'This frame must not render') }}no image, frame or caption is emitted. Original imagery remains separate from placement and crop configuration.</div>
+{% elif loop.index == 3 %}
+{{ p.customer_details(customer, property) }}
+<div class="demo-row"><div><h3>Defined scope</h3>{{ p.checklist(scope) }}</div><div><h3>Long-content fixture</h3>{{ p.checklist(long_scope) }}</div></div>
+<div class="demo-note">Customer fields bind to one canonical record. Optional contact fields are omitted when absent; long email addresses wrap instead of widening the page.</div>
+{% elif loop.index == 4 %}
+<div class="demo-row">{{ p.price(650000, 'TOTAL INVESTMENT', none, 'Three included services') }}{{ p.price(270000,'SPECIAL INVESTMENT',320000,'Confirmed project discount') }}</div>
+<div class="demo-row">{{ p.price(180000,'SOLAR REMOVAL & REINSTALLATION',none,'9 panels × $200.00 per panel') }}{{ p.price(99999999999,'LARGE VALUE FIXTURE') }}</div>
+<div class="demo-row">{{ p.price(0,'COMPLIMENTARY SERVICE') }}{{ p.price(none,'INCOMPLETE DRAFT') }}</div>
+<div class="demo-note">Blank and zero are distinct. Alternative offer prices remain distinct. The currency display is computed from integer cents.</div>
+{% elif loop.index == 5 %}
+<div class="demo-row"><div>{{ p.warranty({'durationMonths':24}) }}<div class="seal-title">Workmanship warranty</div><p class="seal-terms">Coverage applies only to the confirmed service scope and the approved policy conditions.</p></div><div>{{ p.warranty({'durationMonths':420}) }}<div class="seal-title">Material warranty</div><p class="seal-terms">Manufacturer coverage remains subject to the selected product's actual terms.</p></div></div>
+<div class="demo-row three"><div>{{ p.warranty({'durationMonths':18}) }}<div class="seal-title">Month-based duration</div></div><div>{{ p.warranty({'durationMonths':1200}) }}<div class="seal-title">Three-digit duration</div></div><div>{{ p.warranty({'durationMonths':none}) }}<div class="seal-title">Terms without a duration</div></div></div>
+<div class="demo-note">Policy durations in this gallery are fixture variations, not company defaults. Service-specific warranty references are resolved from the canonical policy snapshots.</div>
+{% elif loop.index == 6 %}
+<div><div class="demo-label">Two milestones</div><div class="demo-row">{{ p.milestone('01','Deposit',100000,'At the confirmed start milestone.') }}{{ p.milestone('02','Final balance',550000,'After completion and the final walkthrough.') }}</div></div>
+<div><div class="demo-label">Four milestones</div><div class="milestone-grid">{% for milestone in payments %}{{ p.milestone('%02d'|format(loop.index),milestone.title,milestone.amount,milestone.trigger) }}{% endfor %}</div></div>
+<div class="demo-note">Extended schedules wrap to another row or page at composition time. Each milestone retains its full amount and due condition.</div>
+{% elif loop.index == 7 %}
+<div><div class="demo-label">Approved synthetic company data</div>{{ p.credentials(company) }}</div>
+<div><div class="demo-label">Unapproved or absent credentials</div>{{ p.credentials({'approved':false}) }}<p class="muted">No credential strip is emitted.</p></div>
+<div class="demo-row"><div><h3>Map key</h3>{{ p.legend(legend) }}</div><div><h3>Brand markers</h3><img src="{{ assets.mark }}" alt="RiseUp circular mark" style="height:120px;width:120px"></div></div>
+<div class="demo-note">Map boundaries remain separate vector data. The legend presents confirmed labels, not an AI inspection diagnosis.</div>
+{% endif %}
+</main>{{ p.footer(company,loop.index,'PRIMITIVE LIBRARY') }}</div></article>{% endfor %}
+</body></html>

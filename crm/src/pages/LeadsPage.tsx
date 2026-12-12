@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { fetchLeadById } from '@/api/leadsApi';
 import { Plus, Download, Users, Zap, PhoneCall, CalendarCheck, DollarSign, AlertTriangle, RefreshCw, AlertCircle, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
@@ -10,6 +12,7 @@ import { useDashboardStats } from '@/lib/dashboardStatsStore';
 import { exportLeadsToCsv } from '@/lib/leads/exportLeadsCsv';
 import { Lead } from '@/types/leadTypes';
 import { getServiceBadgeClass } from '@/utils/leadHelpers';
+import { useModuleViewMode } from '@/utils/viewModePreferenceUtils';
 import { CreateLeadPayload } from '@/components/pipeline/CreateLeadModal';
 
 // Components
@@ -31,6 +34,15 @@ export function LeadsPage() {
 
   const { stats } = useDashboardStats();
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState('');
+  const [activeStage, setActiveStage] = useState<string>('all');
+  const [selectedSource, setSelectedSource] = useState<string>('all');
+  const [selectedRep, setSelectedRep] = useState<string>('all');
+  const [selectedService, setSelectedService] = useState<string>('all');
+  const [selectedLossReason, setSelectedLossReason] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'value' | 'speed'>('newest');
+  const [viewMode, setViewMode] = useModuleViewMode('leads', 'table', user?.id);
+  const [openDropdown, setOpenDropdown] = useState<'source' | 'rep' | 'service' | 'loss' | 'sort' | null>(null);
 
   const {
     leads,
@@ -50,21 +62,31 @@ export function LeadsPage() {
     perPage,
     setPage,
     sources,
-  } = useLeads({ search: debouncedSearch || undefined });
-
-  const [search, setSearch] = useState('');
-  const [activeStage, setActiveStage] = useState<string>('all');
-  const [selectedSource, setSelectedSource] = useState<string>('all');
-  const [selectedRep, setSelectedRep] = useState<string>('all');
-  const [selectedService, setSelectedService] = useState<string>('all');
-  const [selectedLossReason, setSelectedLossReason] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'newest' | 'value' | 'speed'>('newest');
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
-  const [openDropdown, setOpenDropdown] = useState<'source' | 'rep' | 'service' | 'loss' | 'sort' | null>(null);
+  } = useLeads({
+    search: debouncedSearch || undefined,
+    stage: activeStage !== 'all' ? activeStage : undefined,
+    source: selectedSource !== 'all' ? selectedSource : undefined,
+  });
 
   // Modals & Inspection Drawer
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [inspectLead, setInspectLead] = useState<Lead | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedLeadId = searchParams.get('leadId');
+  const [linkedLeadError, setLinkedLeadError] = useState('');
+  useEffect(() => {
+    if (!requestedLeadId) return;
+    let active = true;
+    setLinkedLeadError('');
+    fetchLeadById(requestedLeadId).then(lead => { if (active) setInspectLead(lead); })
+      .catch(error => { if (active) setLinkedLeadError(error instanceof Error ? error.message : 'Unable to open the linked lead.'); });
+    return () => { active = false; };
+  }, [requestedLeadId]);
+  useEffect(() => {
+    if (!requestedLeadId || inspectLead === null) return;
+    // Clear the opening instruction once loaded so closing the inspector stays closed.
+    setSearchParams(previous => { const next = new URLSearchParams(previous); next.delete('leadId'); return next; }, { replace: true });
+  }, [inspectLead, requestedLeadId, setSearchParams]);
   const [lostModalLead, setLostModalLead] = useState<Lead | null>(null);
   const [claimModalLead, setClaimModalLead] = useState<Lead | null>(null);
   const [reassignModalLead, setReassignModalLead] = useState<Lead | null>(null);
@@ -115,6 +137,10 @@ export function LeadsPage() {
     }, 250);
     return () => clearTimeout(timer);
   }, [search, setPage]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeStage, selectedSource, setPage]);
 
   // Calculate statistics from full dataset API counts (falling back to in-memory leads array)
   const totalLeads = counts?.all || totalCount || leads.length;
@@ -199,7 +225,15 @@ export function LeadsPage() {
     })
     .sort((a, b) => {
       if (sortBy === 'value') return b.value - a.value;
-      if (sortBy === 'speed') return (a.speedToCall || '').localeCompare(b.speedToCall || '');
+      if (sortBy === 'speed') {
+        const parseSpeedMinutes = (s?: string) => {
+          if (!s) return Number.POSITIVE_INFINITY;
+          const num = parseFloat(s);
+          if (isNaN(num)) return Number.POSITIVE_INFINITY;
+          return s.toLowerCase().includes('h') ? num * 60 : num;
+        };
+        return parseSpeedMinutes(a.speedToCall) - parseSpeedMinutes(b.speedToCall);
+      }
       return 0; // default order
     });
 
@@ -279,24 +313,24 @@ export function LeadsPage() {
               onClick={() => refresh()}
               disabled={isRefreshing}
               title="Refresh leads from PostgreSQL backend"
-              className="h-9 flex items-center gap-1.5 px-3 rounded-xl liquid-glass-btn text-xs font-bold text-slate-800 shadow-2xs hover:border-sky-400 transition-all cursor-pointer disabled:opacity-50"
+              className="h-9 flex items-center gap-1.5 px-3 rounded-xl liquid-glass-btn text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white shadow-2xs hover:border-sky-400 transition-all cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw size={13} className={`text-slate-600 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
+              <RefreshCw size={13} className={`text-slate-600 dark:text-slate-300 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
               <span className="hidden sm:inline">{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
             </button>
             <button
               type="button"
               onClick={handleExportCsv}
-              className="h-9 flex items-center gap-1.5 px-3.5 rounded-xl liquid-glass-btn text-xs font-bold text-slate-800 shadow-2xs hover:border-sky-400 transition-all cursor-pointer"
+              className="h-9 flex items-center gap-1.5 px-3.5 rounded-xl liquid-glass-btn text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white shadow-2xs hover:border-sky-400 transition-all cursor-pointer"
             >
-              <Download size={13} className="text-slate-600" />
+              <Download size={13} className="text-slate-600 dark:text-slate-300" />
               <span>Export CSV</span>
             </button>
             {canCreateLead && (
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#1878B8] via-[#0284c7] to-[#38bdf8] text-white text-xs font-bold shadow-md shadow-sky-500/25 hover:shadow-lg hover:shadow-sky-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-sky-300/40"
+                className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#087CAE] via-[#0284c7] to-[#38bdf8] text-white text-xs font-bold shadow-md shadow-sky-500/25 hover:shadow-lg hover:shadow-sky-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-sky-300/40"
               >
                 <Plus size={14} className="stroke-[3]" />
                 <span>New Lead</span>
@@ -312,19 +346,19 @@ export function LeadsPage() {
                 <span>Viewing: My Created Leads Only</span>
               </div>
             )}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50/90 border border-emerald-200/90 text-[10px] font-bold text-emerald-800 shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800/60 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>PostgreSQL Live: {leads.length} Leads</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50/90 border border-sky-200/90 text-[10px] font-bold text-sky-800 shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50/90 dark:bg-sky-950/60 border border-sky-200/90 dark:border-sky-800/60 text-[10px] font-bold text-sky-800 dark:text-sky-300 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
               <span>FastAPI Backend: Synced</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/90 border border-indigo-200/90 text-[10px] font-bold text-indigo-800 shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/90 dark:border-indigo-800/60 text-[10px] font-bold text-indigo-800 dark:text-indigo-300 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
               <span>Active Intake: {activeLeads.length}</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-50/90 border border-rose-200/90 text-[10px] font-bold text-rose-800 shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-50/90 dark:bg-rose-950/60 border border-rose-200/90 dark:border-rose-800/60 text-[10px] font-bold text-rose-800 dark:text-rose-300 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
               <span>Lost Archive: {lostLeads.length} Tracked</span>
             </div>
@@ -338,12 +372,12 @@ export function LeadsPage() {
             label="Total Inbound"
             value={totalLeads}
             icon={Users}
-            iconGradient="from-[#1878B8] to-[#55C4F5]"
+            iconGradient="from-[#087CAE] to-[#5BC3EF]"
             color="#0284c7"
             hoverBorderColor="hover:border-sky-400"
             blurColor="bg-sky-400/15 group-hover:bg-sky-400/25"
             footnoteLeft={`${activeLeadsCount} active`}
-            footnoteRight={<span className="text-[#1878B8] font-bold">{lostLeadsCount} lost</span>}
+            footnoteRight={<span className="text-[#087CAE] dark:text-sky-400 font-bold">{lostLeadsCount} lost</span>}
             sharePct={totalLeads > 0 ? Math.round((activeLeadsCount / totalLeads) * 100) : 100}
             shareLabel="Active share"
             stageLabel="Lead Generation"
@@ -359,7 +393,7 @@ export function LeadsPage() {
             hoverBorderColor="hover:border-emerald-400"
             blurColor="bg-emerald-400/15 group-hover:bg-emerald-400/25"
             footnoteLeft={`${leads.filter((l) => l.status === 'new_lead').length} new`}
-            footnoteRight={<span className="text-emerald-700 font-bold">{leads.filter((l) => l.status === 'contacted').length} contacted</span>}
+            footnoteRight={<span className="text-emerald-700 dark:text-emerald-400 font-bold">{leads.filter((l) => l.status === 'contacted').length} contacted</span>}
             sharePct={totalLeads > 0 ? Math.round((activeLeadsCount / totalLeads) * 100) : 100}
             shareLabel="Active share"
             stageLabel="In Pipeline"
@@ -375,7 +409,7 @@ export function LeadsPage() {
             hoverBorderColor="hover:border-cyan-400"
             blurColor="bg-cyan-400/15 group-hover:bg-cyan-400/25"
             footnoteLeft={`${wonCount} contracts`}
-            footnoteRight={<span className="text-cyan-700 font-bold">of {totalLeads} leads</span>}
+            footnoteRight={<span className="text-cyan-700 dark:text-cyan-400 font-bold">of {totalLeads} leads</span>}
             sharePct={wonRate || 0}
             shareLabel="Win rate"
             stageLabel="Conversions"
@@ -391,7 +425,7 @@ export function LeadsPage() {
             hoverBorderColor="hover:border-purple-400"
             blurColor="bg-purple-400/15 group-hover:bg-purple-400/25"
             footnoteLeft={totalLeads > 0 ? `${Math.round((inspectionBookedCount / totalLeads) * 100)}% conversion` : 'No data'}
-            footnoteRight={<span className="text-purple-700 font-bold">{leads.filter((l) => l.status === 'proposal_sent').length} proposals out</span>}
+            footnoteRight={<span className="text-purple-700 dark:text-purple-400 font-bold">{leads.filter((l) => l.status === 'proposal_sent').length} proposals out</span>}
             sharePct={totalLeads > 0 ? Math.round((inspectionBookedCount / totalLeads) * 100) : 0}
             shareLabel="Booking share"
             stageLabel="Site Survey"
@@ -407,7 +441,7 @@ export function LeadsPage() {
             hoverBorderColor="hover:border-amber-400"
             blurColor="bg-amber-400/15 group-hover:bg-amber-400/25"
             footnoteLeft={canViewFinances ? (avgDealValue > 0 ? `Avg $${(avgDealValue / 1000).toFixed(1)}k` : 'Estimates pending') : 'Scoped team leads'}
-            footnoteRight={<span className="text-amber-700 font-bold">{wonCount} won</span>}
+            footnoteRight={<span className="text-amber-700 dark:text-amber-400 font-bold">{wonCount} won</span>}
             sharePct={leadsWithValue.length > 0 ? Math.round((leadsWithValue.length / totalLeads) * 100) : 0}
             shareLabel={canViewFinances ? "Have estimates" : "Active status"}
             stageLabel="Pipeline Intake"
@@ -424,7 +458,7 @@ export function LeadsPage() {
             hoverBorderColor="hover:border-rose-400"
             blurColor="bg-rose-400/15 group-hover:bg-rose-400/25"
             footnoteLeft={canViewFinances ? (totalLostValue > 0 ? `$${(totalLostValue / 1000).toFixed(0)}k lost value` : 'No value data') : `${lostLeads.length} lost records`}
-            footnoteRight={<span className="text-rose-600 font-bold">{lostRate}% loss rate</span>}
+            footnoteRight={<span className="text-rose-600 dark:text-rose-400 font-bold">{lostRate}% loss rate</span>}
             sharePct={lostRate || 0}
             shareLabel="Loss percentage"
             stageLabel="Loss Prevention"
@@ -464,48 +498,48 @@ export function LeadsPage() {
 
       <ErrorBoundary fallbackTitle="Lead Registry Temporarily Unavailable">
         {error && leads.length === 0 ? (
-          <div className="light-glass-card rounded-2xl p-12 text-center border border-rose-200/80 bg-rose-50/40 backdrop-blur-2xl space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-2xs">
+          <div className="light-glass-panel glossy-sheen rounded-2xl p-12 text-center border border-rose-200/80 dark:border-rose-800/40 bg-rose-50/40 dark:bg-rose-950/30 backdrop-blur-2xl space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-2xs">
               <AlertCircle size={24} />
             </div>
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-slate-900">Database Connection Notice</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">{error}</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Database Connection Notice</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">{error}</p>
             </div>
             <button
               type="button"
               onClick={() => refresh()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1878B8] hover:bg-sky-600 text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#087CAE] hover:bg-sky-600 text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all cursor-pointer"
             >
               <RefreshCw size={13} />
               <span>Retry Connection</span>
             </button>
           </div>
         ) : isLoading ? (
-          <div className="light-glass-card rounded-2xl p-6 border border-white/85 dark:border-white/10 shadow-sm backdrop-blur-2xl space-y-4">
+          <div className="light-glass-panel glossy-sheen rounded-2xl p-6 border border-white/85 dark:border-white/10 shadow-sm backdrop-blur-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <div className="h-4 w-40 bg-slate-200/80 rounded animate-pulse" />
-              <div className="h-4 w-24 bg-slate-200/80 rounded animate-pulse" />
+              <div className="h-4 w-40 bg-slate-200/80 dark:bg-slate-800/80 rounded animate-pulse" />
+              <div className="h-4 w-24 bg-slate-200/80 dark:bg-slate-800/80 rounded animate-pulse" />
             </div>
             <div className="space-y-2.5">
               {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <div key={i} className="h-14 bg-slate-100/80 rounded-xl animate-pulse flex items-center px-4 justify-between">
+                <div key={i} className="h-14 bg-slate-100/80 dark:bg-slate-900/60 rounded-xl animate-pulse flex items-center px-4 justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-slate-200" />
+                    <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800" />
                     <div className="space-y-1.5">
-                      <div className="w-36 h-3.5 bg-slate-200 rounded" />
-                      <div className="w-24 h-2.5 bg-slate-200/60 rounded" />
+                      <div className="w-36 h-3.5 bg-slate-200 dark:bg-slate-800 rounded" />
+                      <div className="w-24 h-2.5 bg-slate-200/60 dark:bg-slate-800/60 rounded" />
                     </div>
                   </div>
-                  <div className="w-24 h-4 bg-slate-200 rounded hidden md:block" />
-                  <div className="w-20 h-4 bg-slate-200 rounded hidden sm:block" />
-                  <div className="w-20 h-6 bg-slate-200 rounded" />
+                  <div className="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded hidden md:block" />
+                  <div className="w-20 h-4 bg-slate-200 dark:bg-slate-800 rounded hidden sm:block" />
+                  <div className="w-20 h-6 bg-slate-200 dark:bg-slate-800 rounded" />
                 </div>
               ))}
             </div>
           </div>
         ) : viewMode === 'table' ? (
-          <div className="light-glass-card rounded-2xl overflow-hidden border border-white/85 dark:border-white/10 shadow-[0_10px_32px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
+          <div className="light-glass-panel glossy-sheen rounded-2xl overflow-hidden border border-white/85 dark:border-white/10 shadow-[0_10px_32px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
             <div className="overflow-x-auto no-scrollbar">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
@@ -555,11 +589,11 @@ export function LeadsPage() {
             </div>
           </div>
         ) : filteredLeads.length === 0 ? (
-          <div className="light-glass-card rounded-2xl p-12 text-center border border-white/85 dark:border-white/10 shadow-sm backdrop-blur-2xl">
+          <div className="light-glass-panel glossy-sheen rounded-2xl p-12 text-center border border-white/85 dark:border-white/10 shadow-sm backdrop-blur-2xl">
             <div className="flex flex-col items-center gap-2">
-              <Search size={28} className="text-slate-300" />
-              <div className="text-sm font-bold text-slate-700">No leads match your active filters</div>
-              <div className="text-xs text-slate-400">Try adjusting your search keywords or resetting filters</div>
+              <Search size={28} className="text-slate-300 dark:text-slate-600" />
+              <div className="text-sm font-bold text-slate-700 dark:text-slate-200">No leads match your active filters</div>
+              <div className="text-xs text-slate-400 dark:text-slate-500">Try adjusting your search keywords or resetting filters</div>
             </div>
           </div>
         ) : (
@@ -582,7 +616,7 @@ export function LeadsPage() {
       </ErrorBoundary>
 
       {totalCount > perPage && (
-        <div className="flex items-center justify-between mt-4 p-4 light-glass-card rounded-2xl border border-white/85 dark:border-white/10 shadow-sm backdrop-blur-2xl">
+        <div className="flex items-center justify-between mt-4 p-4 light-glass-panel glossy-sheen rounded-2xl border border-white/85 dark:border-white/10 shadow-sm backdrop-blur-2xl">
           <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
             Showing {(page - 1) * perPage + 1} to {Math.min(page * perPage, totalCount)} of {totalCount} Leads
           </div>
@@ -608,6 +642,7 @@ export function LeadsPage() {
         </div>
       )}
 
+      {linkedLeadError && <p role="alert" className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800">{linkedLeadError}</p>}
       <LeadModals
         inspectLead={inspectLead}
         setInspectLead={setInspectLead}

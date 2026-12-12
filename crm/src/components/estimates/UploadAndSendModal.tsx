@@ -1,7 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, AlertTriangle, Send } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { CrmModal } from '@/components/common/CrmModal';
 import { api } from '@/lib/api';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatZipCode,
+} from '@/utils/formatters';
 import { useToast } from '@/context/ToastContext';
 import { Lead, SelectedLead, SentResult, STAGE_PRIORITY } from './upload/types';
 import { UploadLeadSelector } from './upload/UploadLeadSelector';
@@ -15,6 +23,7 @@ interface UploadAndSendModalProps {
 }
 
 export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSendModalProps) {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,10 +100,10 @@ export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSend
   }, [searchQuery]);
 
   const handleSelectLead = (lead: Lead) => {
-    const name = lead.full_name || lead.name || '';
-    const address = lead.client_360_address || lead.address || '';
-    const city = lead.client_360_city || lead.city || '';
-    const zip = lead.client_360_zip || lead.zip || '';
+    const name = formatPersonName(lead.full_name || lead.name || '');
+    const address = formatStreetAddress(lead.client_360_address || lead.address || '');
+    const city = formatCityName(lead.client_360_city || lead.city || '');
+    const zip = formatZipCode(lead.client_360_zip || lead.zip || '');
     const property = [address, city, zip].filter(Boolean).join(', ');
 
     setSelectedLead({
@@ -159,6 +168,7 @@ export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSend
           ? 'Estimate logged (simulated — test email detected).'
           : `Proposal sent to ${email.trim()}! Lead moved to Estimate Sent.`
       );
+      await invalidateCrmGraph(queryClient, 'estimate', { leadId: selectedLead.id });
       onSuccess?.();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -172,7 +182,7 @@ export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSend
     <button
       type="button"
       onClick={handleClose}
-      className="px-5 py-2 rounded-xl bg-[#1878B8] text-white text-sm font-bold hover:bg-[#146399] transition-colors cursor-pointer shadow-xs"
+      className="px-5 py-2 rounded-xl bg-[#087CAE] text-white text-sm font-bold hover:bg-[#146399] transition-colors cursor-pointer shadow-xs"
     >
       Done
     </button>
@@ -189,7 +199,7 @@ export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSend
         type="button"
         onClick={handleSend}
         disabled={isSending || !canSend}
-        className="flex-1 flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-bold shadow-md hover:brightness-105 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:transform-none disabled:cursor-not-allowed cursor-pointer"
+        className="btn-alive-sheen flex-1 flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-bold shadow-md hover:brightness-105 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:transform-none disabled:cursor-not-allowed cursor-pointer"
       >
         {isSending ? (
           <>
@@ -253,7 +263,7 @@ export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSend
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Personal note to the client — appears in the email body…"
               rows={2}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/15 outline-none transition-all resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl recessed-glass-input text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/15 outline-none transition-all resize-none"
             />
           </div>
 
@@ -273,4 +283,4 @@ export function UploadAndSendModal({ isOpen, onClose, onSuccess }: UploadAndSend
   );
 }
 
-export default UploadAndSendModal;
+

@@ -24,14 +24,14 @@ export interface PersonalTaskPayload {
   updatedAt?: string;
 }
 
-export interface PersonalTasksListResponse {
+interface PersonalTasksListResponse {
   success: boolean;
   data: PersonalTaskPayload[];
   total: number;
   message?: string;
 }
 
-export interface SinglePersonalTaskResponse {
+interface SinglePersonalTaskResponse {
   success: boolean;
   data: PersonalTaskPayload;
   message?: string;
@@ -60,8 +60,8 @@ export async function createPersonalTaskOnBackend(
       timeoutMs: 4000,
     });
     return json.success ? json.data : null;
-  } catch {
-    return null;
+  } catch (err) {
+    throw err;
   }
 }
 
@@ -77,8 +77,8 @@ export async function updatePersonalTaskOnBackend(
       timeoutMs: 4000,
     });
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    throw err;
   }
 }
 
@@ -91,7 +91,28 @@ export async function deletePersonalTaskOnBackend(id: string): Promise<boolean> 
       timeoutMs: 4000,
     });
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    throw err;
   }
+}
+
+/**
+ * Bulk delete personal tasks on the backend
+ */
+export async function bulkDeletePersonalTasksOnBackend(
+  ids: string[]
+): Promise<{ deletedCount: number }> {
+  const json = await httpClient.post<{
+    success?: boolean;
+    deletedCount?: number;
+    deleted_count?: number;
+    data?: { deletedCount?: number; deleted_count?: number };
+  }>('/admin/users/me/tasks/bulk-delete', { ids }, { timeoutMs: 5000 });
+  const deletedCount =
+    json.deletedCount ??
+    json.deleted_count ??
+    json.data?.deletedCount ??
+    json.data?.deleted_count ??
+    ids.length;
+  return { deletedCount };
 }

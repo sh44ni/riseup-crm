@@ -1,19 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Phone,
-  MessageSquare,
-  Mail,
-  Users,
-  Clock,
-  CheckCircle2,
-  X,
-  Sparkles,
-  ArrowRight,
-  RotateCcw,
-  Loader2,
-  Calendar,
-} from 'lucide-react';
+import { Phone, MessageSquare, Mail, Users, Clock, CheckCircle2, X, RotateCcw, Loader2 } from 'lucide-react';
 import { PipelineDealItem } from './pipelineTypes';
 import { useAuth } from '@/context/AuthContext';
 import { cleanseAuthor, serializeProfileNote } from '@/lib/noteUtils';
@@ -39,6 +26,20 @@ const QUICK_NOTES = [
   'Insurance claim adjuster inspection pending',
 ];
 
+const CONTACT_METHODS: Array<{ id: 'call' | 'sms' | 'email' | 'in_person'; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }> = [
+  { id: 'call', label: 'Phone Call', icon: Phone },
+  { id: 'sms', label: 'SMS / Text', icon: MessageSquare },
+  { id: 'email', label: 'Email', icon: Mail },
+  { id: 'in_person', label: 'Meeting', icon: Users },
+];
+
+const OUTCOMES = [
+  { id: 'spoke_with_client', label: 'Connected with Client' },
+  { id: 'left_voicemail', label: 'Left Voicemail' },
+  { id: 'sent_text_link', label: 'Sent Text / Link' },
+  { id: 'no_answer', label: 'No Answer / Busy' },
+];
+
 export function LogFollowUpModal({
   deal,
   isOpen,
@@ -55,7 +56,6 @@ export function LogFollowUpModal({
   const [outcome, setOutcome] = useState<string>('spoke_with_client');
   const [notes, setNotes] = useState<string>('');
 
-  // Reset state when opening modal
   useEffect(() => {
     if (isOpen) {
       setMethod('call');
@@ -64,10 +64,8 @@ export function LogFollowUpModal({
     }
   }, [isOpen]);
 
-  // Keyboard shortcut: Cmd/Ctrl + Enter to submit, Esc to cancel, body scroll lock
   useEffect(() => {
     if (!isOpen) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -76,11 +74,9 @@ export function LogFollowUpModal({
         handleSubmit();
       }
     };
-
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
@@ -93,16 +89,10 @@ export function LogFollowUpModal({
     const serializedNotes = notes.trim()
       ? serializeProfileNote(notes.trim(), authorName, authorRole)
       : '';
-    await onSubmitFollowUp({
-      method,
-      notes: serializedNotes,
-      outcome,
-    });
+    await onSubmitFollowUp({ method, notes: serializedNotes, outcome });
   };
 
-  // Compute the future date (48 hours from now)
-  const nextDueDate = new Date(Date.now() + 48 * 60 * 60 * 1000);
-  const formattedNextDate = nextDueDate.toLocaleDateString('en-US', {
+  const formattedNextDate = new Date(Date.now() + 48 * 60 * 60 * 1000).toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -113,13 +103,12 @@ export function LogFollowUpModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter"
     >
       <div
-        className="w-full max-w-lg rounded-3xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-2xl border border-white dark:border-white/10 shadow-[0_25px_80px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[90vh] my-auto transition-all transform animate-in zoom-in-95 duration-200"
+        className="w-full max-w-lg rounded-3xl modal-glass-shell modal-spring-enter overflow-hidden flex flex-col max-h-[90vh] my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
         <div className="shrink-0 p-4 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-purple-500/10 via-indigo-500/5 to-white dark:to-transparent flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
@@ -127,7 +116,7 @@ export function LogFollowUpModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-sm text-[#1F1F1F] dark:text-white">Log Follow-Up Contact</h3>
+                <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Log Follow-Up Contact</h3>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50">
                   Resets 48-Hour SLA
                 </span>
@@ -146,10 +135,8 @@ export function LogFollowUpModal({
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <div className="p-4 space-y-4 flex-1 overflow-y-auto">
-          {/* Target Lead Summary Strip */}
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs">
+          <div className="p-2.5 rounded-xl modal-inner-tile flex items-center justify-between text-xs">
             <div>
               <span className="font-black text-slate-900 dark:text-white">{deal.name}</span>
               <span className="text-slate-500 dark:text-slate-400 ml-1.5">({deal.service})</span>
@@ -167,25 +154,19 @@ export function LogFollowUpModal({
             </div>
           </div>
 
-          {/* Contact Method Selector */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
               Contact Method
             </label>
             <div className="grid grid-cols-4 gap-1.5">
-              {[
-                { id: 'call', label: 'Phone Call', icon: Phone },
-                { id: 'sms', label: 'SMS / Text', icon: MessageSquare },
-                { id: 'email', label: 'Email', icon: Mail },
-                { id: 'in_person', label: 'Meeting', icon: Users },
-              ].map((m) => {
+              {CONTACT_METHODS.map((m) => {
                 const Icon = m.icon;
                 const isSelected = method === m.id;
                 return (
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setMethod(m.id as any)}
+                    onClick={() => setMethod(m.id)}
                     className={`py-2 px-2 rounded-xl text-xs font-bold flex flex-col items-center gap-1 border transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-purple-50 dark:bg-purple-900/40 text-purple-900 dark:text-purple-200 border-purple-400 dark:border-purple-500 ring-2 ring-purple-300 dark:ring-purple-700/50 shadow-2xs'
@@ -200,18 +181,12 @@ export function LogFollowUpModal({
             </div>
           </div>
 
-          {/* Call / SMS Outcome Selector */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
               Outcome
             </label>
             <div className="flex flex-wrap gap-1.5 text-xs">
-              {[
-                { id: 'spoke_with_client', label: 'Connected with Client' },
-                { id: 'left_voicemail', label: 'Left Voicemail' },
-                { id: 'sent_text_link', label: 'Sent Text / Link' },
-                { id: 'no_answer', label: 'No Answer / Busy' },
-              ].map((o) => {
+              {OUTCOMES.map((o) => {
                 const isSel = outcome === o.id;
                 return (
                   <button
@@ -220,7 +195,7 @@ export function LogFollowUpModal({
                     onClick={() => setOutcome(o.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
                       isSel
-                        ? 'bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-300 border-sky-400 dark:border-sky-500 ring-1 ring-sky-300 dark:ring-sky-700/50'
+                        ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-300 border-sky-400 dark:border-sky-500 ring-1 ring-sky-300 dark:ring-sky-700/50'
                         : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'
                     }`}
                   >
@@ -231,7 +206,6 @@ export function LogFollowUpModal({
             </div>
           </div>
 
-          {/* Quick Note Snippets */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
               <span>Quick Note Snippets</span>
@@ -251,14 +225,10 @@ export function LogFollowUpModal({
             </div>
           </div>
 
-          {/* Notes Textarea */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                Follow-Up Details &amp; Notes
-              </label>
-            </div>
-
+            <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+              Follow-Up Details &amp; Notes
+            </label>
             <textarea
               rows={3}
               value={notes}
@@ -268,8 +238,7 @@ export function LogFollowUpModal({
             />
           </div>
 
-          {/* 48-Hour Timer Reset Assurance Banner */}
-          <div className="p-3 rounded-xl bg-purple-50/80 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/40 flex items-center justify-between text-xs">
+          <div className="p-3 rounded-xl modal-inner-tile bg-purple-50/80 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-800/40 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-purple-600 dark:text-purple-400 shrink-0" />
               <div>
@@ -285,8 +254,7 @@ export function LogFollowUpModal({
           </div>
         </div>
 
-        {/* Modal Sticky Footer */}
-        <div className="shrink-0 p-4 bg-slate-50/60 dark:bg-[#0B1320]/60 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between text-xs">
+        <div className="shrink-0 p-4 bg-slate-50/60 dark:bg-slate-950/60 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between text-xs">
           <button
             type="button"
             onClick={onClose}
@@ -300,7 +268,7 @@ export function LogFollowUpModal({
             type="button"
             onClick={handleSubmit}
             disabled={isSaving}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black shadow-md shadow-purple-500/25 flex items-center gap-1.5 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+            className="btn-alive-sheen px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black shadow-md shadow-purple-500/25 flex items-center gap-1.5 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
           >
             {isSaving ? (
               <>
@@ -310,7 +278,7 @@ export function LogFollowUpModal({
             ) : (
               <>
                 <CheckCircle2 size={14} />
-                <span>Reset 7-Day Timer &amp; Save</span>
+                <span>Reset 48h SLA &amp; Save</span>
                 <span className="text-[10px] text-white/70 font-normal hidden sm:inline">(⌘↵)</span>
               </>
             )}

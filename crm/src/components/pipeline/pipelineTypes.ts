@@ -1,6 +1,7 @@
 export interface DealCard {
   id: string;
   clientId?: number | string | null;
+  client_id?: number | string | null;
   name: string;
   location: string;
   address?: string;
@@ -17,6 +18,7 @@ export interface DealCard {
   estimateTotal?: number | null;    // from formal estimate document
   estimatedValue?: number | null;   // from quick-quote / intake form
   roofSqf?: number | null;         // sq ft of the roof
+  roof_sqf?: number | null;
   proposalSentAt?: string | null;   // ISO date when estimate was sent
   isUploadedEstimate?: boolean;
   estimateTemplateKey?: string | null;
@@ -39,6 +41,11 @@ export interface DealCard {
   granularStage?: string;
   pipelineStage?: string;
   siteVisitScheduledAt?: string | null;
+  estimator?: {
+    name?: string;
+    avatar?: string;
+    role?: string;
+  };
 }
 
 export interface ColumnData {
@@ -66,60 +73,14 @@ export interface EnrichedDeal extends DealCard {
   phone: string;
   email: string;
   value: number;
-  scheduledDay: number;   // Day-of-month (1–31)
-  scheduledMonth: number; // Month 0-indexed (0 = Jan … 9 = Oct)
-  scheduledYear: number;  // Full 4-digit year
+  isScheduled: boolean;
+  scheduledDay: number | null;   // Day-of-month (1–31), or null when unscheduled
+  scheduledMonth: number | null; // Month 0-indexed (0 = Jan … 9 = Oct), or null when unscheduled
+  scheduledYear: number | null;  // Full 4-digit year, or null when unscheduled
   timeSlot: string;
   dateFormatted: string;
   notes?: string;
 }
-
-// Deterministic metadata for rich display across List and Calendar views
-const DEAL_METADATA: Record<
-  string,
-  { phone: string; email: string; value: number; scheduledDay: number; timeSlot: string; dateFormatted: string }
-> = {
-  'nl-1': { phone: '(760) 555-0142', email: 'commercial@pacificauto.com', value: 42500, scheduledDay: 10, timeSlot: '08:30 AM', dateFormatted: 'Tue, Mar 10' },
-  'nl-2': { phone: '(760) 555-0188', email: 'alicia.brooks@gmail.com', value: 18900, scheduledDay: 10, timeSlot: '11:00 AM', dateFormatted: 'Tue, Mar 10' },
-  'nl-3': { phone: '(760) 555-0193', email: 'jwilson@encinitas.net', value: 14200, scheduledDay: 9, timeSlot: '01:15 PM', dateFormatted: 'Mon, Mar 9' },
-  'nl-4': { phone: '(760) 555-0164', email: 'rking@carlsbad.org', value: 6800, scheduledDay: 9, timeSlot: '03:45 PM', dateFormatted: 'Mon, Mar 9' },
-
-  'lc-1': { phone: '(760) 555-0211', email: 'mthompson@vista.com', value: 16400, scheduledDay: 10, timeSlot: '09:30 AM', dateFormatted: 'Tue, Mar 10' },
-  'lc-2': { phone: '(760) 555-0245', email: 'leah.j@oceanside.com', value: 12500, scheduledDay: 10, timeSlot: '02:00 PM', dateFormatted: 'Tue, Mar 10' },
-  'lc-3': { phone: '(760) 555-0289', email: 'tnguyen@socal.rr.com', value: 21000, scheduledDay: 9, timeSlot: '10:15 AM', dateFormatted: 'Mon, Mar 9' },
-  'lc-4': { phone: '(760) 555-0276', email: 'sdavis@cox.net', value: 19800, scheduledDay: 9, timeSlot: '04:00 PM', dateFormatted: 'Mon, Mar 9' },
-
-  'es-1': { phone: '(858) 555-0312', email: 'rmiller@poway.gov', value: 26870, scheduledDay: 10, timeSlot: '10:00 AM', dateFormatted: 'Tue, Mar 10' },
-  'es-2': { phone: '(760) 555-0344', email: 'kmartin@oceanside.org', value: 9400, scheduledDay: 9, timeSlot: '01:30 PM', dateFormatted: 'Mon, Mar 9' },
-  'es-3': { phone: '(760) 555-0382', email: 'nadams@vista.net', value: 34200, scheduledDay: 8, timeSlot: '11:30 AM', dateFormatted: 'Sun, Mar 8' },
-  'es-4': { phone: '(760) 555-0399', email: 'capistrano.hoa@gmail.com', value: 22100, scheduledDay: 7, timeSlot: '03:00 PM', dateFormatted: 'Sat, Mar 7' },
-
-  'st-1': { phone: '(858) 555-0421', email: 'mpatel@rsf.com', value: 58000, scheduledDay: 10, timeSlot: '11:45 AM', dateFormatted: 'Tue, Mar 10' },
-  'st-2': { phone: '(760) 555-0453', email: 'jwilliams@escondido.com', value: 31500, scheduledDay: 9, timeSlot: '02:30 PM', dateFormatted: 'Mon, Mar 9' },
-  'st-3': { phone: '(760) 555-0487', email: 'board@strandhoa.com', value: 74000, scheduledDay: 8, timeSlot: '09:00 AM', dateFormatted: 'Sun, Mar 8' },
-  'st-4': { phone: '(760) 555-0491', email: 'skim@carlsbad.net', value: 17600, scheduledDay: 7, timeSlot: '01:00 PM', dateFormatted: 'Sat, Mar 7' },
-
-  'f1-1': { phone: '(760) 555-0514', email: 'martinez.family@gmail.com', value: 18400, scheduledDay: 11, timeSlot: '10:30 AM', dateFormatted: 'Wed, Mar 11' },
-  'f1-2': { phone: '(760) 555-0539', email: 'dwilson@property.com', value: 24800, scheduledDay: 9, timeSlot: '03:15 PM', dateFormatted: 'Mon, Mar 9' },
-  'f1-3': { phone: '(760) 555-0572', email: 'elena.t@oside.k12.ca.us', value: 15200, scheduledDay: 8, timeSlot: '12:00 PM', dateFormatted: 'Sun, Mar 8' },
-  'f1-4': { phone: '(760) 555-0599', email: 'vc.estate@yahoo.com', value: 13900, scheduledDay: 7, timeSlot: '04:30 PM', dateFormatted: 'Sat, Mar 7' },
-
-  'f2-1': { phone: '(760) 555-0623', email: 'oside.res@gmail.com', value: 8700, scheduledDay: 12, timeSlot: '09:15 AM', dateFormatted: 'Thu, Mar 12' },
-  'f2-2': { phone: '(760) 555-0648', email: 'patio.oside@gmail.com', value: 11300, scheduledDay: 9, timeSlot: '02:00 PM', dateFormatted: 'Mon, Mar 9' },
-  'f2-3': { phone: '(760) 555-0671', email: 'gutters.carlsbad@gmail.com', value: 2400, scheduledDay: 8, timeSlot: '01:30 PM', dateFormatted: 'Sun, Mar 8' },
-  'f2-4': { phone: '(760) 555-0694', email: 'skylights.vista@gmail.com', value: 6500, scheduledDay: 7, timeSlot: '11:00 AM', dateFormatted: 'Sat, Mar 7' },
-
-  'cs-1': { phone: '(760) 555-0715', email: 'beach.bath@gmail.com', value: 28900, scheduledDay: 13, timeSlot: '08:00 AM', dateFormatted: 'Fri, Mar 13' },
-  'cs-2': { phone: '(760) 555-0738', email: 'house3@encinitas.com', value: 46500, scheduledDay: 16, timeSlot: '10:00 AM', dateFormatted: 'Mon, Mar 16' },
-  'cs-3': { phone: '(760) 555-0761', email: 'mgmt@400nstrand.com', value: 82000, scheduledDay: 17, timeSlot: '02:30 PM', dateFormatted: 'Tue, Mar 17' },
-  'cs-4': { phone: '(949) 555-0784', email: 'mhalter@sanclemente.com', value: 36200, scheduledDay: 18, timeSlot: '04:00 PM', dateFormatted: 'Wed, Mar 18' },
-
-  'jc-1': { phone: '(760) 555-0812', email: 'nichole.v@gmail.com', value: 12400, scheduledDay: 14, timeSlot: '09:00 AM', dateFormatted: 'Sat, Mar 14' },
-  'jc-2': { phone: '(760) 555-0835', email: 'hillyer@oceanside.org', value: 8900, scheduledDay: 19, timeSlot: '11:00 AM', dateFormatted: 'Thu, Mar 19' },
-  'jc-3': { phone: '(760) 555-0867', email: 'adu.project@gmail.com', value: 19500, scheduledDay: 20, timeSlot: '01:00 PM', dateFormatted: 'Fri, Mar 20' },
-  'jc-4': { phone: '(760) 555-0899', email: 'canyonview@carlsbad.org', value: 27800, scheduledDay: 21, timeSlot: '03:30 PM', dateFormatted: 'Sat, Mar 21' },
-};
-
 
 /** Parse a date string into a local Date, returning null on failure. */
 function parseDateLocal(dateStr: string | null | undefined): Date | null {
@@ -143,43 +104,27 @@ export function enrichDeals(columns: ColumnData[]): EnrichedDeal[] {
 
   columns.forEach((col) => {
     col.cards.forEach((card) => {
-      // Prefer real backend dates: siteVisitScheduledAt → followUpAt
+      // Only plot on calendar when a real backend schedule or follow-up timestamp exists
       const realDate =
         parseDateLocal(card.siteVisitScheduledAt) ||
         parseDateLocal(card.followUpAt);
 
-      let scheduledDay: number;
-      let scheduledMonth: number;
-      let scheduledYear: number;
-      let timeSlot: string;
-      let dateFormatted: string;
+      let isScheduled = false;
+      let scheduledDay: number | null = null;
+      let scheduledMonth: number | null = null;
+      let scheduledYear: number | null = null;
+      let timeSlot = 'Not scheduled';
+      let dateFormatted = 'Unscheduled';
 
       if (realDate) {
+        isScheduled = true;
         scheduledDay = realDate.getDate();
         scheduledMonth = realDate.getMonth(); // 0-indexed
         scheduledYear = realDate.getFullYear();
         timeSlot = formatTimeSlot(realDate);
         dateFormatted = formatDateLabel(realDate);
-      } else {
-        const meta = DEAL_METADATA[card.id];
-        if (meta) {
-          scheduledDay = meta.scheduledDay;
-          scheduledMonth = 2; // DEAL_METADATA is all March (0-indexed)
-          scheduledYear = 2026;
-          timeSlot = meta.timeSlot;
-          dateFormatted = meta.dateFormatted;
-        } else {
-          // Unknown card with no real date — default to today
-          const today = new Date();
-          scheduledDay = today.getDate();
-          scheduledMonth = today.getMonth();
-          scheduledYear = today.getFullYear();
-          timeSlot = '10:00 AM';
-          dateFormatted = formatDateLabel(today);
-        }
       }
 
-      const meta = DEAL_METADATA[card.id];
       result.push({
         ...card,
         stageId: col.id,
@@ -190,9 +135,10 @@ export function enrichDeals(columns: ColumnData[]): EnrichedDeal[] {
         stagePillClass: col.pillClass,
         stageBadgeClass: col.badgeClass,
         iconType: col.iconType,
-        phone: card.phone || meta?.phone || '(760) 555-0100',
-        email: card.email || meta?.email || `${String(card.name || 'homeowner').toLowerCase().replace(/[^a-z]/g, '')}@gmail.com`,
-        value: (card.value !== undefined && card.value > 0) ? card.value : (meta?.value ?? 15000),
+        phone: card.phone || '',
+        email: card.email || '',
+        value: card.value !== undefined && card.value > 0 ? card.value : 0,
+        isScheduled,
         scheduledDay,
         scheduledMonth,
         scheduledYear,
@@ -347,7 +293,7 @@ export const THREE_OUTCOMES = [
   { id: 'closed_lost', label: 'Mark Lost', icon: 'x-circle', color: 'rose', description: 'Document root-cause loss reason & autopsy notes.' },
 ] as const;
 
-export const LOSS_REASONS = [
+const LOSS_REASONS = [
   'Competitor Price (Low Bidder)',
   'Ghosted / Unresponsive (3+ Follow-ups)',
   'Project Postponed / No Budget',
@@ -359,12 +305,15 @@ export const LOSS_REASONS = [
 
 export interface PipelineDealItem {
   id: string;
-  clientId?: number | null;
+  clientId?: number | string | null;
+  client_id?: number | string | null;
   name: string;
   phone: string;
   email: string;
   address: string;
   city: string;
+  zip?: string;
+  location?: string;
   service: string;
   serviceColor: 'sky' | 'amber' | 'emerald' | 'purple' | 'coral' | 'indigo' | 'blue';
   value: number;             // collapsed value (kept for compat — prefer raw fields below)
@@ -378,7 +327,9 @@ export interface PipelineDealItem {
   proposalSentAt?: string | null;
   isUploadedEstimate?: boolean;
   estimateTemplateKey?: string | null;
-  stageId: PipelineStageId;
+  stageId: PipelineStageId | string;
+  stageTitle?: string;
+  stagePillClass?: string;
   daysInStage: number;
   score?: number;
   leadSource?: string;
@@ -415,7 +366,7 @@ export interface PipelineDealItem {
   checklist: { id: string; label: string; done: boolean }[];
 }
 
-export const INITIAL_PIPELINE_DEALS: PipelineDealItem[] = [
+const INITIAL_PIPELINE_DEALS: PipelineDealItem[] = [
   // 1. Cold Lead Comes In (Day 0)
   {
     id: 'dl-101',

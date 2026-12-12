@@ -31,7 +31,7 @@ export const SIGNATURE_ACCESS_DESCRIPTIONS: Record<SignatureAccess, string> = {
   edit: 'Set up and change it (logged with reason)',
 };
 
-export function isSignatureAccess(value: unknown): value is SignatureAccess {
+function isSignatureAccess(value: unknown): value is SignatureAccess {
   return typeof value === 'string' && (SIGNATURE_ACCESS_LEVELS as readonly string[]).includes(value);
 }
 
@@ -40,7 +40,7 @@ export function normalizeSignatureAccess(value: unknown): SignatureAccess {
   return isSignatureAccess(value) ? value : 'none';
 }
 
-export function signatureAccessRank(level: unknown): number {
+function signatureAccessRank(level: unknown): number {
   return RANK[normalizeSignatureAccess(level)];
 }
 

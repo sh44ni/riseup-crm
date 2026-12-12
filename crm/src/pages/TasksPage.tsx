@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, RotateCcw, CheckCircle2, FileText, CheckSquare, Sparkles, AlertCircle } from 'lucide-react';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
@@ -12,14 +13,31 @@ import { CrmTask, TaskCategory, TaskStatus } from '@/types/taskTypes';
 import { usePersonalTasks } from '@/lib/personalTasksStore';
 import { api } from '@/lib/api';
 import { useOperationsTasksQuery } from '@/entities/task/queries';
+import { useBulkDeleteOperationsTasksMutation } from '@/entities/task/mutations';
 import { useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/queryKeys';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { useDebounce } from '@/hooks/useDebounce';
 import { TaskItemsSkeleton } from '@/components/common/Skeletons';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import { useModuleViewMode } from '@/utils/viewModePreferenceUtils';
+import { canCreateTask, type TaskAuthContext } from '@/utils/taskPermissions';
 
-export function TasksPage() {
+function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { user, isOwner, hasPermission, getScope } = useAuth();
+  const { toast } = useToast();
+
+  const taskAuth = useMemo<TaskAuthContext>(
+    () => ({ userId: user?.id, isOwner, hasPermission, getScope }),
+    [user?.id, isOwner, hasPermission, getScope]
+  );
+  const canCreate = canCreateTask(taskAuth);
+
+  const [opsViewMode, setOpsViewMode] = useModuleViewMode('tasks_operations', 'table', user?.id);
+  const [notesViewMode, setNotesViewMode] = useModuleViewMode('tasks_personal_notes', 'cards', user?.id);
+
   const tabFromUrl = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<'operations' | 'personal_notes'>(
     tabFromUrl === 'operations' ? 'operations' : 'personal_notes'
@@ -44,6 +62,7 @@ export function TasksPage() {
 
   // Tasks TanStack Query cache
   const { data: rawTasks, isLoading: isTasksQueryLoading, refetch: refetchOperationsTasks } = useOperationsTasksQuery();
+  const bulkDeleteOpsMutation = useBulkDeleteOperationsTasksMutation();
   const [localTasks, setLocalTasks] = useState<CrmTask[] | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<'all' | TaskCategory>('all');
@@ -89,6 +108,7 @@ export function TasksPage() {
         isUpcoming: !isOverdue && !isToday,
         assignedTo: assignee,
         assignedToUserId: t.assigned_to_user_id ? Number(t.assigned_to_user_id) : undefined,
+        createdByUserId: t.created_by_user_id != null ? Number(t.created_by_user_id) : undefined,
         assignedInitials: initials,
         completedAt: t.completed_at || undefined,
         entityType: t.entity_type || undefined,
@@ -117,6 +137,7 @@ export function TasksPage() {
     toggleTask: togglePersonalTask,
     togglePinTask,
     deleteTask: deletePersonalTask,
+    bulkDeleteTasks: bulkDeletePersonalTasks,
   } = usePersonalTasks();
 
   // Global keyboard shortcut: ⌘ / Win + K to focus search
@@ -230,10 +251,19 @@ export function TasksPage() {
         return t;
       })
     );
+    setSelectedTask((prev) =>
+      prev && prev.id === id
+        ? {
+            ...prev,
+            status: nextStatus,
+            completedAt: nextStatus === 'completed' ? 'Just now' : undefined,
+          }
+        : prev
+    );
 
     try {
       await api.updateTask({ id, completed: nextStatus === 'completed' });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.tasks.list() });
+      await invalidateCrmGraph(queryClient, 'task');
     } catch (err) {
       console.error('Failed to toggle task completion on backend:', err);
       refetchOperationsTasks();
@@ -256,7 +286,7 @@ export function TasksPage() {
       });
       const createdId = res?.task?.id ? String(res.task.id) : res?.data?.id ? String(res.data.id) : newTask.id;
       setLocalTasks((prev) => [{ ...newTask, id: createdId }, ...(prev ?? tasks)]);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.tasks.list() });
+      await invalidateCrmGraph(queryClient, 'task');
     } catch (err) {
       console.error('Failed to create task on backend:', err);
       setLocalTasks((prev) => [newTask, ...(prev ?? tasks)]);
@@ -279,7 +309,7 @@ export function TasksPage() {
         assignedTo: updated.assignedTo,
         assignedToUserId: updated.assignedToUserId,
       });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.tasks.list() });
+      await invalidateCrmGraph(queryClient, 'task');
     } catch (err) {
       console.error('Failed to update task on backend:', err);
     }
@@ -290,9 +320,32 @@ export function TasksPage() {
     setSelectedTask(null);
     try {
       await api.deleteTask(taskId);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.tasks.list() });
-    } catch (err) {
+      await invalidateCrmGraph(queryClient, 'task');
+      toast.success('Operational task deleted.');
+    } catch (err: any) {
       console.error('Failed to delete task on backend:', err);
+      toast.error(err?.message || 'Failed to delete task.');
+      refetchOperationsTasks();
+    }
+  };
+
+  const handleBulkDeleteOperationsTasks = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    try {
+      const res = await bulkDeleteOpsMutation.mutateAsync(ids);
+      const deletedIds = Array.isArray(res?.deletedIds)
+        ? res.deletedIds.map((id: string | number) => String(id))
+        : ids;
+      const deletedSet = new Set(deletedIds);
+      setLocalTasks((prev) => (prev ?? tasks).filter((t) => !deletedSet.has(t.id)));
+      setSelectedTask((prev) => (prev && deletedSet.has(prev.id) ? null : prev));
+      const count = typeof res?.deletedCount === 'number' ? res.deletedCount : deletedIds.length;
+      toast.success(`Deleted ${count} operational ${count === 1 ? 'task' : 'tasks'}.`);
+    } catch (err: any) {
+      console.error('Failed to bulk delete tasks on backend:', err);
+      toast.error(err?.message || 'Failed to delete selected tasks.');
+      refetchOperationsTasks();
+      throw err;
     }
   };
 
@@ -311,14 +364,16 @@ export function TasksPage() {
         onSearchClear={() => setSearch('')}
         topRightActions={
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
-            >
-              <Plus size={14} className="stroke-[3]" />
-              <span>New Task</span>
-            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
+              >
+                <Plus size={14} className="stroke-[3]" />
+                <span>New Task</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleRefresh}
@@ -355,7 +410,7 @@ export function TasksPage() {
         isLoading={isLoadingTasks}
       />
 
-      {/* 3. Mode Switcher Tabs & Category Filter Pills */}
+      {/* 3. Mode Switcher Tabs, View Toggle & Category Filter Pills */}
       <TasksFilterBar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -364,6 +419,8 @@ export function TasksPage() {
         activeTasksCount={activeTasksCount}
         personalTasksCount={personalActiveCount}
         categoryCounts={categoryCounts}
+        viewMode={activeTab === 'operations' ? opsViewMode : notesViewMode}
+        onViewModeChange={activeTab === 'operations' ? setOpsViewMode : setNotesViewMode}
       />
 
       {/* 4. Main Body: Sectioned Team Operations List OR Dashboard Sticky Notes Board */}
@@ -372,7 +429,7 @@ export function TasksPage() {
           <TaskItemsSkeleton count={6} />
         ) : tasks.length === 0 ? (
           /* Polished Empty State for 0 Operational Tasks */
-          <div className="bg-white/80 dark:bg-slate-900/60 light-glass-panel rounded-3xl border border-white/90 dark:border-white/10 shadow-2xs p-12 text-center flex flex-col items-center justify-center space-y-4">
+          <div className="light-glass-panel glossy-sheen rounded-3xl border border-white/90 dark:border-white/10 shadow-2xs p-12 text-center flex flex-col items-center justify-center space-y-4">
             <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/50 flex items-center justify-center text-sky-600 dark:text-sky-400 shadow-xs">
               <CheckSquare size={32} className="stroke-[2.5]" />
             </div>
@@ -382,18 +439,20 @@ export function TasksPage() {
                 No operational tasks yet. Create a task above to track jobs and follow-ups.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] text-white text-xs font-bold shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <Plus size={16} className="stroke-[3]" />
-              <span>Create Task</span>
-            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF] text-white text-xs font-bold shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Plus size={16} className="stroke-[3]" />
+                <span>Create Task</span>
+              </button>
+            )}
           </div>
         ) : filteredTasks.length === 0 && tasks.length > 0 ? (
           /* Empty Search / Filter State */
-          <div className="bg-white/80 dark:bg-slate-900/60 light-glass-panel rounded-3xl border border-white/90 dark:border-white/10 shadow-2xs p-10 text-center flex flex-col items-center justify-center space-y-3">
+          <div className="light-glass-panel glossy-sheen rounded-3xl border border-white/90 dark:border-white/10 shadow-2xs p-10 text-center flex flex-col items-center justify-center space-y-3">
             <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
               <AlertCircle size={24} />
             </div>
@@ -419,6 +478,10 @@ export function TasksPage() {
             tasks={filteredTasks}
             onToggleTask={handleToggleTask}
             onSelectTask={(task) => setSelectedTask(task)}
+            viewMode={opsViewMode}
+            taskAuth={taskAuth}
+            onBulkDeleteTasks={handleBulkDeleteOperationsTasks}
+            isBulkDeleting={bulkDeleteOpsMutation.isPending}
           />
         )
       ) : (
@@ -429,20 +492,28 @@ export function TasksPage() {
           onToggleTask={togglePersonalTask}
           onTogglePin={togglePinTask}
           onDeleteTask={deletePersonalTask}
+          onBulkDeleteTasks={bulkDeletePersonalTasks}
           completedCount={personalCompletedCount}
           progressPercent={personalProgressPercent}
+          searchQuery={search}
+          viewMode={notesViewMode}
+          onViewModeChange={setNotesViewMode}
         />
       )}
 
       {/* 5. Floating Action Button (FAB) Bottom-Right */}
-      <button
-        type="button"
-        onClick={() => setShowCreateModal(true)}
-        title="Quick Add Task"
-        className="fixed bottom-6 right-6 z-40 w-13 h-13 rounded-full bg-gradient-to-tr from-[#1878B8] via-[#0284c7] to-[#38bdf8] text-white flex items-center justify-center shadow-xl shadow-sky-500/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/60 group"
-      >
-        <Plus size={24} className="stroke-[3] group-hover:rotate-90 transition-transform duration-300" />
-      </button>
+      {canCreate &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            title="Quick Add Task"
+            className="fixed bottom-6 right-6 z-40 w-13 h-13 rounded-full bg-gradient-to-tr from-[#087CAE] via-[#0284c7] to-[#38bdf8] text-white flex items-center justify-center shadow-xl shadow-sky-500/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/60 group"
+          >
+            <Plus size={24} className="stroke-[3] group-hover:rotate-90 transition-transform duration-300" />
+          </button>,
+          document.body
+        )}
 
       {/* 6. Quick Task Creation Modal */}
       <CreateTaskModal
@@ -459,6 +530,7 @@ export function TasksPage() {
         onUpdateTask={handleUpdateTask}
         onDeleteTask={handleDeleteTask}
         onToggleStatus={handleToggleTask}
+        taskAuth={taskAuth}
       />
     </div>
   );

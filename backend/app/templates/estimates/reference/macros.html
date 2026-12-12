@@ -1,0 +1,40 @@
+{% macro icon(name) -%}<svg style="width:26px;height:29px;fill:currentColor;vertical-align:middle"><use href="#i-{{name}}"/></svg>{%- endmacro %}
+{% macro photo(slot,x,y,w,h,caption=false,clip='',fit='cover') -%}
+{% set image = proposal.photos.get(slot) %}
+{% set frame = photo_geometry.get(slot,{}) %}
+{% set x = frame.get('x',x) %}{% set y = frame.get('y',y) %}{% set w = frame.get('w',w) %}{% set h = frame.get('h',h) %}
+{% set clip = frame.get('clip',clip) %}{% set ch = frame.get('captionHeight',27 if caption else 0) %}
+{% set caption_top = frame.get('captionPosition','bottom') == 'top' %}
+{% set overlay = frame.get('captionOverlay',false) %}
+<div class="photo {{frame.get('variant','')}}" data-photo-slot="{{ slot }}" style="left:{{x}}px;top:{{y}}px;width:{{w}}px;height:{{h}}px;{% if clip %}clip-path:{{clip}};{% endif %}">
+<div class="photo-viewport" style="top:{{ch if caption_top and not overlay else 0}}px;bottom:{{0 if caption_top or overlay else ch}}px">
+{% if image %}<img src="{{image.url}}" alt="{{proposal.captions.get(slot,'')}}" style="object-fit:{{image.fit if image.fit else fit}};transform:translate({{image.x}}%,{{image.y}}%) scale({{image.zoom}})">
+{% if image.annotations %}<svg class="photo-annotations" viewBox="0 0 {{image.imageWidth}} {{image.imageHeight}}" preserveAspectRatio="xMidYMid {{'meet' if image.fit == 'contain' else 'slice'}}" style="transform:translate({{image.x}}%,{{image.y}}%) scale({{image.zoom}})" aria-label="Photo annotations">
+{% for annotation in image.annotations %}{% set color = {'blue':'#00b4ff','red':'#ff0000','yellow':'#fff000'}[annotation.color] %}
+{% if annotation.kind == 'label' %}<text data-field-path="photos.{{slot}}.annotations.{{loop.index0}}.text" x="{{annotation.points[0].x*image.imageWidth}}" y="{{annotation.points[0].y*image.imageHeight}}" font-size="{{image.imageWidth*0.035}}" font-family="Arial,sans-serif" font-weight="700" fill="{{color}}" stroke="white" stroke-width="{{image.imageWidth*0.002}}" paint-order="stroke">{{annotation.text}}</text>
+{% else %}<{{annotation.kind}} points="{% for point in annotation.points %}{{point.x*image.imageWidth}},{{point.y*image.imageHeight}} {% endfor %}" fill="none" stroke="{{color}}" stroke-width="{{annotation.stroke*image.imageWidth/1000}}" stroke-linejoin="round" stroke-linecap="round"/>{% endif %}
+{% endfor %}</svg>{% endif %}
+{% else %}<div class="missing"></div>{% endif %}</div>
+{% if caption %}<div class="caption" style="height:{{ch}}px;{% if frame.get('captionWidth') %}width:{{frame.captionWidth}}px;{% endif %}{{'top:0;bottom:auto' if caption_top else ''}}">{{ field(proposal.captions.get(slot,''), 'captions.' ~ slot) }}</div>{% endif %}</div>
+{%- endmacro %}
+{% macro title(navy,blue,x,y,w,size='medium',group='scope') -%}<h1 class="a heading {{size}}" data-fit style="left:{{x}}px;top:{{y}}px;width:{{w}}px">{{field(navy,'content.'~group~'TitleNavy')}} <span class="blue">{{field(blue,'content.'~group~'TitleBlue')}}</span>{% if c.get(group~'TitleSuffix') %} {{field(c[group~'TitleSuffix'],'content.'~group~'TitleSuffix')}}{% endif %}</h1>{%- endmacro %}
+{% macro header(kind='standard',slot='scope-header') -%}
+{% if kind == 'hero' %}{{photo(slot,0,200,1103,250)}}{% endif %}
+<div class="a topline"><span>{{ field(c.topLine, 'content.topLine') }}</span><span>{{ field(c.serviceArea, 'content.serviceArea') }}</span></div>
+<div class="header {{kind}}">
+<svg class="header-shapes" viewBox="0 0 1103 255" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="header-white-{{page.number}}" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="white"/><stop offset=".72" stop-color="white"/><stop offset="1" stop-color="#d7effb"/></linearGradient>
+<linearGradient id="header-blue-{{page.number}}"><stop stop-color="#08b5ff"/><stop offset=".5" stop-color="#0078f2"/><stop offset="1" stop-color="#ccefff"/></linearGradient></defs>
+<path d="M408 0H1103V191Q958 206 792 157Q566 132 310 230Z" fill="url(#header-white-{{page.number}})"/>
+<path d="M640 169Q875 92 1103 99V194Q928 212 789 159Q712 152 640 169Z" fill="url(#header-blue-{{page.number}})"/>
+<path d="M0 0H410L310 218L0 242Z" fill="url(#header-white-{{page.number}})" stroke="#008fff" stroke-width="6"/>
+</svg><img class="logo" src="{{logo}}" alt="{{company.name}}"><div class="contacts">
+<div class="contact"><b>{{icon('pin')}}</b><span>{{ field(company.address, 'company.address') }}<br>{{ field(company.city, 'company.city') }}</span></div>
+<div class="contact"><b>{{icon('phone')}}</b><span>{{ field(company.phone, 'company.phone') }}</span></div><div class="contact"><b>{{icon('mail')}}</b><span>{{ field(company.email, 'company.email') }}</span></div><div class="contact"><b>{{icon('globe')}}</b><span>{{ field(company.website, 'company.website') }}</span></div></div>
+<div class="header-trust">{{ field(c.trust, 'content.trust') }}</div><div class="header-quality">{{ field(c.quality, 'content.quality') }}</div></div>
+{% if kind == 'hero' %}<div class="hero-trust">{{ field(c.trust, 'content.trust') }}</div>{% endif %}
+{%- endmacro %}
+{% macro why(y) -%}<div class="a why bar" style="top:{{y}}px"><div><img src="{{art['craft-icon']}}" alt="">{{ field(c.craftsmanship, 'content.craftsmanship') }}</div><div><img src="{{art['materials-icon']}}" alt="">{{ field(c.materials, 'content.materials') }}</div><div><img src="{{art['trust-icon']}}" alt="">{{ field(c.trustFooter, 'content.trustFooter') }}</div></div>{%- endmacro %}
+{% macro credentials(y) -%}<div class="a credentials" style="top:{{y}}px"><img class="partner" src="{{art.partner}}" alt="{{c.preferred}}"><img class="local" src="{{art.local}}" alt="{{c.localBadge}}"><img class="bbb" src="{{art.bbb}}" alt="{{c.rating}}"><div class="license">{{ field(c.licenseLabel, 'content.licenseLabel') }} {{ field(company.license, 'company.license') }}<br>{{ field(company.classifications, 'company.classifications') }}<br>{{ field(c.bonded, 'content.bonded') }}</div></div>{%- endmacro %}
+{% macro footer() -%}<footer class="bottom"><span>{{ field(c.get('coverFooter',c.footer) if page.role == 'cover' else c.footer, 'content.coverFooter' if page.role == 'cover' and c.get('coverFooter') else 'content.footer') }}</span><span class="signature">{{ field(c.signature, 'content.signature') }}</span></footer>{%- endmacro %}
+{% macro inclusions(y,x=20,w=1063) -%}<div class="a inclusions" style="top:{{y}}px;left:{{x}}px;width:{{w}}px;height:112px"><span class="label">{{ field(c.projectInclusions, 'content.projectInclusions') }}</span>{% for label in c.inclusions.split('|') %}<div>{% if proposal.templateId == 'concrete-tile-leak-repair' %}<img class="inclusion-icon" src="{{art['inclusion-'~loop.index]}}" alt="">{% else %}<b>{{['▥','▱','⚒','◈','▤','⌂'][loop.index0]}}</b>{% endif %}{{field(label,'content.inclusions')}}</div>{% endfor %}</div>{%- endmacro %}

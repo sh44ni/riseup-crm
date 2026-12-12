@@ -1,0 +1,216 @@
+.photo-viewport{position:absolute;left:0;right:0;overflow:hidden}
+.photo-annotations{position:absolute;inset:0;width:100%;height:100%;transform-origin:center;pointer-events:none}
+.why>div{font-family:Arial,sans-serif;font-size:17px;line-height:28px;padding-left:42px;gap:20px;letter-spacing:1px;flex:0 0 36%;width:36%}
+.why>div:nth-child(2){padding-left:32px}.why>div:last-child{flex-basis:28%;width:28%;padding-left:12px}
+.why img{width:76px;height:76px;object-fit:contain;flex-shrink:0}
+.credentials{padding:8px 40px;justify-content:space-between}
+.credentials .partner{width:275px}.credentials .local{width:170px}.credentials .bbb{width:210px}
+.photo.panorama,.photo.product-photo,.photo.diagram-photo{border:0;border-radius:0;background:transparent}
+.photo .caption{padding:3px 8px;font-family:Arial,sans-serif;font-size:20px;line-height:27px;border-top:1px solid #70ccff}
+.photo.product-photo .missing{border:0;background:transparent}
+.conditions-diagram .heading{font-family:Montserrat,sans-serif;font-weight:900;font-size:65px;line-height:1.08;letter-spacing:-2px}
+.conditions-subtitle{font-family:Montserrat,sans-serif;font-size:20px;letter-spacing:5px}
+.conditions-subtitle:before,.conditions-subtitle:after{content:'';display:inline-block;width:190px;border-top:2px solid #363f9f;vertical-align:middle;margin:0 15px}
+.conditions-diagram .legend{padding:7px 10px;font-family:Arial,sans-serif;font-size:14px;line-height:25px;letter-spacing:-.4px}
+.solar-tile-repair-maintenance.conditions-diagram .legend{font-size:10px;line-height:25px;padding:5px 10px}
+.solar-tile-repair-maintenance.conditions-diagram .legend i{width:40px;margin-right:7px}
+.conditions-diagram .diagram-caption{border:1px solid #2eafff;border-top:0;font-family:Arial,sans-serif;font-size:12px;line-height:17px}
+.solar-tile-repair-maintenance.conditions-diagram .diagram-caption{font-size:10px;line-height:13px}
+.conditions-diagram .why{height:94px}
+.conditions-diagram .credentials{height:97px}
+.conditions-diagram .credentials img{height:89px}
+.conditions-diagram .credentials .partner{position:absolute;left:80px;top:10px;width:241px;height:81px}
+.conditions-diagram .credentials .local{position:absolute;left:398px;top:0;width:127px;height:95px}
+.conditions-diagram .credentials .bbb{position:absolute;left:607px;top:4px;width:145px;height:85px}
+.conditions-diagram .credentials .license{position:absolute;left:790px;top:20px;padding-left:40px;font-family:Arial,sans-serif;font-size:20px;line-height:25px}
+.solar-tile-repair-maintenance.three-services .bullets{font-family:Arial,sans-serif;font-size:14px!important;line-height:18px!important;padding:5px 8px}
+.solar-tile-repair-maintenance.three-services .bullets li{padding-left:24px}
+.bullet-note{display:block;font-size:11px;line-height:13px;font-weight:400}
+.solar-tile-repair-maintenance.three-services .bullets li{margin-bottom:1px}
+.conditions-diagram .bottom{height:74px}
+.conditions-diagram .bottom .signature,.concrete-tile-leak-repair.cover .bottom .signature{display:none}
+.conditions-diagram .bottom{font-family:Montserrat,sans-serif;font-size:14px;letter-spacing:3px}
+.three-services .heading{font-size:61px;line-height:.93;letter-spacing:-1.2px}
+.three-services .heading .blue{white-space:pre-line}
+.three-services .findings{height:103px;padding:7px 350px 4px 103px;font-family:Arial,sans-serif;font-size:14px;line-height:16px}
+.three-services .findings h3{font-family:'Barlow Condensed';font-size:28px;line-height:30px}
+.three-services .findings:before{left:15px;top:8px;width:74px;height:74px;line-height:74px;font-size:62px}
+.three-services .findings .caption{left:auto;right:0;bottom:0;width:252px;min-height:35px;font-family:'Barlow Condensed';font-size:17px;line-height:17px;padding:3px}
+.three-services .findings .photo-viewport{bottom:0!important}
+.three-services .service-card{border-radius:10px}
+.three-services .panel-title{height:61px;min-height:0;padding:5px 6px 3px 91px;font-family:'Barlow Condensed';font-weight:700;font-size:24px!important;line-height:25px!important}
+.three-services .panel-title small{font-size:16px!important;line-height:17px!important}
+.three-services .number{font-size:57px;line-height:56px;top:0}
+.three-services .bullets{font-family:Arial,sans-serif;font-size:14px!important;line-height:18px!important;padding:5px 10px}
+.three-services .bullets li{margin-bottom:2px;padding-left:30px}
+.three-services .bullets li:before{width:19px;height:19px;font-size:13px;line-height:19px;top:0}
+.three-services .allowance{padding:7px 5px 5px 126px;font-size:20px;line-height:21px;border-radius:8px}
+.three-services .investment{font-family:Arial,sans-serif;font-size:16px;line-height:20px;padding-top:3px}
+.three-services .price{font-family:'Barlow',sans-serif;font-weight:700;font-size:43px;line-height:50px}
+.three-services .price-caption{font-family:Arial,sans-serif;font-size:14px;font-weight:700;line-height:15px}
+.three-services .warranty-strip{padding:7px 5px 7px 82px;text-align:left;font-family:Arial,sans-serif;font-size:15px;line-height:20px;white-space:pre-line}
+.three-services .warranty-strip svg{position:absolute;left:25px;top:4px;width:37px!important;height:43px!important;color:#168fff;filter:drop-shadow(0 0 1px white)}
+.three-services .inclusions{height:80px!important;padding:7px 3px 4px;border-radius:9px}
+.three-services .inclusions>div{font-family:Arial,sans-serif;font-size:12px;line-height:14px;min-width:0;padding:0 3px}
+.three-services .inclusions b{height:31px;font-size:28px}
+.three-services .inclusions .label{font-family:Arial,sans-serif;font-size:14px;letter-spacing:1px;top:-16px;padding:3px 10px}
+.scope-credentials{display:flex;align-items:center;border:2px solid #b2e9ff;border-radius:9px;background:white}
+.scope-credentials img{width:245px;height:76px;object-fit:contain}
+.scope-credentials>div{border-left:1px solid #30b9ff;padding-left:23px;font-family:Arial,sans-serif;font-size:17px;line-height:21px}
+.roof-conversion-exterior.three-services .bottom{height:87px}
+.solar-tile-repair-maintenance.three-services .bottom{height:56px}
+.topline{height:49px;padding:0 48px 0 234px;font-family:Montserrat,sans-serif;font-size:16px;letter-spacing:3px}
+.topline span:last-child{color:white;letter-spacing:0;font-family:Arial,sans-serif;font-size:18px}
+.header{top:49px;height:255px;background:none;border:0;z-index:2;pointer-events:none}
+.header-shapes{position:absolute;inset:0;width:100%;height:100%}
+.header .logo{left:44px;top:13px;width:255px;height:193px}
+.header .contacts{left:430px;top:15px;font-family:Arial,sans-serif;font-size:19px;line-height:25px}
+.header .contact{gap:24px;margin-bottom:4px}
+.header .contact b{width:28px}
+.header .contact svg{width:28px!important;height:29px!important}
+.header-trust{top:4px;width:330px;height:95px;padding:15px 20px 10px 90px;font-family:Montserrat,sans-serif;font-weight:500;font-size:19px;line-height:23px;letter-spacing:6px}
+.header-quality{right:28px;bottom:auto;top:131px;font-family:Montserrat,sans-serif;font-weight:800;font-size:14px;line-height:20px;letter-spacing:2px}
+.hero-trust{top:292px;width:220px;height:158px;padding:14px 24px 10px 98px;font-family:Arial,sans-serif;font-size:17px;line-height:49px;letter-spacing:0;z-index:3;clip-path:none;background:linear-gradient(90deg,#001639,#0045a0 75%,transparent)}
+.conditions-diagram .heading{font-size:63px}
+.three-services .panel-title{font-weight:500;font-size:22px!important;line-height:23px!important}
+.three-services .panel-title small{font-size:15px!important;line-height:17px!important}
+.three-services .service-card .photo:not(.product-photo){border-radius:4px}
+.three-services .service-card .photo-viewport{inset:0}
+.warranty-column>.heading{font-family:Montserrat,sans-serif;font-weight:900;font-size:57px!important;line-height:1}
+.warranty-column>.heading .blue{font-size:34px!important}
+.warranty-column>.heading>span{display:block;line-height:1.05}
+.payment-heading h2{font-family:Montserrat,sans-serif;font-weight:900;font-style:italic;font-size:49px;line-height:56px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column>.heading{font-size:78px!important;line-height:.93;letter-spacing:-3px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column>.heading .blue{font-size:49px!important;letter-spacing:-2px}
+.concrete-tile-leak-repair.warranty-payments .intro{font-family:Arial,sans-serif;font-size:19px;line-height:23px;padding:12px 14px}
+.concrete-tile-leak-repair.warranty-payments .shield{width:190px;height:172px;padding-top:34px}
+.concrete-tile-leak-repair.warranty-payments .shield strong{font-family:Arial,sans-serif;font-weight:900;font-size:83px;line-height:77px}
+.concrete-tile-leak-repair.warranty-payments .shield span{font-family:Arial,sans-serif;font-size:29px;line-height:31px}
+.concrete-tile-leak-repair.warranty-payments .shield-label{font-family:Arial,sans-serif;font-size:23px;line-height:24px}
+.concrete-tile-leak-repair.warranty-payments .shield-description{font-family:Arial,sans-serif;font-size:18px;line-height:20px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column .bullets{font-family:Arial,sans-serif;font-size:17px;line-height:24px;margin-top:17px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column .bullets li{min-height:37px;padding-left:36px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column .bullets li:before{width:28px;height:28px;line-height:27px;font-size:20px;background:#001d43;border:2px solid #46baff}
+.concrete-tile-leak-repair.warranty-payments .credentials-large{top:1030px}
+.concrete-tile-leak-repair.warranty-payments .credentials-large .bar{height:54px;font-family:Montserrat,sans-serif;font-weight:900;font-size:44px}
+.concrete-tile-leak-repair.cover .header{height:294px}
+.concrete-tile-leak-repair.cover .header .logo{left:45px;top:12px;width:310px;height:234px}
+.concrete-tile-leak-repair.cover .header .contacts{left:447px;top:35px;font-size:21px;line-height:27px}
+.concrete-tile-leak-repair.cover .header .contact{gap:30px;margin-bottom:8px}
+.concrete-tile-leak-repair.cover .header-trust{top:34px;width:351px;height:113px;font-size:22px;line-height:27px}
+.concrete-tile-leak-repair.cover .header-quality{top:161px;font-size:16px;line-height:23px}
+.concrete-tile-leak-repair.cover .heading{top:728px!important;left:35px!important;width:1034px!important;font-size:76px;line-height:.92;letter-spacing:-1.5px}
+.concrete-tile-leak-repair.cover .note{top:873px!important;font-family:Montserrat,sans-serif;font-size:15px;line-height:20px;letter-spacing:2px;text-align:left;left:65px!important}
+.concrete-tile-leak-repair.cover .client-table{top:912px!important;left:28px!important;width:548px!important}
+.concrete-tile-leak-repair.cover .client-row{font-family:Arial,sans-serif;min-height:36px;line-height:32px;font-size:26px}
+.concrete-tile-leak-repair.cover .client-row label{font-family:'Barlow Condensed';font-size:18px;width:178px;padding-left:72px}
+.concrete-tile-leak-repair.cover .client-row>span{padding-left:0}
+.concrete-tile-leak-repair.warranty-payments .warranty-column>.heading{position:absolute;left:10px;top:0;width:506px;height:126px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column .intro{position:absolute;left:10px;top:126px;width:506px;height:105px;font-family:'Barlow',sans-serif;font-size:21px;line-height:23px}
+.concrete-tile-leak-repair.warranty-payments .shield-grid{position:absolute;left:0;top:243px;width:526px;height:316px;margin:0}
+.concrete-tile-leak-repair.warranty-payments .shield-label{margin:4px 0}
+.concrete-tile-leak-repair.warranty-payments .shield-description{font-family:'Barlow',sans-serif;font-size:20px;line-height:21px}
+.concrete-tile-leak-repair.warranty-payments .warranty-column .bullets{position:absolute;left:7px;top:563px;width:508px;height:177px;margin:0;padding:8px 7px}
+.concrete-tile-leak-repair.warranty-payments .payments-column{left:551px;width:529px;height:746px}
+.concrete-tile-leak-repair.warranty-payments .payment-heading{position:absolute;left:0;top:-7px;width:529px;height:101px;padding:0 8px}
+.concrete-tile-leak-repair.warranty-payments .payment-heading h2{font-family:'Barlow Condensed';font-weight:800;font-size:70px;line-height:72px;letter-spacing:-1px;white-space:nowrap}
+.concrete-tile-leak-repair.warranty-payments .payment-heading p{font-family:Montserrat;font-size:14px;letter-spacing:2px}
+.concrete-tile-leak-repair.warranty-payments .section-heading{position:absolute;left:0;top:96px;width:525px;height:76px;padding:8px 8px 4px;font-size:30px;line-height:32px}
+.concrete-tile-leak-repair.warranty-payments .payment-stages{position:absolute;left:8px;top:167px;width:509px;height:239px}
+.concrete-tile-leak-repair.warranty-payments .payment-stage{padding:0 7px}
+.concrete-tile-leak-repair.warranty-payments .payment-stage h4{font-size:19px;line-height:20px;min-height:38px}
+.concrete-tile-leak-repair.warranty-payments .payment-stage p{font-size:16px;line-height:18px}
+.concrete-tile-leak-repair.warranty-payments .payment-stages+.section-heading{top:414px;height:76px;margin:0!important}
+.concrete-tile-leak-repair.warranty-payments .financing{position:absolute;left:6px;top:489px;width:515px;height:111px;margin:0;padding:8px}
+.concrete-tile-leak-repair.warranty-payments .methods-title{position:absolute;left:0;top:610px;width:525px;height:30px;padding:4px;font-size:15px}
+.concrete-tile-leak-repair.warranty-payments .methods{position:absolute;left:6px;top:646px;width:515px;height:93px}
+.solar-tile-repair-maintenance.three-services .card-3 .bullets{font-size:13.5px!important}
+.solar-tile-repair-maintenance.three-services .card-3 .bullet-note{font-size:10.5px;line-height:12px}
+.solar-tile-repair-maintenance.three-services .panel-title{font-size:28px!important;font-weight:700;line-height:27px!important}
+.solar-tile-repair-maintenance.three-services .panel-title small{font-size:19px!important;line-height:20px!important}
+.roof-conversion-exterior.three-services .panel-title{font-size:19px!important;line-height:22px!important}
+.four-options .heading{top:260px!important}
+.four-options .subheading{text-transform:uppercase;font-family:Montserrat,sans-serif;font-size:19px;letter-spacing:3px}
+.four-options .note{font-family:Arial,sans-serif;font-size:14px;letter-spacing:1px}
+.four-options .panel-title{height:61px;white-space:pre-line;font-size:29px!important;line-height:26px!important;padding:4px 10px 4px 108px;font-weight:700}
+.four-options .panel-title small:empty{display:none!important}
+.four-options .number{left:16px;top:1px;font-size:59px;line-height:55px}
+.four-options .bullets{font-family:Arial,sans-serif;font-size:14px!important;line-height:17px!important;padding:2px 12px!important}
+.four-options .bullets li{padding-left:30px;margin-bottom:1px}
+.four-options .bullets li:before{width:19px;height:19px;line-height:19px;font-size:12px;top:0}
+.four-options .card-3 .bullets,.four-options .card-4 .bullets{height:93px!important}
+.four-options .investment{font-family:Arial,sans-serif;font-size:17px;line-height:19px;padding:3px 10px}
+.four-options .price.blank{height:23px;margin:2px 0;line-height:23px}
+.four-options .price:not(.blank){font-family:'Barlow';font-size:28px;line-height:28px}
+.four-options .inclusions{height:88px!important}
+.four-options .credentials{height:91px}
+.four-options .credentials img{height:80px}
+.four-options .bottom{height:57px}
+.topline span{white-space:nowrap}.topline span:first-child{font-family:Arial,sans-serif;font-size:16px;letter-spacing:2.5px}.topline span:last-child{font-size:16px}
+.client-row{position:relative}.client-icon{position:absolute;left:0;top:0;width:60px;height:33px;border-radius:5px;background:#000c2e;color:white;text-align:center;line-height:31px}
+.client-icon svg{width:33px!important;height:30px!important}
+.client-row label{width:200px;padding-left:76px;font-family:Arial,sans-serif;font-size:15px}
+.gutters-fascia-maintenance.cover .heading{font-family:'Barlow';font-size:72px;line-height:.88;top:274px!important;letter-spacing:-2px}
+.gutters-fascia-maintenance.cover .note{font-family:Montserrat,sans-serif;font-size:15px;letter-spacing:3px;text-align:left;left:44px!important;top:408px!important}
+.gutters-fascia-maintenance.cover .client-table{left:560px!important;top:1048px!important;width:518px!important;padding:4px 12px}
+.gutters-fascia-maintenance.cover .client-row{height:36px;font-family:Arial,sans-serif;font-size:22px;font-weight:400}
+.gutters-fascia-maintenance.cover .client-row label{width:168px;padding-left:76px;font-size:14px}
+.gutters-fascia-maintenance.cover .client-row>span{text-align:left;font-weight:400;padding-left:13px}
+.solar-tile-repair-maintenance.cover .heading{left:80px!important;top:650px!important;width:800px!important;font-family:Montserrat,sans-serif;font-weight:900;font-size:75px;line-height:.9;letter-spacing:-3px}
+.solar-tile-repair-maintenance.cover .cover-third{left:80px;top:795px;width:800px;font-family:Montserrat,sans-serif;font-weight:900;font-style:italic;font-size:46px;line-height:49px;letter-spacing:-1px;border-bottom:2px solid #273576}
+.solar-tile-repair-maintenance.cover .note{left:85px!important;top:851px!important;width:800px!important;font-family:Montserrat,sans-serif;font-size:13px;letter-spacing:3px;line-height:18px}
+.solar-tile-repair-maintenance.cover .client-table{left:36px!important;top:880px!important;width:538px!important}
+.solar-tile-repair-maintenance.cover .client-row{height:40px;font-family:Arial,sans-serif;font-size:22px;line-height:38px}
+.solar-tile-repair-maintenance.cover .client-row>span{font-weight:400;text-align:left;padding-left:24px}
+.solar-tile-repair-maintenance.cover .client-row label{line-height:38px;width:188px;padding-left:76px;font-size:15px}
+.solar-tile-repair-maintenance.cover .client-icon{height:38px;line-height:38px}
+.solar-tile-repair-maintenance.cover .why{height:95px}
+.solar-tile-repair-maintenance.cover .credentials{height:112px}
+.solar-tile-repair-maintenance.cover .bottom{height:116px}
+.solar-tile-repair-maintenance.cover .bottom .signature{display:none}
+.solar-tile-repair-maintenance.cover .bottom>span{font-size:13px;letter-spacing:2px}
+.solar-tile-repair-maintenance.cover .slogan{left:884px!important;top:708px!important;width:210px!important;font-size:34px;line-height:35px}
+.solar-tile-repair-maintenance.cover .heading{top:661px!important;font-size:76px;line-height:.88}
+.solar-tile-repair-maintenance.cover .cover-third{top:797px}
+.repair-scope .topline{height:43px}
+.repair-scope .header{top:43px;height:202px}
+.repair-scope .header .logo{left:50px;top:10px;width:235px;height:176px}
+.repair-scope .header .contacts{left:404px;top:20px;font-size:19px;line-height:24px}
+.repair-scope .header-trust{width:355px;height:103px;top:5px;font-size:21px;line-height:25px}
+.repair-scope .header-quality{top:128px;font-size:15px;line-height:21px}
+.repair-scope .heading{top:240px!important;font-family:'Barlow',sans-serif;font-size:68px;line-height:70px;letter-spacing:-2px}
+.repair-scope .subheading{font-family:Arial,sans-serif;font-size:22px;font-weight:700;letter-spacing:4px}
+.repair-scope .note{font-family:Arial,sans-serif;font-size:14px;line-height:18px;letter-spacing:1px}
+.repair-title{padding:6px 70px 4px 198px;font-size:34px;line-height:31px;font-style:italic;white-space:pre-line}
+.repair-title .number{left:18px;top:9px;font-size:65px;line-height:59px}
+.repair-title img{position:absolute;left:111px;top:8px;width:63px;height:65px}
+.repair-stage{width:610px;padding-left:92px}
+.repair-stage h3{font-family:Arial,sans-serif;font-size:20px;line-height:24px}
+.repair-stage .bullets{font-family:'Roboto Condensed',sans-serif;font-size:16.5px;line-height:19px;font-weight:400}
+.repair-stage .bullets li{padding-left:32px}
+.repair-scope [data-photo-slot="scope-detail"] .caption{left:40px;padding:2px 8px;font-family:'Barlow',sans-serif;font-weight:800;font-size:24px;font-style:italic;line-height:29px;white-space:nowrap}
+.repair-product p{font-family:Arial,sans-serif}
+.repair-investment{margin:0;padding:5px 0;font-family:Montserrat,sans-serif;font-size:23px;font-weight:600;line-height:24px;letter-spacing:3px}
+.repair-price{display:flex;align-items:center;justify-content:space-around;margin:5px 12px 0;height:45px;border-radius:6px;background:white;color:#00095a;letter-spacing:-1px}
+.repair-price strong{font-family:Montserrat,sans-serif;font-weight:900;font-size:43px;line-height:45px}
+.repair-price>span{font-family:Arial,sans-serif;font-size:26px;font-weight:500;line-height:30px}
+.discount-ribbon{position:absolute;right:0;top:29px;width:98px;height:20px;line-height:20px;background:#f52212;transform:rotate(27deg);font-family:Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0}
+.repair-scope>.warranty-strip{margin:0;padding:7px 5px 7px 52px;font-family:Arial,sans-serif;font-size:13px;line-height:27px;white-space:nowrap}
+.repair-scope>.warranty-strip svg{position:absolute;left:11px;top:2px;width:34px!important;height:38px!important;color:#168dff;filter:drop-shadow(0 0 1px white)}
+.repair-scope .inclusions{height:137px!important;padding-top:42px}
+.repair-scope .inclusions .label{top:0;width:353px;height:40px;font-family:Arial,sans-serif;font-size:25px;line-height:30px;padding:6px 20px;letter-spacing:2px}
+.repair-scope .inclusions>div{font-family:'Barlow',sans-serif;font-size:20px;line-height:25px}
+.repair-scope .inclusions b{font-size:40px;height:49px}
+.repair-scope .original-price{z-index:1;font-family:Arial,sans-serif;font-size:23px!important;padding:0 10px}
+
+.repair-scope .inclusion-icon{height:49px;width:59px;object-fit:contain;display:block;margin:auto auto 4px}
+.three-services .double-allowance{padding:8px 5px 5px 63px!important;font-size:16px;line-height:17px;white-space:normal}
+.double-allowance .allowance-primary{display:block;width:98px;white-space:pre-line}
+.allowance-secondary{position:absolute;left:166px;top:0;width:160px;height:57px;padding:7px 0 0 62px;white-space:normal}
+.allowance-secondary>span{white-space:pre-line}
+.allowance-note{position:absolute;left:166px;top:57px;width:166px;font-family:'Roboto Condensed',sans-serif;font-size:10.5px;line-height:12px;color:#e31b14;white-space:pre-line}
+.solar-tile-repair-maintenance.three-services .investment{font-size:16px;line-height:18px;padding:3px 10px 2px}
+.solar-tile-repair-maintenance.three-services .investment .price{line-height:45px}
+.solar-tile-repair-maintenance.three-services .price-caption{line-height:14px}
+.solar-tile-repair-maintenance.three-services .warranty-strip{top:489px;bottom:auto!important}
+.roof-conversion-exterior.three-services .warranty-strip{top:459px;bottom:auto!important}

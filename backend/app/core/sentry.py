@@ -6,9 +6,10 @@ Enforces strict before_send sanitization rules to scrub PII (emails, phones,
 addresses, signature payloads, tokens, passwords) before transmission.
 """
 
-from typing import Dict, Any, Optional
 import os
 import re
+from typing import Any
+
 from app.core.config import settings
 from app.core.logger import get_logger
 
@@ -33,15 +34,15 @@ def scrub_pii_data(data: Any) -> Any:
             else:
                 scrubbed[k] = scrub_pii_data(v)
         return scrubbed
-    elif isinstance(data, list):
+    if isinstance(data, list):
         return [scrub_pii_data(i) for i in data]
-    elif isinstance(data, str):
+    if isinstance(data, str):
         cleaned = EMAIL_REGEX.sub("[EMAIL_REDACTED]", data)
         return PHONE_REGEX.sub("[PHONE_REDACTED]", cleaned)
     return data
 
 
-def before_send_scrubber(event: Dict[str, Any], hint: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def before_send_scrubber(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
     """Scrubs sensitive PII fields from Sentry events before sending to cloud."""
     try:
         # Scrub request headers and body

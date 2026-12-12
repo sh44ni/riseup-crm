@@ -12,10 +12,13 @@ export const CreateLeadFormSchema = z.object({
     message: 'Invalid email address',
   }),
   service: z.string(),
-  sqf: z.string(),
+  dealValue: z.string().optional(),
+  sqf: z.string().optional(),
   roofType: z.string(),
   stories: z.string(),
   address: z.string(),
+  city: z.string(),
+  state: z.string(),
   zipCode: z.string(),
   notes: z.string(),
 });
@@ -28,13 +31,15 @@ export interface CreateLeadPayload {
   email: string;
   service: string;
   serviceColor: 'sky' | 'amber' | 'emerald' | 'purple' | 'coral' | 'indigo' | 'blue';
-  sqf: string;
+  dealValue?: string;
+  sqf?: string;
   roofType: string;
   stories: string;
   address: string;
+  city: string;
+  state: string;
   zipCode: string;
   notes: string;
-  city: string;
   stageId?: string;
 }
 

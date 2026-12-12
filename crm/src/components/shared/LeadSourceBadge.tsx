@@ -26,7 +26,7 @@ export function LeadSourceBadge({
 
   return (
     <span
-      className={`rounded-md shrink-0 truncate max-w-[130px] inline-flex items-center gap-1 ${sizeClasses} ${info.badgeClass} ${className}`}
+      className={`rounded-md shrink-0 truncate max-w-[144px] inline-flex items-center gap-1 ${sizeClasses} ${info.badgeClass} ${className}`}
       title={info.tooltip}
     >
       {info.label}
@@ -34,4 +34,4 @@ export function LeadSourceBadge({
   );
 }
 
-export default LeadSourceBadge;
+

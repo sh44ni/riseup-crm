@@ -1,7 +1,7 @@
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { StickyCTA } from '@/components/layout/StickyCTA';
-import { StormPromoModal } from '@/components/marketing/StormPromoModal';
+import { RiseUpPantherWidget } from '@/components/panther/RiseUpPantherWidget';
 import { getReviewStats } from '@/lib/reviews-server';
 
 export default async function MarketingLayout({
@@ -17,7 +17,7 @@ export default async function MarketingLayout({
       <main className="relative min-h-screen pb-20 md:pb-0">{children}</main>
       <Footer stats={stats} />
       <StickyCTA />
-      <StormPromoModal />
+      <RiseUpPantherWidget />
     </>
   );
 }

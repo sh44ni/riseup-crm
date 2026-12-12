@@ -39,8 +39,17 @@ export function ClientDirectoryToolbar({
         setIsSortOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsSortOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const filterOptions = [
@@ -102,7 +111,7 @@ export function ClientDirectoryToolbar({
               title={`Currently sorted by ${activeOption.label}. Click to choose field.`}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700/80 transition-all cursor-pointer select-none"
             >
-              <ArrowUpDown size={13} className="text-[#1878B8] dark:text-sky-400 shrink-0" />
+              <ArrowUpDown size={13} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
               <span className="text-slate-400 dark:text-slate-400 font-medium hidden sm:inline">Sort:</span>
               <span className="truncate max-w-[120px] sm:max-w-[140px]">{activeOption.label}</span>
               <ChevronDown
@@ -114,7 +123,7 @@ export function ClientDirectoryToolbar({
             {isSortOpen && (
               <div
                 role="listbox"
-                className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-white/10 shadow-xl p-1.5 space-y-0.5 backdrop-blur-md animate-in fade-in zoom-in-95 duration-100"
+                className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1 z-50 w-52 rounded-xl glass-popover-menu p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100"
               >
                 <div className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   Sort Directory By
@@ -132,13 +141,13 @@ export function ClientDirectoryToolbar({
                       }}
                       className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-left transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-sky-50 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-400 font-bold'
+                          ? 'bg-sky-50 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-400 font-bold'
                           : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       <span>{opt.label}</span>
                       {isSelected && (
-                        <Check size={12} className="text-[#1878B8] dark:text-sky-400 shrink-0" />
+                        <Check size={12} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
                       )}
                     </button>
                   );
@@ -164,14 +173,14 @@ export function ClientDirectoryToolbar({
           >
             {sortConfig.direction === 'asc' ? (
               <>
-                <ArrowUp size={13} className="text-[#1878B8] dark:text-sky-400 shrink-0" />
+                <ArrowUp size={13} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   {activeOption.ascLabel}
                 </span>
               </>
             ) : (
               <>
-                <ArrowDown size={13} className="text-[#1878B8] dark:text-sky-400 shrink-0" />
+                <ArrowDown size={13} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   {activeOption.descLabel}
                 </span>

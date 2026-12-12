@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -19,6 +19,7 @@ import {
   Globe,
   ChevronRight,
   Pin,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { BrandLogo, BrandIcon } from '@/components/common/BrandLogo';
 import { SidebarPhotoModal } from './SidebarPhotoModal';
@@ -37,7 +38,7 @@ import { useSidebarPin } from '@/lib/sidebarPrefStore';
 interface NavItem {
   name: string;
   path: string;
-  icon: any;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   permission?: string;
   disabled?: boolean;
   featureFlag?: FeatureFlag;
@@ -68,7 +69,7 @@ const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: 'OPERATIONS & TOOLS',
-    iconAccentColor: 'bg-[#38BDF8]',
+    iconAccentColor: 'bg-sky-400',
     items: [
       { name: 'Jobs', path: '/jobs', icon: Hammer, permission: 'jobs.view' },
       { name: 'Inspections', path: '/inspections', icon: ClipboardCheck, featureFlag: 'inspections', permission: 'inspections.view' },
@@ -98,51 +99,10 @@ export function CrmSidebar() {
   const { photoUrl: sidebarPhoto, savePhoto, resetPhoto, isSaving: isSavingPhoto } = useSidebarPhoto();
   const [showPhotoModal, setShowPhotoModal] = useState(false);
 
-  // User preference for sidebar pinning (persisted per user in localStorage)
+  // User preference for sidebar pinning (persisted per user in localStorage).
+  // Expanded while pinned; collapses to icon-only when unpinned (never expands on hover).
   const { isPinned, togglePinned } = useSidebarPin();
-  const [isHovered, setIsHovered] = useState(false);
-  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const isExpanded = isPinned || isHovered;
-
-  const handleMouseEnter = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-    setIsHovered(true);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    hoverTimeoutRef.current = setTimeout(() => {
-      setIsHovered(false);
-    }, 150);
-  }, []);
-
-  const handleFocusCapture = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-    setIsHovered(true);
-  }, []);
-
-  const handleBlurCapture = useCallback((e: React.FocusEvent) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-      setIsHovered(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimeoutRef.current) {
-        clearTimeout(hoverTimeoutRef.current);
-      }
-    };
-  }, []);
+  const isExpanded = isPinned;
 
   const isInspectionsEnabled = useFeature('inspections');
   const isWarrantiesEnabled = useFeature('warranties');
@@ -198,23 +158,16 @@ export function CrmSidebar() {
 
   return (
     <>
-      {/* Layout placeholder preserves slot width so center viewport doesn't reflow on hover */}
       <div
         className={`h-screen shrink-0 relative transition-[width] duration-300 ease-in-out ${
           isPinned ? 'w-64' : 'w-[72px]'
         }`}
       >
         <aside
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onFocusCapture={handleFocusCapture}
-          onBlurCapture={handleBlurCapture}
-          className={`h-screen flex flex-col bg-[#070C15] border-r border-white/[0.08] select-none sticky top-0 z-30 overflow-hidden transition-[width,box-shadow] duration-300 ease-in-out ${
+          data-testid="crm-sidebar"
+          data-pinned={isPinned ? 'true' : 'false'}
+          className={`h-screen flex flex-col bg-[#070C15] border-r border-white/[0.08] select-none sticky top-0 z-30 overflow-hidden transition-[width] duration-300 ease-in-out ${
             isExpanded ? 'w-64' : 'w-[72px]'
-          } ${
-            !isPinned && isExpanded
-              ? 'absolute top-0 left-0 z-40 shadow-[14px_0_40px_rgba(0,0,0,0.85)]'
-              : ''
           }`}
         >
           {/* ========================================================
@@ -245,8 +198,8 @@ export function CrmSidebar() {
           />
 
           {/* Ambient Cyan / Azure Lighting Refraction Orbs */}
-          <div className="absolute -right-12 top-28 w-28 h-56 bg-[#1878B8]/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -left-12 bottom-48 w-32 h-64 bg-[#38BDF8]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -right-12 top-28 w-28 h-56 bg-[#087CAE]/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -left-12 bottom-48 w-32 h-64 bg-sky-400/15 rounded-full blur-3xl pointer-events-none" />
 
           {/* Micro-Dot Architectural Texture Overlay */}
           <div
@@ -255,11 +208,13 @@ export function CrmSidebar() {
           />
 
           {/* ========================================================
-              TOP ZONE: BRAND & OFFICIAL SVG LOGO + PIN TOGGLE
+              TOP ZONE: BRAND & OFFICIAL SVG LOGO + PIN / EXPAND TOGGLE
               ======================================================== */}
           <div
-            className={`p-4 border-b border-white/[0.08] relative z-10 bg-[#070C15]/40 backdrop-blur-md flex items-center ${
-              isExpanded ? 'justify-between gap-2' : 'justify-center'
+            className={`border-b border-white/[0.08] relative z-10 bg-[#070C15]/40 backdrop-blur-md flex ${
+              isExpanded
+                ? 'p-4 items-center justify-between gap-2'
+                : 'px-2 py-3 flex-col items-center justify-center gap-2'
             }`}
           >
             {isExpanded ? (
@@ -274,34 +229,39 @@ export function CrmSidebar() {
                 <button
                   type="button"
                   onClick={togglePinned}
-                  className={`p-1.5 rounded-xl border transition-all cursor-pointer shrink-0 ${
-                    isPinned
-                      ? 'bg-sky-500/20 border-sky-400/40 text-[#38BDF8] hover:bg-sky-500/30 shadow-[0_0_10px_rgba(56,189,248,0.25)]'
-                      : 'bg-white/5 border-white/10 text-slate-400 hover:text-white hover:bg-white/10'
-                  }`}
-                  title={
-                    isPinned
-                      ? 'Sidebar pinned open • Click to auto-collapse on hover'
-                      : 'Pin sidebar open (stay expanded)'
-                  }
-                  aria-label={isPinned ? 'Unpin sidebar' : 'Pin sidebar'}
+                  data-testid="sidebar-pin-toggle"
+                  className="p-1.5 rounded-xl border transition-all cursor-pointer shrink-0 bg-sky-500/20 border-sky-400/40 text-sky-400 hover:bg-sky-500/30 shadow-[0_0_10px_rgba(56,189,248,0.25)]"
+                  title="Sidebar pinned open • Click to collapse to icon-only view"
+                  aria-label="Unpin and collapse sidebar"
+                  aria-pressed={true}
                 >
                   <Pin
                     size={15}
-                    className={`transition-transform duration-200 ${
-                      isPinned ? 'rotate-45 fill-current text-[#38BDF8]' : 'text-slate-400'
-                    }`}
+                    className="transition-transform duration-200 rotate-45 fill-current text-sky-400"
                   />
                 </button>
               </>
             ) : (
-              <div
-                className="cursor-pointer flex items-center justify-center py-0.5"
-                onClick={() => navigate('/')}
-                title="Rise Up Roofing (Home)"
-              >
-                <BrandIcon variant="emblem" size="xs" />
-              </div>
+              <>
+                <div
+                  className="cursor-pointer flex items-center justify-center py-0.5"
+                  onClick={() => navigate('/')}
+                  title="Rise Up Roofing (Home)"
+                >
+                  <BrandIcon variant="emblem" size="xs" />
+                </div>
+                <button
+                  type="button"
+                  onClick={togglePinned}
+                  data-testid="sidebar-pin-toggle"
+                  className="p-1.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:text-sky-300 hover:bg-sky-500/20 hover:border-sky-400/40 transition-all cursor-pointer"
+                  title="Expand and pin sidebar"
+                  aria-label="Expand and pin sidebar"
+                  aria-pressed={false}
+                >
+                  <PanelLeftOpen size={15} />
+                </button>
+              </>
             )}
           </div>
 
@@ -452,8 +412,8 @@ export function CrmSidebar() {
                           } rounded-xl text-xs font-semibold transition-all duration-150 relative select-none active:scale-[0.97] active:opacity-80 ${
                             active
                               ? isExpanded
-                                ? 'border-l-[3.5px] border-[#38BDF8] bg-gradient-to-r from-[#1878B8]/30 via-sky-500/15 to-transparent text-sky-200 font-bold shadow-[inset_0_1px_1px_rgba(255,255,255,0.1),0_0_15px_rgba(56,189,248,0.2)]'
-                                : 'border-l-[3.5px] border-[#38BDF8] bg-gradient-to-r from-[#1878B8]/40 via-sky-500/20 to-sky-500/10 text-sky-200 shadow-[0_0_15px_rgba(56,189,248,0.3)]'
+                                ? 'border-l-[3.5px] border-[#38BDF8] bg-gradient-to-r from-[#087CAE]/30 via-sky-500/15 to-transparent text-sky-200 font-bold shadow-[inset_0_1px_1px_rgba(255,255,255,0.1),0_0_15px_rgba(56,189,248,0.2)]'
+                                : 'border-l-[3.5px] border-[#38BDF8] bg-gradient-to-r from-[#087CAE]/40 via-sky-500/20 to-sky-500/10 text-sky-200 shadow-[0_0_15px_rgba(56,189,248,0.3)]'
                               : 'text-slate-400 hover:text-white hover:bg-white/[0.06] border-l-[3.5px] border-transparent hover:border-white/20'
                           }`}
                         >
@@ -682,4 +642,4 @@ export function CrmSidebar() {
   );
 }
 
-export default CrmSidebar;
+

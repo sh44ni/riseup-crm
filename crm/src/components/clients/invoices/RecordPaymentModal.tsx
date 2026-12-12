@@ -1,24 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  X,
-  CreditCard,
-  DollarSign,
-  Calendar,
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-  Hash,
-} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { X, DollarSign, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ClientInvoice } from '@/types/client360Types';
 import { recordInvoicePayment, RecordPaymentPayload } from '@/api/invoicesApi';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
+import { CrmSelect } from '../../common/CrmSelect';
+import { CrmDatePicker } from '../../common/CrmDatePicker';
+
+const PAYMENT_METHOD_OPTS = [
+  { value: 'check', label: 'Check' },
+  { value: 'credit_card', label: 'Credit Card' },
+  { value: 'ach_wire', label: 'ACH / Bank Wire' },
+  { value: 'zelle', label: 'Zelle' },
+  { value: 'cash', label: 'Cash' },
+  { value: 'financing', label: 'Financing / Loan' },
+  { value: 'insurance_check', label: 'Insurance Check' },
+];
 
 interface RecordPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   invoice: ClientInvoice | null;
   clientName: string;
-  onPaymentRecorded?: (updatedInvoice: any, payment: any) => void;
+  onPaymentRecorded?: (updatedInvoice: unknown, payment: unknown) => void;
 }
 
 export function RecordPaymentModal({
@@ -28,6 +33,7 @@ export function RecordPaymentModal({
   clientName,
   onPaymentRecorded,
 }: RecordPaymentModalProps) {
+  const queryClient = useQueryClient();
   const currentBalance = invoice ? (invoice.balance !== undefined ? invoice.balance : invoice.amount) : 0;
 
   const [amount, setAmount] = useState<number | string>('');
@@ -38,7 +44,6 @@ export function RecordPaymentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Initialize form when invoice opens
   useEffect(() => {
     if (isOpen && invoice) {
       const bal = invoice.balance !== undefined ? invoice.balance : invoice.amount;
@@ -48,24 +53,18 @@ export function RecordPaymentModal({
       setNotes('');
       setErrorMsg(null);
       setIsSubmitting(false);
-
-      const today = new Date().toISOString().split('T')[0];
-      setPaymentDate(today);
+      setPaymentDate(new Date().toISOString().split('T')[0]);
     }
   }, [isOpen, invoice]);
 
-  // Lock body scroll and Escape key
   useEffect(() => {
     if (!isOpen) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isSubmitting) onClose();
     };
-
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
@@ -79,14 +78,12 @@ export function RecordPaymentModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-
     if (numAmount <= 0) {
       setErrorMsg('Payment amount must be greater than $0.00.');
       return;
     }
 
     setIsSubmitting(true);
-
     try {
       const payload: RecordPaymentPayload = {
         amount: numAmount,
@@ -97,12 +94,13 @@ export function RecordPaymentModal({
       };
 
       const res = await recordInvoicePayment(invoice.id, payload);
+      await invalidateCrmGraph(queryClient, 'invoice');
       if (onPaymentRecorded) {
         onPaymentRecorded(res.invoice, res.payment);
       }
       onClose();
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || 'Failed to record payment. Please try again.';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to record payment. Please try again.';
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
@@ -112,11 +110,11 @@ export function RecordPaymentModal({
   return createPortal(
     <div
       onClick={() => !isSubmitting && onClose()}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-md overflow-y-auto modal-backdrop-enter animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-2xl rounded-3xl border border-white/60 dark:border-white/10 w-full max-w-md shadow-[0_25px_80px_rgba(15,23,42,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden my-auto flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150"
+        className="modal-glass-shell modal-spring-enter rounded-3xl border border-white/60 dark:border-white/10 w-full max-w-md shadow-[0_25px_80px_rgba(15,23,42,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden my-auto flex flex-col max-h-[90vh]"
         role="dialog"
         aria-modal="true"
       >
@@ -157,7 +155,7 @@ export function RecordPaymentModal({
           )}
 
           {/* Invoice Summary Box */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-between text-xs">
+          <div className="p-3.5 rounded-2xl modal-inner-tile flex items-center justify-between text-xs">
             <div>
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Homeowner / Invoice</span>
               <span className="font-bold text-slate-900 dark:text-white">{clientName}</span>
@@ -205,37 +203,23 @@ export function RecordPaymentModal({
             )}
           </div>
 
-          {/* Payment Method */}
+          {/* Payment Method & Date */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                 Payment Method
               </label>
-              <select
+              <CrmSelect
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-all cursor-pointer"
-              >
-                <option value="check">Check</option>
-                <option value="credit_card">Credit Card</option>
-                <option value="ach_wire">ACH / Bank Wire</option>
-                <option value="zelle">Zelle</option>
-                <option value="cash">Cash</option>
-                <option value="financing">Financing / Loan</option>
-                <option value="insurance_check">Insurance Check</option>
-              </select>
+                onChange={setPaymentMethod}
+                options={PAYMENT_METHOD_OPTS}
+              />
             </div>
-
             <div>
               <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                 Payment Date
               </label>
-              <input
-                type="date"
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-all"
-              />
+              <CrmDatePicker value={paymentDate} onChange={setPaymentDate} />
             </div>
           </div>
 
@@ -280,7 +264,7 @@ export function RecordPaymentModal({
             <button
               type="submit"
               disabled={isSubmitting || numAmount <= 0}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+              className="btn-alive-sheen px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
             >
               {isSubmitting ? (
                 <span>Recording...</span>

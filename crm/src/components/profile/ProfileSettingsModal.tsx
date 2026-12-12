@@ -36,15 +36,15 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter"
     >
       {/* Modal Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-2xl rounded-3xl border border-white/90 dark:border-white/12 shadow-[0_25px_80px_rgba(15,23,42,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200 text-slate-800 dark:text-slate-100 my-auto flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl modal-glass-shell modal-spring-enter rounded-3xl overflow-hidden z-10 text-slate-800 dark:text-slate-100 my-auto flex flex-col max-h-[90vh]"
       >
         {/* Coastal Gradient Header Banner */}
-        <div className="shrink-0 relative bg-gradient-to-r from-[#0B192C] via-[#1878B8] to-[#55C4F5] p-6 text-white overflow-hidden">
+        <div className="shrink-0 relative bg-gradient-to-r from-[#0B192C] via-[#087CAE] to-[#5BC3EF] p-6 text-white overflow-hidden">
           <div
             className="absolute inset-0 opacity-15 [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"
             aria-hidden="true"
@@ -86,10 +86,10 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
         </div>
 
         {/* Modal Footer */}
-        <div className="shrink-0 p-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs">
+        <div className="shrink-0 p-4 bg-slate-50/60 dark:bg-white/[0.03] border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Rise Up CRM v3.1.1</span>
+            <span>Rise Up CRM v3.2.0</span>
           </div>
           <button
             type="button"

@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ArrowRight, Check, Calendar as CalendarIcon, Clock, MapPin } from 'lucide-react';
-import { useCalendarEvents, CATEGORY_ACCENT_COLORS } from '@/lib/calendarStore';
-import { DispatchEvent } from '@/types/calendarTypes';
+import { ChevronDown, ArrowRight, Check, Calendar as CalendarIcon } from 'lucide-react';
+import { useCalendarEvents, CATEGORY_ACCENT_COLORS, doesEventMatchDate } from '@/lib/calendarStore';
 
 export function SidebarScheduleWidget() {
   const navigate = useNavigate();
@@ -10,14 +9,21 @@ export function SidebarScheduleWidget() {
 
   const [showAllAgenda, setShowAllAgenda] = useState(false);
 
-  // Selected day number in September 2026 (defaults to 11 to match executive dashboard focus)
-  const selectedDayNumber = 11;
-  const todayDateStr = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const now = useMemo(() => new Date(), []);
+  const selectedDayNumber = now.getDate();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  const todayDateStr = now.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 
-  // Events filtered for the current day
+  // Events filtered for the real current day, month, and year
   const dayEvents = useMemo(() => {
-    return events.filter((e) => e.dayNumber === selectedDayNumber || e.date?.endsWith('-11'));
-  }, [events, selectedDayNumber]);
+    return events.filter((e) => doesEventMatchDate(e, selectedDayNumber, currentMonth, currentYear));
+  }, [events, selectedDayNumber, currentMonth, currentYear]);
 
   // Navigate to calendar with day filter
   const handleOpenCalendar = (eventId?: string) => {
@@ -34,7 +40,7 @@ export function SidebarScheduleWidget() {
           ======================================================== */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-xs font-bold text-[#1F1F1F] dark:text-white leading-none">Today's Schedule</h3>
+          <h3 className="text-xs font-bold text-slate-900 dark:text-white leading-none">Today's Schedule</h3>
           <span className="text-[9.5px] text-slate-400 dark:text-slate-400 font-medium">
             {todayDateStr}
           </span>
@@ -42,7 +48,7 @@ export function SidebarScheduleWidget() {
         <button
           type="button"
           onClick={() => handleOpenCalendar()}
-          className="text-[9.5px] font-bold text-[#0284c7] hover:text-[#0369a1] dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-0.5 group transition-colors cursor-pointer"
+          className="text-[9.5px] font-bold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 flex items-center gap-0.5 group transition-colors cursor-pointer"
         >
           <span>Calendar</span>
           <ArrowRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
@@ -60,7 +66,7 @@ export function SidebarScheduleWidget() {
             <button
               type="button"
               onClick={() => handleOpenCalendar()}
-              className="text-[9px] font-bold text-[#0284c7] dark:text-sky-400 hover:underline mt-1 inline-block"
+              className="text-[9px] font-bold text-sky-600 dark:text-sky-400 hover:underline mt-1 inline-block"
             >
               + Schedule on Calendar
             </button>
@@ -75,12 +81,12 @@ export function SidebarScheduleWidget() {
               <div
                 key={event.id}
                 onClick={() => handleOpenCalendar(event.id)}
-                className={`group relative flex items-center justify-between p-2 rounded-xl transition-all cursor-pointer border ${
+                className={`group relative flex items-center justify-between p-2 rounded-xl transition-all duration-200 cursor-pointer border hover:-translate-y-0.5 ${
                   isCurrent
                     ? 'bg-gradient-to-r from-rose-50/90 via-white/80 to-white/90 dark:from-rose-950/40 dark:via-slate-900/60 dark:to-slate-900/80 border-rose-300/80 dark:border-rose-800/60 shadow-xs ring-1 ring-rose-200/60 dark:ring-rose-900/40 hover:border-rose-400 backdrop-blur-md'
                     : isCompleted
                     ? 'bg-white/40 dark:bg-slate-900/40 border-white/60 dark:border-white/10 hover:bg-white/70 dark:hover:bg-slate-800/50 backdrop-blur-xs'
-                    : 'liquid-glass-tile border-white/80 dark:border-white/10 hover:border-sky-300 dark:hover:border-sky-500/30 hover:shadow-2xs'
+                    : 'liquid-glass-tile border-slate-200/80 dark:border-white/10 hover:border-sky-300 dark:hover:border-sky-500/30 hover:shadow-xs'
                 }`}
               >
                 {/* Stage Color Left Stripe */}
@@ -126,7 +132,7 @@ export function SidebarScheduleWidget() {
                             ? 'text-slate-400 dark:text-slate-500 line-through'
                             : isCurrent
                             ? 'text-rose-950 dark:text-rose-200 font-extrabold'
-                            : 'text-[#1F1F1F] dark:text-slate-100'
+                            : 'text-slate-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors'
                         }`}
                       >
                         {event.title}
@@ -174,12 +180,12 @@ export function SidebarScheduleWidget() {
         <button
           type="button"
           onClick={() => setShowAllAgenda((prev) => !prev)}
-          className="w-full py-1.5 px-3 rounded-xl liquid-glass-btn text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-[#0284c7] dark:hover:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-2xs"
+          className="w-full py-1.5 px-3 rounded-xl liquid-glass-btn text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-2xs"
         >
           <span>{showAllAgenda ? 'Show Less' : `View All (${dayEvents.length})`}</span>
           <ChevronDown
             size={12}
-            className={`text-slate-400 group-hover:text-[#0284c7] transition-transform duration-200 ${
+            className={`text-slate-400 group-hover:text-sky-600 transition-transform duration-200 ${
               showAllAgenda ? 'rotate-180' : ''
             }`}
           />
@@ -188,12 +194,12 @@ export function SidebarScheduleWidget() {
         <button
           type="button"
           onClick={() => handleOpenCalendar()}
-          className="w-full py-1.5 px-3 rounded-xl liquid-glass-btn text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-[#0284c7] dark:hover:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-2xs"
+          className="w-full py-1.5 px-3 rounded-xl liquid-glass-btn text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer group shadow-2xs"
         >
           <span>{`View All (${dayEvents.length})`}</span>
           <ChevronDown
             size={12}
-            className="text-slate-400 group-hover:text-[#0284c7] transition-transform duration-200"
+            className="text-slate-400 group-hover:text-sky-600 transition-transform duration-200"
           />
         </button>
       ) : null}

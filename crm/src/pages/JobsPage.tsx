@@ -1,10 +1,13 @@
 import React, { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Hammer,
   Sparkles,
 } from 'lucide-react';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
 import { ViewToggle } from '@/components/common/ViewToggle';
+import { useAuth } from '@/context/AuthContext';
+import { useModuleViewMode } from '@/utils/viewModePreferenceUtils';
 import { useJobs } from '@/hooks/useJobs';
 import { useDebounce } from '@/hooks/useDebounce';
 import { JobRecord } from '@/types/jobTypes';
@@ -14,16 +17,17 @@ import { JobInspectorModal } from '@/components/jobs/JobInspectorModal';
 import { JobCardsSkeleton, TableSkeleton } from '@/components/common/Skeletons';
 
 export function JobsPage() {
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 250);
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('cards');
-  const [selectedJob, setSelectedJob] = useState<JobRecord | null>(null);
+  const [viewMode, setViewMode] = useModuleViewMode('jobs', 'cards', user?.id);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const {
     jobs,
     loading,
+    selectedJob,
     activities,
     activitiesLoading,
     setSelectedJobId,
@@ -42,27 +46,27 @@ export function JobsPage() {
 
   // Show active jobs (not completed/cancelled) by default
   const activeJobs = jobs.filter((j) => j.status !== 'complete' && j.status !== 'cancelled');
-  const completedJobs = jobs.filter((j) => j.status === 'complete');
+  const completedJobs = jobs.filter((j) => j.status === 'complete' || j.status === 'cancelled');
 
   const handleOpenInspector = (job: JobRecord) => {
-    setSelectedJob(job);
     setSelectedJobId(job.id);
   };
 
   const handleCloseInspector = () => {
-    setSelectedJob(null);
     setSelectedJobId(null);
   };
 
   return (
     <div className="space-y-3.5 w-full select-none pb-14">
       {/* Toast */}
-      {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-2xl border border-white/20 flex items-center gap-2 animate-in fade-in slide-in-from-top-4 duration-200">
-          <Sparkles size={14} className="text-[#2F9FE3]" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastMessage &&
+        createPortal(
+          <div className="fixed top-6 right-6 z-[99999] px-4 py-2.5 rounded-2xl modal-glass-shell text-slate-900 dark:text-white text-xs font-semibold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-4 duration-200">
+            <Sparkles size={14} className="text-[#2F9FE3]" />
+            <span>{toastMessage}</span>
+          </div>,
+          document.body
+        )}
 
       {/* HERO */}
       <CrmPageHero
@@ -79,7 +83,7 @@ export function JobsPage() {
       />
 
       {/* TOOLBAR: Summary count & View Mode Switcher */}
-      <div className="light-glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="light-glass-panel glossy-sheen rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             {loading ? (
@@ -95,7 +99,7 @@ export function JobsPage() {
           </span>
           {!loading && completedJobs.length > 0 && (
             <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-              • {completedJobs.length} completed
+              • {completedJobs.length} completed / archived
             </span>
           )}
         </div>
@@ -109,7 +113,7 @@ export function JobsPage() {
       {/* ACTIVE JOBS */}
       {loading ? (
         viewMode === 'table' ? (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs p-3">
+          <div className="overflow-x-auto rounded-2xl light-glass-panel glossy-sheen border border-slate-200/80 dark:border-white/10 shadow-xs p-3">
             <TableSkeleton rowCount={6} colWidths={['w-24', 'w-36', 'w-48', 'w-24', 'w-20']} />
           </div>
         ) : (
@@ -126,7 +130,7 @@ export function JobsPage() {
           </div>
         )
       ) : (
-        <div className="py-20 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-white/10 bg-white/30 dark:bg-white/5 space-y-2">
+        <div className="py-20 text-center rounded-2xl light-glass-panel glossy-sheen border-2 border-dashed border-slate-200 dark:border-white/10 space-y-2">
           <Hammer size={32} className="mx-auto text-slate-300 dark:text-slate-600" />
           <h5 className="font-bold text-sm text-slate-600 dark:text-slate-300">
             No active jobs

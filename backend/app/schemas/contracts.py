@@ -6,8 +6,9 @@ including California CSLB statutory compliance validation (BPC 7159).
 """
 
 from datetime import datetime
-from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PublicSignContractRequest(BaseModel):
@@ -16,11 +17,11 @@ class PublicSignContractRequest(BaseModel):
     Enforces mandatory California CSLB statutory disclosures under BPC 7159.
     """
     client_initials: str = Field(..., min_length=1, max_length=10, description="Homeowner initials")
-    signer_name: Optional[str] = Field(None, min_length=2, max_length=100, description="Full legal name of the signing homeowner")
-    signature_name: Optional[str] = Field(None, min_length=2, max_length=100, description="Alias for signer_name")
+    signer_name: str | None = Field(None, min_length=2, max_length=100, description="Full legal name of the signing homeowner")
+    signature_name: str | None = Field(None, min_length=2, max_length=100, description="Alias for signer_name")
     signature_type: str = Field("typed", description="'typed' | 'drawn' | 'uploaded'")
-    signature_svg: Optional[str] = Field(None, description="Vector SVG signature data")
-    signature_data: Optional[str] = Field(None, description="Base64 PNG or font representation of signature")
+    signature_svg: str | None = Field(None, description="Vector SVG signature data")
+    signature_data: str | None = Field(None, description="Base64 PNG or font representation of signature")
     is_senior_citizen: bool = Field(False, description="Flag for California 5-day senior cancellation right")
     agreed_terms: bool = Field(True, description="Standard terms agreement")
 
@@ -70,16 +71,16 @@ class ContractSignatureSchema(BaseModel):
     client_initials: str
     signer_name: str
     signature_type: str = "typed"
-    signature_data: Optional[str] = None
-    signature_svg: Optional[str] = None
+    signature_data: str | None = None
+    signature_svg: str | None = None
     agreed_scope: bool = True
     agreed_milestones: bool = True
     agreed_refund: bool = True
     agreed_disclosures: bool = True
     agreed_cancellation: bool = True
     is_senior_citizen: bool = False
-    signed_ip: Optional[str] = None
-    signed_at: Optional[datetime] = None
+    signed_ip: str | None = None
+    signed_at: datetime | None = None
     compliance_reference: str = "CSLB BPC 7159"
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
@@ -90,35 +91,35 @@ class ContractResponse(BaseModel):
     Standard response schema representing a contract.
     """
     id: int
-    contract_number: Optional[str] = None
-    lead_id: Optional[int] = None
-    estimate_id: Optional[int] = None
-    client_id: Optional[int] = None
-    job_id: Optional[int] = None
+    contract_number: str | None = None
+    lead_id: int | None = None
+    estimate_id: int | None = None
+    client_id: int | None = None
+    job_id: int | None = None
     status: str
-    signing_token: Optional[str] = None
-    client_signed_at: Optional[datetime] = None
-    counter_signed_at: Optional[datetime] = None
-    counter_signed_by: Optional[int] = None
-    client_initials: Optional[str] = None
-    signature_name: Optional[str] = None
-    signature_type: Optional[str] = None
-    signed_pdf_url: Optional[str] = None
-    signed_ip: Optional[str] = None
-    contract_data: Optional[Dict[str, Any]] = None
+    signing_token: str | None = None
+    client_signed_at: datetime | None = None
+    counter_signed_at: datetime | None = None
+    counter_signed_by: int | None = None
+    client_initials: str | None = None
+    signature_name: str | None = None
+    signature_type: str | None = None
+    signed_pdf_url: str | None = None
+    signed_ip: str | None = None
+    contract_data: dict[str, Any] | None = None
     is_archived: bool = False
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
 
 
 class ContractBuildRequest(BaseModel):
-    lead_id: Optional[int] = None
-    contract_id: Optional[int] = None
-    estimate_id: Optional[int] = None
-    client_id: Optional[int] = None
-    contract_data: Dict[str, Any] = Field(default_factory=dict)
+    lead_id: int | None = None
+    contract_id: int | None = None
+    estimate_id: int | None = None
+    client_id: int | None = None
+    contract_data: dict[str, Any] = Field(default_factory=dict)
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
@@ -127,18 +128,18 @@ BuildContractRequest = ContractBuildRequest
 
 
 class SendContractRequest(BaseModel):
-    to_email: Optional[str] = None
-    email: Optional[str] = None
-    subject: Optional[str] = None
-    custom_message: Optional[str] = None
-    message: Optional[str] = None
+    to_email: str | None = None
+    email: str | None = None
+    subject: str | None = None
+    custom_message: str | None = None
+    message: str | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
 
 class SendContractSmsRequest(BaseModel):
-    phone: Optional[str] = None
-    custom_message: Optional[str] = None
-    message: Optional[str] = None
+    phone: str | None = None
+    custom_message: str | None = None
+    message: str | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")

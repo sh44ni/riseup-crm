@@ -23,7 +23,14 @@ import {
   DEFAULT_JOBSITE_STANDARDS_TEXT,
   DEFAULT_DECKING_ALLOWANCE_TEXT,
 } from '@/types/contractStudioTypes';
-import { parseMoney } from '@/shared/lib/money';
+import { parseMoney, autoSplitPayments } from '@/shared/lib/money';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 
 export interface WizardPrefill {
   leadId?: string;
@@ -122,7 +129,7 @@ export const DEFAULT_CONTRACT: ContractStudioData = {
   contractorSignatureName: '',
 };
 
-export function cleanAddressString(addr: string): string {
+function cleanAddressString(addr: string): string {
   if (!addr) return '';
   const parts = addr.split(',').map((p) => p.trim()).filter(Boolean);
   const seen = new Set<string>();
@@ -137,17 +144,18 @@ export function cleanAddressString(addr: string): string {
   return deduped.join(', ');
 }
 
-export function parsePrice(strOrNum: unknown, defaultVal = 0): number {
+function parsePrice(strOrNum: unknown, defaultVal = 0): number {
   if (typeof strOrNum === 'number') return isNaN(strOrNum) ? defaultVal : strOrNum;
   if (!strOrNum) return defaultVal;
   return parseMoney(String(strOrNum)) || defaultVal;
 }
 
 export function getContractDataPayload(data: ContractStudioData, stepOverride?: number) {
-  const rawAddr = (data.projectAddress || '').trim();
-  const rawCity = (data.city || '').trim();
-  const rawState = (data.state || 'CA').trim();
-  const rawZip = (data.zip || '').trim();
+  const rawAddr = formatStreetAddress(data.projectAddress || '');
+  const rawCity = formatCityName(data.city || '');
+  const rawState = formatStateCode(data.state || 'CA') || 'CA';
+  const rawZip = formatZipCode(data.zip || '');
+  const cleanClientName = formatPersonName(data.clientName || '');
 
   let projectAddress = '';
   if (rawAddr) {
@@ -171,7 +179,7 @@ export function getContractDataPayload(data: ContractStudioData, stepOverride?: 
 
   return {
     project_address: projectAddress,
-    client_name: data.clientName || '',
+    client_name: cleanClientName,
     contract_title: data.contractTitle || 'HOME IMPROVEMENT CONTRACT',
     property_photo_url: data.propertyPhotoUrl || '',
     prepared_by_name: data.preparedByName || '',
@@ -263,14 +271,14 @@ export function restoreFromContractData(
   if (data.contractor_signatory_name) updates.contractorSignatoryName = String(data.contractor_signatory_name);
   if (data.contractor_signatory_title) updates.contractorSignatoryTitle = String(data.contractor_signatory_title);
   if (data.client_name || contractRow.customer_name) {
-    updates.clientName = String(data.client_name || contractRow.customer_name);
+    updates.clientName = formatPersonName(String(data.client_name || contractRow.customer_name));
   }
   if (contractRow.customer_phone) updates.clientPhone = String(contractRow.customer_phone);
   if (contractRow.customer_email) updates.clientEmail = String(contractRow.customer_email);
   if (data.project_address || contractRow.customer_address) {
-    updates.projectAddress = cleanAddressString(String(data.project_address || contractRow.customer_address));
+    updates.projectAddress = formatStreetAddress(cleanAddressString(String(data.project_address || contractRow.customer_address)));
   }
-  if (contractRow.customer_city) updates.city = String(contractRow.customer_city);
+  if (contractRow.customer_city) updates.city = formatCityName(String(contractRow.customer_city));
   if (data.contractor_name) updates.contractorName = String(data.contractor_name);
   if (data.contractor_title) updates.contractorTitle = String(data.contractor_title);
   if (data.salesperson_name || contractRow.salesperson) {
@@ -342,29 +350,25 @@ export function computeInitialContractData(prefill?: WizardPrefill, userName?: s
     return base;
   }
   const val = prefill.value && prefill.value > 0 ? prefill.value : 0;
-  const dp = val > 0 ? Math.min(1000, Math.round(val * 0.1)) : 0;
-  const rem = Math.max(0, val - dp);
-  const p1 = Math.round(rem * 0.3);
-  const p2 = Math.round(rem * 0.3);
-  const p3 = Math.max(0, val - dp - p1 - p2);
-
-  const paymentSchedule: ContractPaymentRow[] = val > 0 ? [
-    { id: '1', number: '1.', description: 'Initial Downpayment (Contract execution / scheduling)', amount: dp },
-    { id: '2', number: '2.', description: 'Progress Payment 1 (Teardown & delivery of materials)', amount: p1 },
-    { id: '3', number: '3.', description: 'Progress Payment 2 (Underlayment & waterproofing complete)', amount: p2 },
-    { id: '4', number: '4.', description: 'Final Payment (Installation complete & walkthrough)', amount: p3 },
-  ] : [];
+  const splitRows = autoSplitPayments(val);
+  const dp = splitRows.length > 0 ? Number(splitRows[0].amount) || 0 : 0;
+  const paymentSchedule: ContractPaymentRow[] = splitRows.map((r, i) => ({
+    id: String(i + 1),
+    number: `${r.number}.`,
+    description: r.description,
+    amount: Number(r.amount) || 0,
+  }));
 
   return {
     ...base,
     leadId: prefill.leadId || base.leadId,
     clientId: prefill.clientId || base.clientId,
-    clientName: prefill.clientName || base.clientName,
+    clientName: prefill.clientName ? formatPersonName(prefill.clientName) : base.clientName,
     clientInitials: '',
     clientPhone: prefill.phone || base.clientPhone,
     clientEmail: prefill.email || base.clientEmail,
-    projectAddress: prefill.address || base.projectAddress,
-    city: prefill.city || base.city,
+    projectAddress: prefill.address ? formatStreetAddress(prefill.address) : base.projectAddress,
+    city: prefill.city ? formatCityName(prefill.city) : base.city,
     scopeTitle: prefill.service ? `${prefill.service} System Installation` : base.scopeTitle,
     contractPrice: val,
     downpayment: dp,

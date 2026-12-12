@@ -9,9 +9,8 @@ import { PipelineProcessTimeline } from '@/components/pipeline/PipelineProcessTi
 import { KanbanColumnSkeleton } from '@/components/dashboard/KanbanColumnSkeleton';
 import { PipelineTableView } from './PipelineTableView';
 import { PipelineScheduleView } from './PipelineScheduleView';
-import { PipelineScrollbar } from './PipelineScrollbar';
 
-export const DEFAULT_PILL_GRADIENTS: Record<number, string> = {
+const DEFAULT_PILL_GRADIENTS: Record<number, string> = {
   1: 'bg-gradient-to-r from-[#0284c7] via-[#0ea5e9] to-[#38bdf8]',
   2: 'bg-gradient-to-r from-[#0891b2] via-[#06b6d4] to-[#22d3ee]',
   3: 'bg-gradient-to-r from-[#7c3aed] via-[#8b5cf6] to-[#a855f7]',
@@ -25,7 +24,7 @@ export const DEFAULT_PILL_GRADIENTS: Record<number, string> = {
   11: 'bg-gradient-to-r from-[#15803d] via-[#16a34a] to-[#22c55e]',
 };
 
-export const defaultGetServiceBadgeClass = (color?: string) => {
+const defaultGetServiceBadgeClass = (color?: string) => {
   switch (color) {
     case 'sky':
       return 'bg-sky-100/90 text-[#0284c7] border border-sky-300/80 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/60 font-bold shadow-2xs backdrop-blur-xs';
@@ -65,13 +64,13 @@ export interface PipelineBoardViewProps {
   onMarkOutcome: (dealId: string, outcome: 'closed_lost' | 'closed_won' | 'future_followup') => void;
   getServiceBadgeClass?: (color?: string) => string;
   kanbanScrollRef: React.RefObject<HTMLDivElement | null>;
-  onKanbanScroll: () => void;
-  canScrollLeft: boolean;
-  canScrollRight: boolean;
-  visibleRange: [number, number];
-  scrollProgress: number;
-  onScrollBoard: (direction: 'left' | 'right') => void;
-  onScrollToStage: (stageId: PipelineStageId) => void;
+  onKanbanScroll?: () => void;
+  canScrollLeft?: boolean;
+  canScrollRight?: boolean;
+  visibleRange?: [number, number];
+  scrollProgress?: number;
+  onScrollBoard?: (direction: 'left' | 'right') => void;
+  onScrollToStage?: (stageId: PipelineStageId) => void;
 }
 
 export function PipelineBoardView({
@@ -96,12 +95,6 @@ export function PipelineBoardView({
   getServiceBadgeClass = defaultGetServiceBadgeClass,
   kanbanScrollRef,
   onKanbanScroll,
-  canScrollLeft,
-  canScrollRight,
-  visibleRange,
-  scrollProgress,
-  onScrollBoard,
-  onScrollToStage,
 }: PipelineBoardViewProps) {
   if (isLoading) {
     return (
@@ -168,19 +161,6 @@ export function PipelineBoardView({
           getServiceBadgeClass={getServiceBadgeClass}
           onSelectDeal={onSelectDeal}
           onAdvanceDeal={onAdvanceDeal}
-        />
-      )}
-
-      {viewMode === 'kanban' && (
-        <PipelineScrollbar
-          canScrollLeft={canScrollLeft}
-          canScrollRight={canScrollRight}
-          visibleRange={visibleRange}
-          highlightedStage={highlightedStage}
-          scrollProgress={scrollProgress}
-          kanbanScrollRef={kanbanScrollRef}
-          onScrollBoard={onScrollBoard}
-          onScrollToStage={onScrollToStage}
         />
       )}
     </>

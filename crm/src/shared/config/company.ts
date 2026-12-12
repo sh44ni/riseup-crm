@@ -30,8 +30,8 @@ export const INITIAL_COMPANY_PROFILE: CompanyProfile = {
   websiteUrl: 'https://riseuproofing.com',
   taxRateDefault: 7.75,
   taxRateOceanside: 8.25,
-  primaryColor: '#1878B8',
-  accentColor: '#2F9FE3',
+  primaryColor: '#087CAE',
+  accentColor: '#F8C512',
 };
 
 export const INITIAL_PRICING_CONFIG: PricingConfig = {

@@ -1,5 +1,5 @@
-import React from 'react';
-import { User, Phone, MapPin, Mail, Search, X, Lock } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { User, Phone, MapPin, Mail, Search, X, Lock, Check } from 'lucide-react';
 import { Lead, SelectedLead, STAGE_PRIORITY, stageLabel, stageBadgeClass } from './types';
 
 interface UploadLeadSelectorProps {
@@ -31,25 +31,42 @@ export function UploadLeadSelector({
   onClearLead,
   onEmailChange,
 }: UploadLeadSelectorProps) {
+  const isOpen = showDropdown && Boolean(searchQuery.trim());
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        e.preventDefault();
+        onShowDropdownChange(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onShowDropdownChange]);
+
   return (
     <div>
       <div className="text-xs font-black text-slate-700 dark:text-slate-300 mb-2 uppercase tracking-wider flex items-center gap-1.5">
-        <span className="w-4 h-4 rounded-full bg-[#1878B8] text-white text-[9px] font-black flex items-center justify-center">
+        <span className="w-4 h-4 rounded-full bg-[#087CAE] text-white text-[9px] font-black flex items-center justify-center">
           1
         </span>
         Select Lead <span className="text-rose-500">*</span>
       </div>
 
       {selectedLead ? (
-        <div className="p-4 rounded-2xl border-2 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 space-y-3">
+        <div className="p-4 rounded-2xl modal-inner-tile border-2 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <User size={14} />
               </div>
               <div>
-                <div className="text-sm font-black text-slate-900 dark:text-white">
-                  {selectedLead.name}
+                <div className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <span>{selectedLead.name}</span>
+                  <Check size={13} className="text-sky-500 shrink-0" />
                 </div>
                 <span
                   className={`text-[9px] font-black px-1.5 py-0.5 rounded-full border uppercase tracking-wider ${stageBadgeClass(
@@ -105,7 +122,7 @@ export function UploadLeadSelector({
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
                 placeholder="Client email address"
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/15 outline-none transition-all"
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/15 outline-none transition-all"
               />
             </div>
           </div>
@@ -126,7 +143,7 @@ export function UploadLeadSelector({
                 onShowDropdownChange(true);
               }}
               onFocus={() => onShowDropdownChange(true)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/15 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/15 transition-all"
             />
             {searchQuery && (
               <button
@@ -140,7 +157,7 @@ export function UploadLeadSelector({
           </div>
 
           {showDropdown && searchQuery.trim() && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white dark:bg-[#0B1320] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl z-20 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="absolute top-full left-0 right-0 mt-1.5 glass-popover-menu rounded-xl z-50 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150">
               {isSearching ? (
                 <div className="p-4 text-sm text-slate-500 dark:text-slate-400 text-center">
                   Searching…
@@ -157,8 +174,8 @@ export function UploadLeadSelector({
                       className="p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer border-b border-slate-100 dark:border-white/5 last:border-0 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                          {name}
+                        <span className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                          <span>{name}</span>
                         </span>
                         <span
                           className={`text-[9px] px-1.5 py-0.5 rounded-full border font-black uppercase tracking-wider shrink-0 ${stageBadgeClass(

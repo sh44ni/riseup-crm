@@ -1,18 +1,19 @@
 import hashlib
 import hmac
-from typing import Optional, Set
-from fastapi import Request, HTTPException, status
+
+from fastapi import HTTPException, Request, status
+
 from app.core.config import settings
 from app.core.logger import get_logger
 
 logger = get_logger(__name__)
 
-from app.core.public_routes import PUBLIC_BACKEND_ROUTES, is_public_backend_route
+from app.core.public_routes import is_public_backend_route
 
 # Fallback secret for dev/test when SESSION_SECRET_KEY is not populated
 _DEV_CSRF_SECRET = "riseup_csrf_default_signing_key_p5_development_only"
 
-SAFE_METHODS: Set[str] = {"GET", "HEAD", "OPTIONS"}
+SAFE_METHODS: set[str] = {"GET", "HEAD", "OPTIONS"}
 
 
 def get_signing_key() -> bytes:
@@ -25,7 +26,7 @@ def generate_csrf_token(session_token: str) -> str:
         return ""
     return hmac.new(get_signing_key(), session_token.encode("utf-8"), hashlib.sha256).hexdigest()
 
-def verify_csrf_token(submitted_token: Optional[str], session_token: Optional[str]) -> bool:
+def verify_csrf_token(submitted_token: str | None, session_token: str | None) -> bool:
     """Verifies that the submitted CSRF token matches the session token using constant-time comparison."""
     if not submitted_token or not session_token:
         return False
@@ -47,11 +48,9 @@ def is_allowed_origin(origin: str) -> bool:
     # Apex & subdomains
     if clean.endswith(".riseuprac.com") or clean == "https://riseuprac.com":
         return True
-    if clean.endswith(".vercel.app"):
-        return True
     return False
 
-def extract_session_cookie(request: Request) -> Optional[str]:
+def extract_session_cookie(request: Request) -> str | None:
     """Retrieves session token from known cookie keys (__Host-session, admin_session, session)."""
     return (
         request.cookies.get("__Host-session")
@@ -72,8 +71,8 @@ def check_csrf(request: Request) -> None:
         return
 
 
-    # Check if request is authenticated via API Key -> exempt from CSRF
-    api_key = request.headers.get("x-api-key") or request.headers.get("x-client-key")
+    # Check if request is authenticated via API Key or Developer Token -> exempt from CSRF
+    api_key = request.headers.get("x-api-key") or request.headers.get("x-client-key") or request.headers.get("x-developer-token")
     auth_header = request.headers.get("authorization", "")
     if api_key or (auth_header.startswith("Bearer rup_")):
         return

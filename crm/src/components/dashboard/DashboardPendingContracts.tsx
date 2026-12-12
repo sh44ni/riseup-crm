@@ -15,7 +15,7 @@ export function DashboardPendingContracts({
   if (pendingContracts.length === 0) return null;
 
   return (
-    <div className="rounded-2xl p-3.5 bg-gradient-to-r from-amber-500/15 via-amber-500/8 to-emerald-500/5 border border-amber-500/30 dark:border-amber-400/25 shadow-md backdrop-blur-md relative overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
+    <div className="rounded-2xl p-3.5 light-glass-panel glossy-sheen bg-gradient-to-r from-amber-500/15 via-amber-500/8 to-emerald-500/5 border border-amber-500/30 dark:border-amber-400/25 shadow-md backdrop-blur-md relative overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
       <div className="flex items-center justify-between gap-4 flex-wrap pb-2.5 border-b border-amber-500/20">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-400 flex items-center justify-center text-white shadow-xs shadow-amber-500/30 shrink-0 animate-pulse">
@@ -49,7 +49,7 @@ export function DashboardPendingContracts({
         {pendingContracts.map((c) => (
           <div
             key={c.id}
-            className="bg-white/85 dark:bg-slate-900/85 rounded-xl p-3 border border-amber-200/90 dark:border-amber-900/40 shadow-xs flex items-center justify-between gap-3 group hover:border-amber-400 transition-all"
+            className="modal-inner-tile rounded-xl p-3 border border-amber-200/90 dark:border-amber-900/40 shadow-xs flex items-center justify-between gap-3 group hover:border-amber-400 transition-all"
           >
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2">

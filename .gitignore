@@ -37,6 +37,7 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+!.env.example
 
 # vercel
 .vercel
@@ -61,7 +62,9 @@ CLAUDE.md
 backend/scratch/
 backend/static/uploads/
 backend/app/static/uploads/
+/tmp/
 *.pdf
+!website/lib/safety-docs/files/*.pdf
 *.zip
 
 
@@ -89,3 +92,16 @@ crm/playwright-report/
 crm/test-results/
 crm/playwright/.cache/
 
+# Private proposal originals and derivatives (configure a persistent volume in deployment)
+backend/.proposal-media/
+backend/private/
+
+
+# Local worktrees, sibling clones, QA captures, and raw scratch assets
+/.codex-worktrees/
+/Riseup 2.0/
+/Riseup 3.0/
+/qa/
+/demo-assets/
+/website/.impeccable/
+/website/logo1.ai

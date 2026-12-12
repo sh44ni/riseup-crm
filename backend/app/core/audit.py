@@ -1,56 +1,68 @@
-from app.core.logger import get_logger
-from typing import Any, Dict, Optional, Union
-from fastapi import Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
+from typing import Any
+
 import orjson
+from fastapi import Request
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.logger import get_logger
+
 logger = get_logger(__name__)
 
-def get_client_ip(request: Optional[Request]) -> str:
+_TRUSTED_PROXY_PREFIXES = ("127.", "10.", "172.16.", "172.17.", "172.18.", "172.19.", "172.2", "172.30.", "172.31.", "192.168.")
+_TRUSTED_PROXY_EXACT = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+def get_client_ip(request: Request | None) -> str:
     if not request:
         return "127.0.0.1"
-    
-    # Check edge headers first
-    cf_ip = request.headers.get("cf-connecting-ip")
-    if cf_ip:
-        return cf_ip.strip()
-    
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-        
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
-        
-    if request.client:
-        return request.client.host
-    return "127.0.0.1"
 
-def get_user_agent(request: Optional[Request]) -> str:
+    peer_host = request.client.host if request.client and request.client.host else "127.0.0.1"
+    is_trusted_proxy = peer_host in _TRUSTED_PROXY_EXACT or peer_host.startswith(_TRUSTED_PROXY_PREFIXES)
+
+    if is_trusted_proxy:
+        cf_ip = request.headers.get("cf-connecting-ip")
+        if cf_ip:
+            return cf_ip.strip()
+
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip:
+            return real_ip.strip()
+
+    return peer_host
+
+
+def get_user_agent(request: Request | None) -> str:
     if not request:
         return ""
     return request.headers.get("user-agent", "")
+
 
 async def record_audit_log(
     db: AsyncSession,
     action: str,
     resource_type: str,
-    resource_id: Union[str, int],
-    user_id: Optional[int] = None,
-    user_email: Optional[str] = None,
-    user_role: Optional[str] = None,
-    changes: Optional[Dict[str, Any]] = None,
-    request: Optional[Request] = None,
+    resource_id: str | int,
+    user_id: int | None = None,
+    user_email: str | None = None,
+    user_role: str | None = None,
+    changes: dict[str, Any] | None = None,
+    request: Request | None = None,
     actor_type: str = "user",
-    actor_id: Optional[str] = None
+    actor_id: str | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> None:
     """
     Persists an immutable audit log record for security, tracking, and compliance.
     """
     ip_addr = get_client_ip(request)
     ua = get_user_agent(request)
-    changes_json = orjson.dumps(changes).decode("utf-8") if changes else None
+    merged_changes = {**(changes or {}), **(meta or {})} if (changes or meta) else None
+    changes_json = orjson.dumps(merged_changes).decode("utf-8") if merged_changes else None
 
     # Auto-populate actor_id from user_id if not explicitly provided
     resolved_actor_id = str(actor_id) if actor_id is not None else (str(user_id) if user_id is not None else None)

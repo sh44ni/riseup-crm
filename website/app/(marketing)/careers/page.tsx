@@ -6,6 +6,7 @@ import { jobs } from '@/lib/data/careers';
 import { Section } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
+import { COMPANY_ADDRESS } from '@/lib/utils';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Careers | Join Rise Up Roofing San Diego',
@@ -24,6 +25,13 @@ export default function CareersPage() {
         title="Careers at Rise Up Roofing"
         subtitle="We are growing fast across San Diego County and looking for master craftsmen and project leaders who take pride in their work. Top industry compensation, growth, and a team that feels like family."
       />
+
+      <div className="flex justify-center -mt-4 mb-10">
+        <div className="inline-flex items-center gap-2 glass-chip px-4 py-2 rounded-full text-xs font-semibold text-[var(--text-secondary)] border border-slate-200/80">
+          <Icon name="map-pin" className="w-3.5 h-3.5 text-brand-blue shrink-0" />
+          <span>Oceanside Office: {COMPANY_ADDRESS}</span>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
         {jobs.map((job) => (
@@ -46,7 +54,7 @@ export default function CareersPage() {
                   </span>
                   <span className="flex items-center gap-1.5 glass-chip px-2.5 py-1 rounded-lg">
                     <Icon name="map-pin" className="w-3.5 h-3.5 text-brand-blue" />
-                    San Diego County, CA
+                    {job.department === 'Office' ? 'Oceanside, CA' : 'Oceanside & San Diego County, CA'}
                   </span>
                   <span className="flex items-center gap-1.5 glass-chip px-2.5 py-1 rounded-lg">
                     <Icon name="clock" className="w-3.5 h-3.5 text-brand-blue" />

@@ -16,6 +16,7 @@ import {
   PRIORITY_OPTIONS,
 } from '@/lib/personalTasksStore';
 import { useAuth } from '@/context/AuthContext';
+import { canDeleteStickyNote, type TaskAuthContext } from '@/utils/taskPermissions';
 import { CrmModal } from './CrmModal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PersonalWorkCategorySelector } from './PersonalWorkCategorySelector';
@@ -37,7 +38,14 @@ export function PersonalTaskDetailModal({
   onDelete,
   onToggle,
 }: PersonalTaskDetailModalProps) {
-  const { user } = useAuth();
+  const { user, isOwner, hasPermission, getScope } = useAuth();
+  const taskAuth: TaskAuthContext = {
+    userId: user?.id,
+    isOwner,
+    hasPermission,
+    getScope,
+  };
+  const canDelete = canDeleteStickyNote(taskAuth);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('normal');
   const [workCategory, setWorkCategory] = useState<WorkCategory>('');
@@ -94,15 +102,19 @@ export function PersonalTaskDetailModal({
   const footer = (
     <div className="w-full flex items-center justify-between gap-3">
       {/* Delete Action */}
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={isDeleting}
-        className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/50 transition-all cursor-pointer hover:border-rose-300 dark:hover:border-rose-700"
-      >
-        <Trash2 size={13} />
-        <span>{isDeleting ? 'Deleting...' : 'Delete Note'}</span>
-      </button>
+      {canDelete ? (
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={isDeleting}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/50 transition-all cursor-pointer hover:border-rose-300 dark:hover:border-rose-700"
+        >
+          <Trash2 size={13} />
+          <span>{isDeleting ? 'Deleting...' : 'Delete Note'}</span>
+        </button>
+      ) : (
+        <div />
+      )}
 
       {/* Save & Cancel Actions */}
       <div className="flex items-center gap-2">
@@ -118,7 +130,7 @@ export function PersonalTaskDetailModal({
           type="button"
           onClick={handleSave}
           disabled={!title.trim() || isSaving}
-          className="flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] via-[#0284c7] to-[#38bdf8] hover:brightness-105 active:scale-[0.98] text-white text-xs font-black shadow-[0_4px_16px_rgba(24,120,184,0.35)] hover:shadow-[0_6px_22px_rgba(24,120,184,0.45)] transition-all disabled:opacity-50 cursor-pointer"
+          className="flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl bg-gradient-to-r from-[#087CAE] via-[#0284c7] to-[#38bdf8] hover:brightness-105 active:scale-[0.98] text-white text-xs font-black shadow-[0_4px_16px_rgba(24,120,184,0.35)] hover:shadow-[0_6px_22px_rgba(24,120,184,0.45)] transition-all disabled:opacity-50 cursor-pointer"
         >
           <Save size={14} className="stroke-[2.5]" />
           <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
@@ -139,7 +151,7 @@ export function PersonalTaskDetailModal({
         variant: completed ? 'emerald' : 'sky',
       }}
       icon={<CheckSquare size={18} className="stroke-[2.5]" />}
-      iconGradient="from-[#1878B8] to-[#0284c7]"
+      iconGradient="from-[#087CAE] to-[#0284c7]"
       maxWidth="lg"
       footer={footer}
     >
@@ -149,11 +161,12 @@ export function PersonalTaskDetailModal({
             ======================================================== */}
         <div
           onClick={handleToggleCompleted}
-          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs ${
+          className={[
+            'light-glass-card p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs',
             completed
               ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/90 dark:hover:bg-emerald-900/40'
-              : 'bg-slate-50/80 dark:bg-white/5 border-slate-200/90 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-sky-50/80 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-700'
-          }`}
+              : 'border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-sky-50/80 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-700',
+          ].join(' ')}
         >
           <div className="flex items-center gap-2.5">
             <div
@@ -191,7 +204,7 @@ export function PersonalTaskDetailModal({
             ======================================================== */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#1878B8] to-[#55C4F5]" />
+            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#087CAE] to-[#5BC3EF]" />
             <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Sticky Note Content
             </span>
@@ -204,7 +217,7 @@ export function PersonalTaskDetailModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Call HOA property manager regarding Vista permit"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] focus:ring-3 focus:ring-sky-400/20 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] focus:ring-3 focus:ring-sky-400/20 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs"
           />
         </div>
 
@@ -267,7 +280,7 @@ export function PersonalTaskDetailModal({
             ======================================================== */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#1878B8] to-purple-500" />
+            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#087CAE] to-purple-500" />
             <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Work Category
             </span>
@@ -304,7 +317,7 @@ export function PersonalTaskDetailModal({
                   onClick={() => setDueDate(chip)}
                   className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer border ${
                     isSelected
-                      ? 'bg-[#1878B8] text-white border-[#1878B8] shadow-xs font-bold scale-105'
+                      ? 'bg-[#087CAE] text-white border-[#087CAE] shadow-xs font-bold scale-105'
                       : 'bg-slate-50/80 hover:bg-white dark:bg-white/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-slate-200/90 dark:border-white/10 shadow-2xs font-semibold'
                   }`}
                 >
@@ -332,7 +345,7 @@ export function PersonalTaskDetailModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Add any extra phone numbers, reference permit IDs, or instructions..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] focus:ring-3 focus:ring-sky-400/20 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all resize-none shadow-2xs"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] focus:ring-3 focus:ring-sky-400/20 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all resize-none shadow-2xs"
           />
         </div>
       </form>

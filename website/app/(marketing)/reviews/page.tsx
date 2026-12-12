@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Icon, GoogleIcon, YelpIcon } from '@/components/shared/Icon';
-import { buildMetadata, buildReviewJsonLd } from '@/lib/seo/metadata';
-import { getAverageRating, getReviewCount } from '@/lib/data/reviews';
+import { buildMetadata, buildReviewJsonLd, serializeJsonLd } from '@/lib/seo/metadata';
+import { getReviewCount } from '@/lib/data/reviews';
 import { getPublicReviews, getReviewStats } from '@/lib/reviews-server';
 import { Section } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
@@ -19,7 +19,7 @@ export const metadata: Metadata = buildMetadata({
 
 export default async function ReviewsPage() {
   const [reviewList, stats] = await Promise.all([getPublicReviews(), getReviewStats()]);
-  const avgRating = stats.averageRating ? stats.averageRating.toFixed(1) : getAverageRating(reviewList);
+  const avgRating = stats.googleRating ? stats.googleRating.toFixed(1) : '5.0';
   const count = stats.totalCount || getReviewCount(reviewList);
   const reviewJsonLd = buildReviewJsonLd(reviewList);
 
@@ -27,7 +27,7 @@ export default async function ReviewsPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(reviewJsonLd) }}
       />
       <Section alternate={false} className="pt-32 sm:pt-36">
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Reviews' }]} />
@@ -58,7 +58,7 @@ export default async function ReviewsPage() {
                 </span>
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                Top rated across Google Local, Yelp &amp; BBB
+                Top rated across Google &amp; Verified Client Reviews
               </p>
             </div>
           </div>
@@ -154,9 +154,9 @@ export default async function ReviewsPage() {
             <div className="w-12 h-12 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center mx-auto shadow-2xs">
               <Icon name="award" className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-[var(--text-primary)]">
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">
               Verified Client Reviews on Google &amp; Yelp
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-lg mx-auto">
               We collect 100% authentic, verified feedback directly on Google Maps and Yelp. Click below to read live reviews from property owners across San Diego County.
             </p>
@@ -213,7 +213,7 @@ export default async function ReviewsPage() {
                   Master Workmanship &amp; Ironclad Warranties
                 </h3>
                 <p>
-                  A great roofing review is earned on the roof, not in an advertising campaign. As an Owens Corning Preferred Contractor and licensed dual-trade specialist (C-39 Roofing and B General Building), our installations are executed to strict manufacturer specifications that qualify for extended 50-year non-prorated system warranties.
+                  A great roofing review is earned on the roof, not in an advertising campaign. As an Owens Corning Preferred Contractor and licensed dual-trade specialist (C-39 Roofing and B General Building), our installations are executed to strict manufacturer specifications that qualify for extended 25-year non-prorated system warranties.
                 </p>
                 <p>
                   We also eliminate finger-pointing during solar detach-and-reset procedures by managing both the photovoltaic array and roofing underlayment in-house. When North County property owners invest in their roofs, they know Rise Up stands behind every nail, bracket, and valley metal installation with our comprehensive workmanship guarantee.

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Optional
+from typing import Any
+
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.errors import Forbidden, Unauthenticated
+from app.core.permissions import normalize_permission_key
 
 
 @dataclass
@@ -30,6 +33,9 @@ class Principal:
         canonical = permission.replace(":", ".")
         if canonical in self.permissions:
             return self.permissions[canonical]
+        aliased = normalize_permission_key(canonical)
+        if aliased in self.permissions:
+            return self.permissions[aliased]
         prefix = canonical.split(".", 1)[0]
         if f"{prefix}.*" in self.permissions:
             return self.permissions[f"{prefix}.*"]
@@ -74,38 +80,39 @@ def ensure_owns(
     if principal.kind == "api_key":
         raise Forbidden("API keys cannot access user-scoped records without 'all' scope.")
 
-    resource_owner_id = None
-    if owner_field:
-        if isinstance(resource, dict):
-            resource_owner_id = resource.get(owner_field)
-        else:
-            resource_owner_id = getattr(resource, owner_field, None)
-    else:
-        candidates = (
-            "assigned_to",
-            "assigned_to_user_id",
-            "sales_rep_id",
-            "created_by",
-            "created_by_user_id",
-            "user_id",
-        )
-        for attr in candidates:
-            val = resource.get(attr) if isinstance(resource, dict) else getattr(resource, attr, None)
+    def _extract_int_id(obj: Any, fields: tuple[str, ...]) -> int | None:
+        for attr in fields:
+            if not attr:
+                continue
+            val = obj.get(attr) if isinstance(obj, dict) else getattr(obj, attr, None)
             if val is not None:
-                resource_owner_id = val
-                break
+                try:
+                    return int(val)
+                except (ValueError, TypeError):
+                    continue
+        return None
+
+    candidates = (
+        "assigned_to_user_id",
+        "sales_rep_id",
+        "created_by_user_id",
+        "user_id",
+        "assigned_to",
+        "created_by",
+    )
+    resource_owner_id = _extract_int_id(resource, (owner_field,) if owner_field else candidates)
 
     if resource_owner_id is not None:
-        if int(resource_owner_id) != int(principal.id):
+        if resource_owner_id != int(principal.id):
             raise Forbidden("You do not have permission to access or modify this record.")
         return
 
     # If the resource has an associated lead dict/object, inspect lead ownership
     lead = resource.get("lead") if isinstance(resource, dict) else getattr(resource, "lead", None)
     if lead is not None:
-        lead_assigned = lead.get("assigned_to") if isinstance(lead, dict) else getattr(lead, "assigned_to", None)
+        lead_assigned = _extract_int_id(lead, ("assigned_to_user_id", "created_by_user_id", "assigned_to", "created_by"))
         if lead_assigned is not None:
-            if int(lead_assigned) != int(principal.id):
+            if lead_assigned != int(principal.id):
                 raise Forbidden("You do not have permission to access or modify this record.")
             return
 

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ proposal.company.name }} – {{ proposal.client.name }}</title>
+<style>{{ font_css | safe }}
+{% include 'reference/styles.css' %}
+.a{position:absolute!important}
+.cover .heading .blue{display:block;white-space:pre-line}
+.cover .bottom{height:85px}
+.conditions-eight .credentials,.conditions-diagram .credentials{height:80px}
+.conditions-eight .credentials img,.conditions-diagram .credentials img{height:65px}
+.conditions-eight .bottom,.conditions-diagram .bottom{height:42px}
+.caption{white-space:pre-line}
+.repair-stage .bullets{font-size:17px;line-height:18px}.repair-stage h3{font-size:22px;line-height:24px}
+.concrete-tile-leak-repair.warranty-payments .credential-grid>div:last-child{display:none}
+.concrete-tile-leak-repair.warranty-payments .warranty-column{width:526px;height:760px}
+.concrete-tile-leak-repair.warranty-payments .payments-column{left:565px;width:512px;height:760px}
+.concrete-tile-leak-repair.warranty-payments .credentials-large{top:1045px}
+.warranty-column .intro{font-size:18px;line-height:21px}
+.payment-stages{height:240px}
+.concrete-tile-leak-repair .payment-stages{height:210px}
+.four-options .credentials{height:80px}
+.four-options .credentials img{height:65px}
+.four-options .bottom{height:42px}
+.four-options .bullets{font-size:12px!important;line-height:13px!important;padding-top:4px;padding-bottom:4px}
+.four-options .bullets li{margin-bottom:1px;padding-left:18px}
+.four-options .bullets li:before{width:12px;height:12px;line-height:12px;font-size:9px;top:1px}
+.three-services .bullets{font-size:14px!important;line-height:16px!important}
+.three-services .bullets li{margin-bottom:2px}
+.three-services .allowance{min-height:0;padding:5px 5px 5px 85px;text-align:left;font-size:18px;line-height:18px}
+.four-options .heading.big{font-size:64px}
+.warranty-column,.payments-column{height:750px}
+.warranty-column .bullets{margin-top:12px;font-size:16px;line-height:18px}
+.warranty-payments .credentials-large{top:1040px}
+.credential-grid{padding:15px 20px}
+.concrete-tile-leak-repair.warranty-payments .credential-grid{height:150px;padding:10px 20px}
+.concrete-tile-leak-repair.warranty-payments .credential-grid>div{min-height:130px}
+{% include 'reference/layouts.css' %}
+@page { size: {{ catalog.pages[0].widthPt }}pt {{ catalog.pages[0].heightPt }}pt; margin:0; }
+.sheet { width:{{ catalog.pages[0].widthPt }}pt;height:{{ catalog.pages[0].heightPt }}pt; }
+.page { transform:scale({{ catalog.pages[0].widthPt / 72 * 96 / 1103 }},{{ catalog.pages[0].heightPt / 72 * 96 / 1426 }}); }
+.page { background-image:url('{{ art['palm-edge'] }}'),url('{{ art['palm-edge'] }}'); }
+</style></head><body>
+{% include 'reference/icons.html' %}
+{% set c = proposal.content %}{% set company = proposal.company %}{% set client = proposal.client %}
+{% for page in catalog.pages if not preview_page or page.number == preview_page %}
+{% from 'reference/macros.html' import photo, header, footer, credentials, title, inclusions, why, icon with context %}
+<section class="sheet" data-page="{{ page.number }}"><div class="page {{ page.role }} {{ proposal.templateId }}">
+{% if page.role == 'cover' %}{% include 'reference/cover.html' %}
+{% elif page.role == 'repair-scope' %}{% include 'reference/repair.html' %}
+{% elif page.role in ['four-options','three-services'] %}{% include 'reference/services.html' %}
+{% elif page.role in ['conditions-eight','conditions-diagram'] %}{% include 'reference/conditions.html' %}
+{% elif page.role == 'warranty-payments' %}{% include 'reference/warranty.html' %}
+{% elif page.role == 'aerial-appendix' %}<div class="appendix">{{ photo('appendix',0,346,1103,700,fit='contain') }}</div>{% endif %}
+</div></section>{% endfor %}
+</body></html>

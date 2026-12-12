@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import { Client360Record, TimelineEvent, RoofSpecs, ClientSortConfig, isClientLost } from '@/types/client360Types';
 import { useClients } from '@/hooks/useClients';
@@ -14,8 +15,13 @@ import { ClientDirectoryTable } from '@/components/clients/directory/ClientDirec
 import { ClientProfileView } from '@/components/clients/profile/ClientProfileView';
 import { ClientProfileTab } from '@/components/clients/profile/ClientProfileHeader';
 import { ClientModalsSection } from '@/components/clients/ClientModalsSection';
-import { CreateClientPayload, CreateExistingClientPayload } from '@/api/clientsApi';
+import {
+  CreateClientPayload,
+  CreateExistingClientPayload,
+  ReactivateClientOptions,
+} from '@/api/clientsApi';
 import { sortClients, getSavedClientSort, saveClientSort } from '@/utils/clientSortUtils';
+import { useModuleViewMode } from '@/utils/viewModePreferenceUtils';
 import { ClientCardsSkeleton, TableSkeleton } from '@/components/common/Skeletons';
 
 export function ClientsPage() {
@@ -35,6 +41,7 @@ export function ClientsPage() {
     currentClient,
     saveSpecs,
     updateContact,
+    updateDealValue,
     logActivity,
     reactivateClient,
     markClientAsLost,
@@ -61,10 +68,22 @@ export function ClientsPage() {
     }
   }, [location.state, setSelectedClientId]);
 
+  // Always start at the top when opening or switching a client profile in Clients 360
+  useLayoutEffect(() => {
+    const viewport = document.querySelector<HTMLElement>('[data-crm-scroll-container="true"]');
+    if (viewport) {
+      viewport.scrollTop = 0;
+      viewport.scrollTo?.({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [viewMode, selectedClientId]);
+
   // Directory filter & search
   const [directoryFilter, setDirectoryFilter] = useState<DirectoryFilterType>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [directoryDisplayMode, setDirectoryDisplayMode] = useState<'table' | 'cards'>('cards');
+  const [directoryDisplayMode, setDirectoryDisplayMode] = useModuleViewMode('clients', 'cards', user?.id);
 
   // Directory sorting state (persisted per user in localStorage)
   const [sortConfig, setSortConfig] = useState<ClientSortConfig>(() =>
@@ -93,6 +112,7 @@ export function ClientsPage() {
   const [showMarkLostModal, setShowMarkLostModal] = useState(false);
   const [isAddTaskDialogOpen, setIsAddTaskDialogOpen] = useState(false);
   const [isReactivateConfirmOpen, setIsReactivateConfirmOpen] = useState(false);
+  const [reactivateModalMode, setReactivateModalMode] = useState<'reactivate' | 'win_back'>('reactivate');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -113,10 +133,30 @@ export function ClientsPage() {
         address: data.address,
         city: data.city,
         zip: data.zip,
+        stories: data.stories,
+        hoaCommunity: data.hoaCommunity,
+        roofMaterial: data.roofMaterial,
+        roofAreaSqFt: data.roofAreaSqFt,
+        roofAgeYears: data.roofAgeYears,
+        pitch: data.pitch,
+        deckingCondition: data.deckingCondition,
+        dealValue: data.dealValue,
       });
-      showToast(`Contact info for ${data.name} saved to Client 360 source of truth!`);
+      showToast(`Contact & property info for ${data.name} saved to Client 360!`);
     } catch (err: any) {
       showToast(err?.message || 'Failed to update contact info on server.');
+      throw err;
+    }
+  };
+
+  const handleUpdateDealValue = async (amount: number) => {
+    if (!currentClient) return;
+    try {
+      await updateDealValue(currentClient.id, amount);
+      showToast(`Deal value updated: $${amount.toLocaleString()}`);
+      await refetch();
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update deal value.');
       throw err;
     }
   };
@@ -168,15 +208,22 @@ export function ClientsPage() {
     }
   };
 
-  const handleConfirmReactivateDeal = async () => {
+  const handleConfirmReactivateDeal = async (options?: ReactivateClientOptions) => {
     if (!currentClient) return;
     try {
       const targetId = currentClient.id;
-      await reactivateClient(targetId);
+      const res = await reactivateClient(targetId, options);
       setDirectoryFilter('active_job');
       setSelectedClientId(String(targetId));
-      showToast(`${currentClient.name} successfully reactivated into the active pipeline!`);
-      refetch();
+      setActiveTab('overview');
+      const stageLabel = res?.pipeline_stage_label || 'Active Pipeline';
+      const cadenceLabel = res?.win_back_cadence_label;
+      showToast(
+        cadenceLabel
+          ? `${currentClient.name} restored to ${stageLabel} & ${cadenceLabel} started!`
+          : `${currentClient.name} successfully reactivated to ${stageLabel}!`
+      );
+      await refetch();
     } catch {
       showToast('Failed to reactivate client on server.');
     } finally {
@@ -264,6 +311,16 @@ export function ClientsPage() {
     [clients]
   );
 
+  const directoryCounts = useMemo(
+    () => ({
+      all: nonLostClientsCount,
+      active_job: activeJobsCount,
+      completed: completedJobsCount,
+      closed_lost: lostClientsCount,
+    }),
+    [nonLostClientsCount, activeJobsCount, completedJobsCount, lostClientsCount]
+  );
+
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
       const isLost = isClientLost(c);
@@ -290,12 +347,14 @@ export function ClientsPage() {
 
   return (
     <div className="space-y-3.5 w-full select-none pb-12">
-      {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-2xl border border-white/20 flex items-center gap-2 animate-in fade-in slide-in-from-top-4 duration-200">
-          <Sparkles size={14} className="text-sky-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastMessage &&
+        createPortal(
+          <div className="fixed top-6 right-6 z-[99999] px-4 py-2.5 rounded-2xl modal-glass-shell text-slate-900 dark:text-white text-xs font-semibold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-4 duration-200">
+            <Sparkles size={14} className="text-sky-500 dark:text-sky-400" />
+            <span>{toastMessage}</span>
+          </div>,
+          document.body
+        )}
 
       {viewMode === 'directory' ? (
         <div className="space-y-3.5">
@@ -314,6 +373,7 @@ export function ClientsPage() {
           <ClientDirectoryStats
             clients={clients}
             summary={summary}
+            counts={directoryCounts}
             stats={stats}
             isLoading={loading}
           />
@@ -321,12 +381,7 @@ export function ClientsPage() {
           <ClientDirectoryToolbar
             directoryFilter={directoryFilter}
             onFilterChange={setDirectoryFilter}
-            counts={{
-              all: nonLostClientsCount,
-              active_job: activeJobsCount,
-              completed: completedJobsCount,
-              closed_lost: lostClientsCount,
-            }}
+            counts={directoryCounts}
             directoryDisplayMode={directoryDisplayMode}
             onDisplayModeChange={setDirectoryDisplayMode}
             sortConfig={sortConfig}
@@ -337,7 +392,7 @@ export function ClientsPage() {
             directoryDisplayMode === 'cards' ? (
               <ClientCardsSkeleton count={10} />
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs p-3">
+              <div className="overflow-x-auto rounded-2xl light-glass-panel glossy-sheen border border-slate-200/80 dark:border-white/10 shadow-xs p-3">
                 <TableSkeleton rowCount={7} colWidths={['w-36', 'w-48', 'w-32', 'w-24', 'w-28']} />
               </div>
             )
@@ -359,10 +414,14 @@ export function ClientsPage() {
         </div>
       ) : currentClient ? (
         <ClientProfileView
+          key={String(currentClient.id)}
           client={currentClient}
           clients={clients}
           selectedClientId={selectedClientId}
-          onSelectClientId={setSelectedClientId}
+          onSelectClientId={(id) => {
+            setSelectedClientId(id);
+            setActiveTab('overview');
+          }}
           onBackToDirectory={() => setViewMode('directory')}
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -373,12 +432,20 @@ export function ClientsPage() {
             setEditingClient(currentClient);
             setIsEditContactOpen(true);
           }}
-          onReactivateDeal={() => setIsReactivateConfirmOpen(true)}
+          onReactivateDeal={() => {
+            setReactivateModalMode('reactivate');
+            setIsReactivateConfirmOpen(true);
+          }}
+          onOpenWinBack={() => {
+            setReactivateModalMode('win_back');
+            setIsReactivateConfirmOpen(true);
+          }}
           onOpenMarkLost={() => setShowMarkLostModal(true)}
           onToggleTask={handleToggleTask}
           onAddTask={() => setIsAddTaskDialogOpen(true)}
           onUploadMedia={handleUploadMedia}
           onDeleteMedia={handleDeleteMedia}
+          onUpdateDealValue={handleUpdateDealValue}
         />
       ) : null}
 
@@ -410,6 +477,7 @@ export function ClientsPage() {
         onConfirmAddTask={handleConfirmAddTask}
         onCloseAddTaskDialog={() => setIsAddTaskDialogOpen(false)}
         isReactivateConfirmOpen={isReactivateConfirmOpen}
+        reactivateModalMode={reactivateModalMode}
         onConfirmReactivateDeal={handleConfirmReactivateDeal}
         onCloseReactivateConfirm={() => setIsReactivateConfirmOpen(false)}
       />

@@ -36,11 +36,11 @@ export function FieldWithCap({
     }
   };
 
-  const baseClasses = `w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition-all shadow-sm ${className}`;
+  const baseClasses = `w-full px-4 py-2.5 recessed-glass-input rounded-xl text-sm font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition-all shadow-sm ${className}`;
 
   return (
     <div className="w-full flex flex-col gap-1.5 relative">
-      <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1">
+      <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1">
         {label}
         {required && <span className="text-amber-500 ml-1">*</span>}
       </label>
@@ -67,7 +67,7 @@ export function FieldWithCap({
           />
         )}
       </div>
-      <div className={`text-[10px] font-bold text-right pr-1 -mt-0.5 ${isAtLimit ? 'text-red-500' : isNearLimit ? 'text-amber-600' : 'text-slate-400'}`}>
+      <div className={`text-[10px] font-bold text-right pr-1 -mt-0.5 ${isAtLimit ? 'text-red-500' : isNearLimit ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`}>
         {(value?.length || 0)} / {maxLength}
       </div>
     </div>

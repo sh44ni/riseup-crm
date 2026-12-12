@@ -1,17 +1,22 @@
+import json
 import re
-from datetime import datetime, timezone
-from typing import Optional, Dict, Any
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
+from typing import Any
+
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.utils.formatting import (
-    format_person_name,
-    format_street_address,
     format_city_name,
+    format_person_name,
+    format_state_code,
+    format_street_address,
     format_zip_code,
 )
 
-def normalize_phone(phone: Optional[str]) -> Optional[str]:
+
+def normalize_phone(phone: str | None) -> str | None:
     if not phone:
         return None
     digits = re.sub(r"\D", "", phone)
@@ -19,7 +24,7 @@ def normalize_phone(phone: Optional[str]) -> Optional[str]:
         digits = digits[1:]
     return digits if len(digits) == 10 else (digits if digits else None)
 
-def format_phone(phone: Optional[str]) -> str:
+def format_phone(phone: str | None) -> str:
     norm = normalize_phone(phone)
     if norm and len(norm) == 10:
         return f"({norm[0:3]}) {norm[3:6]}-{norm[6:10]}"
@@ -35,15 +40,16 @@ KNOWN_SERVICE_CITIES = {
 }
 
 def parse_address_components(
-    raw_address: Optional[str],
-    raw_city: Optional[str] = None,
-    raw_zip: Optional[str] = None
-) -> Dict[str, Optional[str]]:
+    raw_address: str | None,
+    raw_city: str | None = None,
+    raw_zip: str | None = None,
+    raw_state: str | None = None,
+) -> dict[str, str | None]:
     """
-    Parses and normalizes street address, city, and ZIP code components.
+    Parses and normalizes street address, city, state, and ZIP code components.
     - Preserves ZIP formatting (e.g. '92054' or '92054-1234').
     - Extracts ZIP if embedded in the address string.
-    - Strips state (e.g. ', CA' or 'CA').
+    - Strips state (e.g. ', CA' or 'CA') from address and city, normalizing state to 2-letter USPS code.
     - If only city/area was entered into address (e.g. 'Carlsbad' or 'Oceanside'), moves it to city.
     - Applies standard USPS street abbreviations, unit numbers, directionals, and title-casing.
     - Normalizes empty/whitespace strings to None.
@@ -51,39 +57,61 @@ def parse_address_components(
     addr = (raw_address or "").strip()
     city = (raw_city or "").strip() or None
     zip_code = (raw_zip or "").strip() or None
+    state = (raw_state or "").strip() or None
 
     # 1. Normalize/extract ZIP code (supports 5-digit and 9-digit ZIP+4)
+    addr_zip = None
+    if addr:
+        trailing_zip = re.search(r"(?:^|,|\s)\b(\d{5}(?:-\d{4})?)\b\s*$", addr)
+        if trailing_zip:
+            addr_zip = trailing_zip.group(1)
+            addr = addr[:trailing_zip.start()].rstrip(",").strip()
+        elif not zip_code:
+            zip_match = re.search(r"\b(\d{5}(?:-\d{4})?)\b", addr)
+            if zip_match:
+                addr_zip = zip_match.group(1)
+                addr = re.sub(r"\b\d{5}(?:-\d{4})?\b", "", addr).strip()
     if zip_code:
         zip_match = re.search(r"\b(\d{5}(?:-\d{4})?)\b", zip_code)
         zip_code = zip_match.group(1) if zip_match else zip_code
-    elif addr:
-        zip_match = re.search(r"\b(\d{5}(?:-\d{4})?)\b", addr)
-        if zip_match:
-            zip_code = zip_match.group(1)
-            # Remove ZIP from addr
-            addr = re.sub(r"\b\d{5}(?:-\d{4})?\b", "", addr).strip()
+    if addr_zip and (not zip_code or (city and city.lower() == "oceanside" and addr_zip != zip_code)):
+        zip_code = addr_zip
 
-    # 2. Strip trailing/leading punctuation or CA state abbreviation from addr
+    # 2. Strip trailing/leading punctuation or state abbreviation from city and addr
+    if city:
+        city = re.sub(r"(?:,\s*\b(?:CA|California)\b\.?)+", "", city, flags=re.IGNORECASE).strip()
+        city = city.rstrip(",").strip() or None
+        if city and city.lower() in ("ca", "california"):
+            city = None
+
     if addr:
-        # Remove state (e.g., ', CA' or ', California' or ' CA ')
-        addr = re.sub(r",?\s*\b(?:CA|California)\b\.?", "", addr, flags=re.IGNORECASE).strip()
+        # Remove repeated state suffixes (e.g., ', CA', ', CA, CA', or ', California')
+        addr = re.sub(r"(?:,?\s*\b(?:CA|California)\b\.?)+$", "", addr, flags=re.IGNORECASE).strip()
+        addr = re.sub(r",\s*\b(?:CA|California)\b\.?(?=,|$)", "", addr, flags=re.IGNORECASE).strip()
         addr = addr.rstrip(",").strip()
 
-    # 3. Check if addr is actually just a city name or area (e.g., 'Carlsbad' or 'Oceanside')
-    if addr and not city:
+    # 3. Check if addr is actually just a city name or ends with a known city
+    if addr:
         clean_lower = addr.lower()
         if clean_lower in KNOWN_SERVICE_CITIES:
-            # Entire input was just a city
             city = addr.title()
             addr = ""
-        elif "," in addr:
-            # E.g. "1234 Coast Hwy, Oceanside"
+        elif "," in addr and not city:
             parts = [p.strip() for p in addr.split(",") if p.strip()]
             if len(parts) >= 2:
                 possible_city = parts[-1]
                 if not re.search(r"\d", possible_city):
                     city = possible_city
                     addr = ", ".join(parts[:-1]).strip()
+        elif not city or city.lower() == "oceanside":
+            for known_city in sorted(KNOWN_SERVICE_CITIES, key=len, reverse=True):
+                m = re.search(rf"(?:,|\s+)\b({re.escape(known_city)})$", addr, flags=re.IGNORECASE)
+                if m and addr[:m.start()].strip():
+                    prefix = addr[:m.start()].rstrip(",").strip()
+                    if re.search(r"\d", prefix):
+                        city = known_city.title()
+                        addr = prefix
+                        break
 
     # If city is in addr and city was also passed or extracted, remove city from addr
     if addr and city and addr.lower().endswith(city.lower()):
@@ -93,14 +121,16 @@ def parse_address_components(
     final_addr = format_street_address(addr) if addr and addr.strip() else None
     final_city = format_city_name(city) if city and city.strip() else None
     final_zip = format_zip_code(zip_code) if zip_code and zip_code.strip() else None
+    final_state = format_state_code(state) or "CA"
 
     return {
         "address": final_addr,
         "city": final_city,
-        "zip": final_zip
+        "state": final_state,
+        "zip": final_zip,
     }
 
-async def find_or_create_client(db: AsyncSession, data: Optional[Dict[str, Any]] = None, **kwargs) -> int:
+async def find_or_create_client(db: AsyncSession, data: dict[str, Any] | None = None, **kwargs) -> int:
     """
     Finds existing client by phone_normalized, email, or name+address,
     or creates a new client. Returns client.id.
@@ -289,10 +319,10 @@ async def find_or_create_client(db: AsyncSession, data: Optional[Dict[str, Any]]
 
 async def find_active_lead(
     db: AsyncSession,
-    client_id: Optional[int] = None,
-    phone: Optional[str] = None,
-    email: Optional[str] = None,
-) -> Optional[Dict[str, Any]]:
+    client_id: int | None = None,
+    phone: str | None = None,
+    email: str | None = None,
+) -> dict[str, Any] | None:
     """
     Finds the most relevant active lead for an incoming inquiry.
     Matches primarily by client_id, with fallback to normalized phone or email.
@@ -300,7 +330,7 @@ async def find_active_lead(
     Prioritizes leads that have already progressed into sales stages over uncontacted leads.
     """
     conditions = []
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
 
     if client_id:
         conditions.append("client_id = :client_id")
@@ -360,24 +390,24 @@ async def find_active_lead(
 
 async def merge_inquiry_into_lead(
     db: AsyncSession,
-    existing_lead: Dict[str, Any],
+    existing_lead: dict[str, Any],
     *,
     client_id: int,
     form_type: str,
-    lead_source: Optional[str] = None,
-    lead_source_detail: Optional[str] = None,
-    service_type: Optional[str] = None,
-    subject: Optional[str] = None,
-    message: Optional[str] = None,
-    notes: Optional[str] = None,
-    address: Optional[str] = None,
-    city: Optional[str] = None,
-    zip_code: Optional[str] = None,
-    roof_sqf: Optional[float] = None,
-    roof_squares: Optional[float] = None,
-    roof_type: Optional[str] = None,
-    estimated_value: Optional[float] = None,
-    source_page: Optional[str] = None,
+    lead_source: str | None = None,
+    lead_source_detail: str | None = None,
+    service_type: str | None = None,
+    subject: str | None = None,
+    message: str | None = None,
+    notes: str | None = None,
+    address: str | None = None,
+    city: str | None = None,
+    zip_code: str | None = None,
+    roof_sqf: float | None = None,
+    roof_squares: float | None = None,
+    roof_type: str | None = None,
+    estimated_value: float | None = None,
+    source_page: str | None = None,
 ) -> int:
     """
     Merges an incoming form submission or offer claim into an existing active lead:
@@ -417,7 +447,7 @@ async def merge_inquiry_into_lead(
         cleaned_incoming = " ".join(incoming_text.split())
         cleaned_existing = " ".join(existing_notes.split())
         if cleaned_incoming not in cleaned_existing:
-            now_str = datetime.now(timezone.utc).strftime("%b %d, %Y • %I:%M %p UTC")
+            now_str = datetime.now(UTC).strftime("%b %d, %Y • %I:%M %p UTC")
             header = f"[Additional Inquiry ({lead_source_detail or form_type}) — {now_str}]"
             if subject and subject.lower() not in incoming_text.lower():
                 block = f"{header}\nSubject: {subject}\n{incoming_text}"
@@ -430,7 +460,7 @@ async def merge_inquiry_into_lead(
                 new_notes = block
 
     update_clauses = ["updated_at = NOW()"]
-    params: Dict[str, Any] = {"lid": lead_id}
+    params: dict[str, Any] = {"lid": lead_id}
 
     if not existing_lead.get("client_id") and cid:
         update_clauses.append("client_id = :client_id")
@@ -534,15 +564,26 @@ async def recalculate_client_stats(db: AsyncSession, client_id: int) -> None:
     """
     Computes lifetime revenue, job counts, active state, and 4-tier category.
     """
-    # 1. Total revenue from paid invoices or completed jobs
+    # 1. Total revenue from paid invoices, partial completed payments, or completed jobs
     rev_sql = text("""
-        SELECT COALESCE(SUM(amount), 0) as total
-        FROM invoices
+        SELECT COALESCE(SUM(
+            CASE
+                WHEN i.status = 'paid' THEN GREATEST(i.amount, COALESCE(p_sum.paid_amt, 0))
+                ELSE COALESCE(p_sum.paid_amt, 0)
+            END
+        ), 0) as total
+        FROM invoices i
+        LEFT JOIN (
+            SELECT invoice_id, SUM(amount) as paid_amt
+            FROM payments
+            WHERE status = 'completed'
+            GROUP BY invoice_id
+        ) p_sum ON p_sum.invoice_id = i.id
         WHERE (
-            job_id IN (SELECT id FROM jobs WHERE client_id = :cid OR lead_id IN (SELECT id FROM leads WHERE client_id = :cid))
-            OR estimate_id IN (SELECT id FROM estimates WHERE client_id = :cid)
-            OR client_id = :cid
-        ) AND status = 'paid'
+            i.job_id IN (SELECT id FROM jobs WHERE client_id = :cid OR lead_id IN (SELECT id FROM leads WHERE client_id = :cid))
+            OR i.estimate_id IN (SELECT id FROM estimates WHERE client_id = :cid)
+            OR i.client_id = :cid
+        )
     """)
     total_rev = float((await db.execute(rev_sql, {"cid": client_id})).scalar_one() or 0)
 
@@ -551,15 +592,29 @@ async def recalculate_client_stats(db: AsyncSession, client_id: int) -> None:
             SELECT COALESCE(SUM(contract_value), 0) as total
             FROM jobs
             WHERE (client_id = :cid OR lead_id IN (SELECT id FROM leads WHERE client_id = :cid))
-              AND status = 'complete'
+              AND COALESCE(status, '') != 'cancelled'
         """)
         total_rev = float((await db.execute(job_val_sql, {"cid": client_id})).scalar_one() or 0)
+
+    if total_rev == 0:
+        lead_val_sql = text("""
+            SELECT COALESCE(MAX(estimated_value), 0) as total
+            FROM leads
+            WHERE client_id = :cid
+              AND status != 'lost'
+              AND (
+                  status IN ('won', 'closed_won', 'completed')
+                  OR contract_signed_at IS NOT NULL
+                  OR pipeline_stage IN ('stage_5_completion_followup', 'contract_signed', 'active_jobs', 'job_completed', 'completed', 'closed_won')
+              )
+        """)
+        total_rev = float((await db.execute(lead_val_sql, {"cid": client_id})).scalar_one() or 0)
 
     # 2. Count jobs
     job_res = (await db.execute(text("""
         SELECT 
             COUNT(*) as total_jobs,
-            COUNT(CASE WHEN status NOT IN ('complete', 'cancelled') THEN 1 END) as active_jobs
+            COUNT(CASE WHEN status NOT IN ('complete', 'completed', 'cancelled') THEN 1 END) as active_jobs
         FROM jobs
         WHERE client_id = :cid OR lead_id IN (SELECT id FROM leads WHERE client_id = :cid)
     """), {"cid": client_id})).mappings().first()
@@ -567,32 +622,63 @@ async def recalculate_client_stats(db: AsyncSession, client_id: int) -> None:
     total_jobs = int(job_res["total_jobs"] or 0)
     has_active_job = int(job_res["active_jobs"] or 0) > 0
 
-    # 3. Check for signed contract or won lead
+    # 3. Check current client state and linked leads
+    cur_client = (await db.execute(text("""
+        SELECT status, client_category, lost_reason
+        FROM clients WHERE id = :cid
+    """), {"cid": client_id})).mappings().first()
+    cur_status = (cur_client["status"] if cur_client else None) or ""
+    cur_cat = (cur_client["client_category"] if cur_client else None) or ""
+    cur_lost_reason = cur_client["lost_reason"] if cur_client else None
+
     lead_res = (await db.execute(text("""
         SELECT 
-            COUNT(CASE WHEN status = 'won' OR contract_signed_at IS NOT NULL OR pipeline_stage = 'stage_5_completion_followup' THEN 1 END) as won_leads,
+            COUNT(CASE WHEN status IN ('won', 'closed_won', 'completed') OR contract_signed_at IS NOT NULL OR pipeline_stage IN ('stage_5_completion_followup', 'contract_signed', 'active_jobs', 'job_completed', 'completed', 'closed_won') THEN 1 END) as won_leads,
+            COUNT(CASE WHEN pipeline_stage = 'active_jobs' AND status != 'lost' THEN 1 END) as active_stage_leads,
             COUNT(CASE WHEN status = 'lost' THEN 1 END) as lost_leads,
-            COUNT(CASE WHEN site_visit_scheduled_at IS NOT NULL OR status IN ('estimate_scheduled', 'inspected') OR pipeline_stage IN ('stage_2_site_visit', 'stage_3_estimate_drafting') THEN 1 END) as inspections_count,
-            COUNT(CASE WHEN proposal_sent_at IS NOT NULL OR status IN ('estimate_sent', 'quoted') OR pipeline_stage = 'stage_4_proposal_review' THEN 1 END) as proposals_count
+            COUNT(CASE WHEN status != 'lost' THEN 1 END) as active_leads,
+            COUNT(CASE WHEN status != 'lost' AND (
+                site_visit_scheduled_at IS NOT NULL
+                OR status IN ('estimate_scheduled', 'site_visit_scheduled', 'inspected', 'contacted')
+                OR pipeline_stage IN (
+                    'stage_2_site_visit', 'stage_3_estimate_drafting',
+                    'initial_call', 'contacted', 'estimate_scheduled',
+                    'inspection_scheduled', 'est_scheduled',
+                    'inspection_completed', 'estimate_building'
+                )
+            ) THEN 1 END) as inspections_count,
+            COUNT(CASE WHEN status != 'lost' AND (
+                proposal_sent_at IS NOT NULL
+                OR status IN ('estimate_sent', 'quoted', 'follow_up', 'contract_sent')
+                OR pipeline_stage IN (
+                    'stage_4_proposal_review', 'stage_4_closing',
+                    'estimate_sent', 'est_sent', 'follow_up', 'contract_sent'
+                )
+            ) THEN 1 END) as proposals_count
         FROM leads WHERE client_id = :cid
     """), {"cid": client_id})).mappings().first()
 
     has_won = int(lead_res["won_leads"] or 0) > 0
+    has_active_stage = int(lead_res["active_stage_leads"] or 0) > 0
     has_lost = int(lead_res["lost_leads"] or 0) > 0
+    has_active_lead = int(lead_res["active_leads"] or 0) > 0
     has_engagement = (int(lead_res["inspections_count"] or 0) > 0) or (int(lead_res["proposals_count"] or 0) > 0)
 
-    # 4. Resolve 4-tier category
-    is_existing = has_active_job or total_jobs > 0 or total_rev > 0 or has_won
+    # 4. Resolve 4-tier category while preserving reactivated / active_job state
+    is_existing = has_active_job or has_active_stage or total_jobs > 0 or total_rev > 0 or has_won
 
     if is_existing:
         category = "existing_client"
-        status_val = "active_job" if has_active_job else ("repeat" if total_jobs > 1 else "completed")
-    elif has_lost:
+        if has_active_job or has_active_stage or (cur_status == "active_job" and total_jobs == 0):
+            status_val = "active_job"
+        else:
+            status_val = "repeat" if total_jobs > 1 else "completed"
+    elif (has_lost and not has_active_lead) or (cur_lost_reason and not has_active_lead):
         category = "lost_lead"
         status_val = "lost"
-    elif has_engagement:
+    elif has_engagement or cur_status in ("active_job", "opportunity") or cur_cat == "new_client":
         category = "new_client"
-        status_val = "opportunity"
+        status_val = "active_job" if cur_status == "active_job" else "opportunity"
     else:
         category = "lead"
         status_val = "lead"
@@ -612,6 +698,514 @@ async def recalculate_client_stats(db: AsyncSession, client_id: int) -> None:
         "cat": category,
         "cid": client_id
     })
+    from app.core.redis import invalidate_dashboard_cache
+    await invalidate_dashboard_cache()
+
+
+
+async def sync_customer_entity_graph(
+    db: AsyncSession,
+    *,
+    client_id: int | None = None,
+    lead_id: int | None = None,
+    changes: dict[str, Any] | None = None,
+    source: str = "system",
+) -> None:
+    """
+    Bidirectionally propagates customer contact details, property/roof specifications,
+    and staff assignment across clients, leads, non-accepted estimates, draft/sent contracts,
+    active jobs, and scheduled calendar events.
+    """
+    if not changes:
+        return
+
+    cid = int(client_id) if client_id is not None else None
+    lid = int(lead_id) if lead_id is not None else None
+
+    if cid is None and lid is not None:
+        row = (await db.execute(text("SELECT client_id FROM leads WHERE id = :lid"), {"lid": lid})).mappings().first()
+        if row and row["client_id"] is not None:
+            cid = int(row["client_id"])
+
+    if lid is None and cid is not None:
+        row = (await db.execute(
+            text("SELECT id FROM leads WHERE client_id = :cid ORDER BY updated_at DESC NULLS LAST, id DESC LIMIT 1"),
+            {"cid": cid},
+        )).mappings().first()
+        if row and row["id"] is not None:
+            lid = int(row["id"])
+
+    if cid is None and lid is None:
+        return
+
+    # 1. Contact & Address synchronization
+    raw_name = changes.get("full_name") if "full_name" in changes else changes.get("name")
+    raw_phone = changes.get("phone") if "phone" in changes else None
+    raw_email = changes.get("email") if "email" in changes else None
+    raw_address = changes.get("address") if "address" in changes else None
+    raw_city = changes.get("city") if "city" in changes else None
+    raw_zip = changes.get("zip") if "zip" in changes else None
+
+    phone_fmt = (format_phone(str(raw_phone)) or str(raw_phone).strip()) if raw_phone is not None and str(raw_phone).strip() else None
+    phone_norm = normalize_phone(str(raw_phone)) if raw_phone is not None and str(raw_phone).strip() else None
+
+    # Update clients
+    if cid is not None and source != "client":
+        c_sets = []
+        c_params: dict[str, Any] = {"cid": cid}
+        if raw_name is not None and str(raw_name).strip():
+            c_sets.append("full_name = :full_name")
+            c_params["full_name"] = str(raw_name).strip()
+        if phone_fmt is not None:
+            c_sets.append("phone = :phone")
+            c_params["phone"] = phone_fmt
+            if phone_norm:
+                c_sets.append("phone_normalized = :phone_norm")
+                c_params["phone_norm"] = phone_norm
+        if raw_email is not None:
+            c_sets.append("email = :email")
+            c_params["email"] = str(raw_email).strip()
+        if raw_address is not None:
+            c_sets.append("address = :address")
+            c_params["address"] = str(raw_address).strip()
+        if raw_city is not None:
+            c_sets.append("city = :city")
+            c_params["city"] = str(raw_city).strip()
+        if raw_zip is not None:
+            c_sets.append("zip = :zip")
+            c_params["zip"] = str(raw_zip).strip()
+        if c_sets:
+            c_sets.append("updated_at = NOW()")
+            await db.execute(text(f"UPDATE clients SET {', '.join(c_sets)} WHERE id = :cid"), c_params)
+
+    # Update leads
+    l_sets = []
+    l_params: dict[str, Any] = {"cid": cid or -1, "lid": lid or -1}
+    if raw_name is not None and str(raw_name).strip():
+        l_sets.append("full_name = :full_name")
+        l_params["full_name"] = str(raw_name).strip()
+    if phone_fmt is not None:
+        l_sets.append("phone = :phone")
+        l_params["phone"] = phone_fmt
+    if raw_email is not None:
+        l_sets.append("email = :email")
+        l_params["email"] = str(raw_email).strip()
+    if raw_address is not None:
+        l_sets.append("address = :address")
+        l_params["address"] = str(raw_address).strip()
+    if raw_city is not None:
+        l_sets.append("city = :city")
+        l_params["city"] = str(raw_city).strip()
+    if raw_zip is not None:
+        l_sets.append("zip = :zip")
+        l_params["zip"] = str(raw_zip).strip()
+    if l_sets:
+        l_sets.append("updated_at = NOW()")
+        await db.execute(
+            text(f"UPDATE leads SET {', '.join(l_sets)} WHERE (client_id = :cid OR id = :lid)"),
+            l_params,
+        )
+
+    # Update non-accepted/non-declined estimates (columns + proposal_data JSONB)
+    has_contact_change = any(
+        x is not None for x in (raw_name, phone_fmt, raw_email, raw_address, raw_city, raw_zip)
+    )
+    if has_contact_change:
+        from app.services.proposal_contact_sync import sync_proposal_contacts
+
+        await sync_proposal_contacts(db, client_id=cid, lead_id=lid, changes={
+            "name": raw_name, "phone": phone_fmt, "email": raw_email,
+            "address": raw_address, "city": raw_city, "zip": raw_zip,
+        })
+        e_sets = []
+        e_params: dict[str, Any] = {"cid": cid or -1, "lid": lid or -1}
+        if raw_name is not None and str(raw_name).strip():
+            e_sets.append("customer_name = :customer_name")
+            e_params["customer_name"] = str(raw_name).strip()
+        if phone_fmt is not None:
+            e_sets.append("customer_phone = :customer_phone")
+            e_params["customer_phone"] = phone_fmt
+        if raw_email is not None:
+            e_sets.append("customer_email = :customer_email")
+            e_params["customer_email"] = str(raw_email).strip()
+        if raw_address is not None:
+            e_sets.append("customer_address = :customer_address")
+            e_params["customer_address"] = str(raw_address).strip()
+        if raw_city is not None:
+            e_sets.append("customer_city = :customer_city")
+            e_params["customer_city"] = str(raw_city).strip()
+        if raw_zip is not None:
+            e_sets.append("customer_zip = :customer_zip")
+            e_params["customer_zip"] = str(raw_zip).strip()
+        if e_sets:
+            e_sets.append("updated_at = NOW()")
+            await db.execute(
+                text(
+                    f"UPDATE estimates SET {', '.join(e_sets)} "
+                    "WHERE (client_id = :cid OR lead_id = :lid) "
+                    "AND COALESCE(template_key, '') <> 'proposal_studio' "
+                    "AND COALESCE(status, 'draft') NOT IN ('accepted', 'approved', 'declined')"
+                ),
+                e_params,
+            )
+
+        est_rows = (await db.execute(
+            text(
+                "SELECT id, proposal_data FROM estimates "
+                "WHERE (client_id = :cid OR lead_id = :lid) "
+                "AND COALESCE(template_key, '') <> 'proposal_studio' "
+                "AND COALESCE(status, 'draft') NOT IN ('accepted', 'approved', 'declined')"
+            ),
+            {"cid": cid or -1, "lid": lid or -1},
+        )).mappings().all()
+        for erow in est_rows:
+            pdata = erow["proposal_data"]
+            if isinstance(pdata, str):
+                try:
+                    pdata = json.loads(pdata)
+                except ValueError:
+                    pdata = None
+            if isinstance(pdata, dict):
+                pdata_copy = dict(pdata)
+                modified = False
+                if isinstance(pdata_copy.get("client"), dict):
+                    c_obj = dict(pdata_copy["client"])
+                    if raw_name is not None and str(raw_name).strip():
+                        c_obj["name"] = str(raw_name).strip()
+                        modified = True
+                    if phone_fmt is not None:
+                        c_obj["phone"] = phone_fmt
+                        modified = True
+                    if raw_email is not None:
+                        c_obj["email"] = str(raw_email).strip()
+                        modified = True
+                    if raw_address is not None:
+                        c_obj["address"] = str(raw_address).strip()
+                        modified = True
+                    if raw_city is not None:
+                        c_obj["city"] = str(raw_city).strip()
+                        modified = True
+                    if raw_zip is not None:
+                        c_obj["zip"] = str(raw_zip).strip()
+                        modified = True
+                    pdata_copy["client"] = c_obj
+                name_clean = str(raw_name).strip() if raw_name is not None and str(raw_name).strip() else None
+                email_clean = str(raw_email).strip() if raw_email is not None else None
+                addr_clean = str(raw_address).strip() if raw_address is not None else None
+                city_clean = str(raw_city).strip() if raw_city is not None else None
+                zip_clean = str(raw_zip).strip() if raw_zip is not None else None
+                for k_map, val in (
+                    ("customer_name", name_clean),
+                    ("customerName", name_clean),
+                    ("customer_phone", phone_fmt),
+                    ("customerPhone", phone_fmt),
+                    ("customer_email", email_clean),
+                    ("customerEmail", email_clean),
+                    ("customer_address", addr_clean),
+                    ("customerAddress", addr_clean),
+                    ("propertyAddress", addr_clean),
+                    ("customer_city", city_clean),
+                    ("customerCity", city_clean),
+                    ("customer_zip", zip_clean),
+                    ("customerZip", zip_clean),
+                ):
+                    if val is not None and k_map in pdata_copy:
+                        pdata_copy[k_map] = val
+                        modified = True
+                if modified:
+                    await db.execute(
+                        text("UPDATE estimates SET proposal_data = CAST(:pdata AS jsonb), updated_at = NOW() WHERE id = :id"),
+                        {"pdata": json.dumps(pdata_copy), "id": erow["id"]},
+                    )
+
+        # Update draft/sent/viewed contracts contract_data JSONB
+        contract_rows = (await db.execute(
+            text(
+                "SELECT id, contract_data FROM contracts "
+                "WHERE (client_id = :cid OR lead_id = :lid) "
+                "AND COALESCE(status, 'draft') IN ('draft', 'sent', 'viewed', 'action_required')"
+            ),
+            {"cid": cid or -1, "lid": lid or -1},
+        )).mappings().all()
+        for crow in contract_rows:
+            cdata = crow["contract_data"]
+            if isinstance(cdata, str):
+                try:
+                    cdata = json.loads(cdata)
+                except ValueError:
+                    cdata = {}
+            if isinstance(cdata, dict):
+                cdata_copy = dict(cdata)
+                c_mod = False
+                if raw_name is not None and str(raw_name).strip():
+                    cdata_copy["client_name"] = str(raw_name).strip()
+                    if "clientName" in cdata_copy:
+                        cdata_copy["clientName"] = str(raw_name).strip()
+                    c_mod = True
+                if phone_fmt is not None:
+                    cdata_copy["client_phone"] = phone_fmt
+                    if "clientPhone" in cdata_copy:
+                        cdata_copy["clientPhone"] = phone_fmt
+                    c_mod = True
+                if raw_email is not None:
+                    cdata_copy["client_email"] = str(raw_email).strip()
+                    if "clientEmail" in cdata_copy:
+                        cdata_copy["clientEmail"] = str(raw_email).strip()
+                    c_mod = True
+                if raw_address is not None or raw_city is not None or raw_zip is not None:
+                    # Fetch latest address/city/zip from client or lead to form complete project_address
+                    addr_val = str(raw_address).strip() if raw_address is not None else ""
+                    city_val = str(raw_city).strip() if raw_city is not None else ""
+                    zip_val = str(raw_zip).strip() if raw_zip is not None else ""
+                    if cid is not None and (not addr_val or not city_val):
+                        crow_addr = (await db.execute(
+                            text("SELECT address, city, zip FROM clients WHERE id = :cid"),
+                            {"cid": cid},
+                        )).mappings().first()
+                        if crow_addr:
+                            addr_val = addr_val or (crow_addr["address"] or "")
+                            city_val = city_val or (crow_addr["city"] or "")
+                            zip_val = zip_val or (crow_addr["zip"] or "")
+                    parts = [p for p in [addr_val, city_val, f"CA {zip_val}".strip() if zip_val else ""] if p]
+                    if parts:
+                        full_proj_addr = ", ".join(parts)
+                        cdata_copy["project_address"] = full_proj_addr
+                        if "property_address" in cdata_copy:
+                            cdata_copy["property_address"] = addr_val or full_proj_addr
+                        c_mod = True
+                if c_mod:
+                    await db.execute(
+                        text("UPDATE contracts SET contract_data = CAST(:cdata AS jsonb), updated_at = NOW() WHERE id = :id"),
+                        {"cdata": json.dumps(cdata_copy), "id": crow["id"]},
+                    )
+
+        # Update active jobs customer contact & address/city/zip
+        j_sets = []
+        j_params: dict[str, Any] = {"cid": cid or -1, "lid": lid or -1}
+        if raw_name is not None and str(raw_name).strip():
+            j_sets.append("customer_name = :customer_name")
+            j_params["customer_name"] = str(raw_name).strip()
+        if phone_fmt is not None:
+            j_sets.append("customer_phone = :customer_phone")
+            j_params["customer_phone"] = phone_fmt
+        if raw_email is not None:
+            j_sets.append("customer_email = :customer_email")
+            j_params["customer_email"] = str(raw_email).strip()
+        if raw_address is not None:
+            j_sets.append("address = :address")
+            j_params["address"] = str(raw_address).strip()
+        if raw_city is not None:
+            j_sets.append("city = :city")
+            j_params["city"] = str(raw_city).strip()
+        if raw_zip is not None:
+            j_sets.append("zip = :zip")
+            j_params["zip"] = str(raw_zip).strip()
+        if j_sets:
+            j_sets.append("updated_at = NOW()")
+            await db.execute(
+                text(
+                    f"UPDATE jobs SET {', '.join(j_sets)} "
+                    "WHERE (client_id = :cid OR lead_id = :lid) "
+                    "AND COALESCE(status, '') NOT IN ('complete', 'completed', 'cancelled')"
+                ),
+                j_params,
+            )
+
+        # Update scheduled crm_calendar_events
+        cal_sets = []
+        cal_params: dict[str, Any] = {
+            "cid": cid or -1,
+            "lid": lid or -1,
+            "lead_visit_id": f"lead-visit-{lid}" if lid else "",
+        }
+        if raw_name is not None and str(raw_name).strip():
+            cal_sets.append("customer_name = :customer_name")
+            cal_params["customer_name"] = str(raw_name).strip()
+        if phone_fmt is not None:
+            cal_sets.append("phone = :phone")
+            cal_params["phone"] = phone_fmt
+        if raw_email is not None:
+            cal_sets.append("email = :email")
+            cal_params["email"] = str(raw_email).strip()
+        if raw_address is not None:
+            cal_sets.append("address = :address")
+            cal_params["address"] = str(raw_address).strip()
+        if raw_city is not None:
+            cal_sets.append("city = :city")
+            cal_params["city"] = str(raw_city).strip()
+        if cal_sets:
+            cal_sets.append("updated_at = NOW()")
+            async with db.begin_nested():
+                await db.execute(
+                    text(
+                        f"UPDATE crm_calendar_events SET {', '.join(cal_sets)} "
+                        "WHERE status != 'cancelled' AND ("
+                        "  id = :lead_visit_id "
+                        "  OR job_code IN (SELECT job_number FROM jobs WHERE client_id = :cid OR lead_id = :lid)"
+                        ")"
+                    ),
+                    cal_params,
+                )
+
+    # 2. Roof & Property Specifications synchronization
+    roof_sqf = changes.get("roof_sqf")
+    roof_squares = changes.get("roof_squares")
+    if roof_sqf is not None and roof_squares is None:
+        try:
+            roof_squares = round(float(roof_sqf) / 100.0, 2)
+        except (ValueError, TypeError):
+            roof_squares = None
+    elif roof_squares is not None and roof_sqf is None:
+        try:
+            roof_sqf = round(float(roof_squares) * 100.0, 2)
+        except (ValueError, TypeError):
+            roof_sqf = None
+
+    roof_type = changes.get("roof_type")
+    roof_pitch = changes.get("roof_pitch")
+    stories = changes.get("stories")
+    hoa = changes.get("hoa")
+    property_type = changes.get("property_type")
+
+    stories_int: int | None = None
+    if stories is not None and stories != "":
+        if isinstance(stories, str):
+            raw_st_clean = stories.strip()
+            if raw_st_clean and not raw_st_clean.isdigit() and property_type is None:
+                property_type = raw_st_clean
+            m_st = re.match(r"^(\d+)", raw_st_clean)
+            stories_int = int(m_st.group(1)) if m_st else 1
+        else:
+            try:
+                stories_int = int(stories)
+            except (ValueError, TypeError):
+                stories_int = 1
+
+    hoa_bool: bool | None = None
+    if hoa is not None:
+        if isinstance(hoa, str):
+            hoa_bool = hoa.strip().lower() in ("true", "1", "yes", "hoa", "yes (hoa)")
+        else:
+            hoa_bool = bool(hoa)
+
+    if cid is not None and source != "client":
+        rc_sets = []
+        rc_params: dict[str, Any] = {"cid": cid}
+        if roof_sqf is not None:
+            rc_sets.append("roof_sqf = :roof_sqf")
+            rc_params["roof_sqf"] = int(round(float(roof_sqf)))
+        if roof_type is not None:
+            rc_sets.append("roof_type = :roof_type")
+            rc_params["roof_type"] = str(roof_type)
+        if stories_int is not None:
+            rc_sets.append("stories = :stories")
+            rc_params["stories"] = stories_int
+        if hoa_bool is not None:
+            rc_sets.append("hoa = :hoa")
+            rc_params["hoa"] = hoa_bool
+        if property_type is not None:
+            rc_sets.append("property_type = :property_type")
+            rc_params["property_type"] = str(property_type)
+        if rc_sets:
+            rc_sets.append("updated_at = NOW()")
+            await db.execute(text(f"UPDATE clients SET {', '.join(rc_sets)} WHERE id = :cid"), rc_params)
+
+    rl_sets = []
+    rl_params: dict[str, Any] = {"cid": cid or -1, "lid": lid or -1}
+    if roof_sqf is not None:
+        rl_sets.append("roof_sqf = :roof_sqf")
+        rl_params["roof_sqf"] = int(round(float(roof_sqf)))
+    if roof_squares is not None:
+        rl_sets.append("roof_squares = :roof_squares")
+        rl_params["roof_squares"] = float(roof_squares)
+    if roof_type is not None:
+        rl_sets.append("roof_type = :roof_type")
+        rl_params["roof_type"] = str(roof_type)
+    if roof_pitch is not None:
+        rl_sets.append("roof_pitch = :roof_pitch")
+        rl_params["roof_pitch"] = str(roof_pitch)
+    if stories_int is not None:
+        rl_sets.append("stories = :stories")
+        rl_params["stories"] = stories_int
+    if rl_sets:
+        rl_sets.append("updated_at = NOW()")
+        await db.execute(
+            text(f"UPDATE leads SET {', '.join(rl_sets)} WHERE (client_id = :cid OR id = :lid)"),
+            rl_params,
+        )
+
+    re_sets = []
+    re_params: dict[str, Any] = {"cid": cid or -1, "lid": lid or -1}
+    if roof_squares is not None:
+        re_sets.append("roof_squares = :roof_squares")
+        re_params["roof_squares"] = float(roof_squares)
+    if roof_type is not None:
+        re_sets.append("material_type = :material_type")
+        re_params["material_type"] = str(roof_type)
+    if roof_pitch is not None:
+        re_sets.append("roof_pitch = :roof_pitch")
+        re_params["roof_pitch"] = str(roof_pitch)
+    if stories_int is not None:
+        re_sets.append("stories = :stories")
+        re_params["stories"] = stories_int
+    if re_sets:
+        re_sets.append("updated_at = NOW()")
+        await db.execute(
+            text(
+                f"UPDATE estimates SET {', '.join(re_sets)} "
+                "WHERE (client_id = :cid OR lead_id = :lid) AND COALESCE(status, 'draft') = 'draft'"
+            ),
+            re_params,
+        )
+
+    # 3. Staff Assignment synchronization
+    if "assigned_to_user_id" in changes or "assigned_to" in changes:
+        uid = changes.get("assigned_to_user_id")
+        uname = changes.get("assigned_to")
+        if uid is not None and not uname:
+            u_row = (await db.execute(text("SELECT name FROM users WHERE id = :uid"), {"uid": int(uid)})).mappings().first()
+            if u_row:
+                uname = u_row["name"]
+        elif uname and uid is None:
+            u_row = (await db.execute(
+                text("SELECT id, name FROM users WHERE LOWER(name) = LOWER(:uname) LIMIT 1"),
+                {"uname": str(uname).strip()},
+            )).mappings().first()
+            if u_row:
+                uid = int(u_row["id"])
+                uname = u_row["name"]
+
+        if cid is not None and source != "client" and "assigned_to_user_id" in changes:
+            await db.execute(
+                text("UPDATE clients SET assigned_to_user_id = :uid, updated_at = NOW() WHERE id = :cid"),
+                {"uid": int(uid) if uid is not None else None, "cid": cid},
+            )
+        await db.execute(
+            text(
+                "UPDATE leads SET assigned_to_user_id = :uid, assigned_to = :uname, updated_at = NOW() "
+                "WHERE (client_id = :cid OR id = :lid)"
+            ),
+            {
+                "uid": int(uid) if uid is not None else None,
+                "uname": str(uname) if uname else None,
+                "cid": cid or -1,
+                "lid": lid or -1,
+            },
+        )
+        await db.execute(
+            text(
+                "UPDATE jobs SET assigned_to_user_id = :uid, assigned_to = COALESCE(:uname, assigned_to), updated_at = NOW() "
+                "WHERE (client_id = :cid OR lead_id = :lid) "
+                "AND COALESCE(status, '') NOT IN ('complete', 'completed', 'cancelled')"
+            ),
+            {
+                "uid": int(uid) if uid is not None else None,
+                "uname": str(uname) if uname else None,
+                "cid": cid or -1,
+                "lid": lid or -1,
+            },
+        )
+
 
 async def bulk_recalculate_all_client_stats(db: AsyncSession) -> int:
     """
@@ -626,20 +1220,44 @@ async def bulk_recalculate_all_client_stats(db: AsyncSession) -> int:
                 COALESCE(
                     NULLIF(
                         (
-                            SELECT COALESCE(SUM(i.amount), 0)
+                            SELECT COALESCE(SUM(
+                                CASE
+                                    WHEN i.status = 'paid' THEN GREATEST(i.amount, COALESCE(p_sum.paid_amt, 0))
+                                    ELSE COALESCE(p_sum.paid_amt, 0)
+                                END
+                            ), 0)
                             FROM invoices i
+                            LEFT JOIN (
+                                SELECT invoice_id, SUM(amount) as paid_amt
+                                FROM payments
+                                WHERE status = 'completed'
+                                GROUP BY invoice_id
+                            ) p_sum ON p_sum.invoice_id = i.id
                             WHERE (
                                 i.job_id IN (SELECT j.id FROM jobs j WHERE j.client_id = c.id OR j.lead_id IN (SELECT l.id FROM leads l WHERE l.client_id = c.id))
                                 OR i.estimate_id IN (SELECT e.id FROM estimates e WHERE e.client_id = c.id)
                                 OR i.client_id = c.id
-                            ) AND i.status = 'paid'
+                            )
+                        ), 0
+                    ),
+                    NULLIF(
+                        (
+                            SELECT COALESCE(SUM(j.contract_value), 0)
+                            FROM jobs j
+                            WHERE (j.client_id = c.id OR j.lead_id IN (SELECT l.id FROM leads l WHERE l.client_id = c.id))
+                              AND COALESCE(j.status, '') != 'cancelled'
                         ), 0
                     ),
                     (
-                        SELECT COALESCE(SUM(j.contract_value), 0)
-                        FROM jobs j
-                        WHERE (j.client_id = c.id OR j.lead_id IN (SELECT l.id FROM leads l WHERE l.client_id = c.id))
-                          AND j.status = 'complete'
+                        SELECT COALESCE(MAX(l.estimated_value), 0)
+                        FROM leads l
+                        WHERE l.client_id = c.id
+                          AND l.status != 'lost'
+                          AND (
+                              l.status IN ('won', 'closed_won', 'completed')
+                              OR l.contract_signed_at IS NOT NULL
+                              OR l.pipeline_stage IN ('stage_5_completion_followup', 'contract_signed', 'active_jobs', 'job_completed', 'completed', 'closed_won')
+                          )
                     ),
                     0
                 ) as total_rev
@@ -649,7 +1267,7 @@ async def bulk_recalculate_all_client_stats(db: AsyncSession) -> int:
             SELECT 
                 c.id as client_id,
                 COUNT(j.id) as total_jobs,
-                COUNT(CASE WHEN j.status NOT IN ('complete', 'cancelled') THEN 1 END) as active_jobs
+                COUNT(CASE WHEN j.status NOT IN ('complete', 'completed', 'cancelled') THEN 1 END) as active_jobs
             FROM clients c
             LEFT JOIN jobs j ON (j.client_id = c.id OR j.lead_id IN (SELECT l.id FROM leads l WHERE l.client_id = c.id))
             GROUP BY c.id
@@ -657,10 +1275,28 @@ async def bulk_recalculate_all_client_stats(db: AsyncSession) -> int:
         client_leads AS (
             SELECT 
                 c.id as client_id,
-                COUNT(CASE WHEN l.status = 'won' OR l.contract_signed_at IS NOT NULL OR l.pipeline_stage = 'stage_5_completion_followup' THEN 1 END) as won_leads,
+                COUNT(CASE WHEN l.status IN ('won', 'closed_won', 'completed') OR l.contract_signed_at IS NOT NULL OR l.pipeline_stage IN ('stage_5_completion_followup', 'contract_signed', 'active_jobs', 'job_completed', 'completed', 'closed_won') THEN 1 END) as won_leads,
+                COUNT(CASE WHEN l.pipeline_stage = 'active_jobs' AND l.status != 'lost' THEN 1 END) as active_stage_leads,
                 COUNT(CASE WHEN l.status = 'lost' THEN 1 END) as lost_leads,
-                COUNT(CASE WHEN l.site_visit_scheduled_at IS NOT NULL OR l.status IN ('estimate_scheduled', 'inspected') OR l.pipeline_stage IN ('stage_2_site_visit', 'stage_3_estimate_drafting') THEN 1 END) as inspections_count,
-                COUNT(CASE WHEN l.proposal_sent_at IS NOT NULL OR l.status IN ('estimate_sent', 'quoted') OR l.pipeline_stage = 'stage_4_proposal_review' THEN 1 END) as proposals_count
+                COUNT(CASE WHEN l.status != 'lost' THEN 1 END) as active_leads,
+                COUNT(CASE WHEN l.status != 'lost' AND (
+                    l.site_visit_scheduled_at IS NOT NULL
+                    OR l.status IN ('estimate_scheduled', 'site_visit_scheduled', 'inspected', 'contacted')
+                    OR l.pipeline_stage IN (
+                        'stage_2_site_visit', 'stage_3_estimate_drafting',
+                        'initial_call', 'contacted', 'estimate_scheduled',
+                        'inspection_scheduled', 'est_scheduled',
+                        'inspection_completed', 'estimate_building'
+                    )
+                ) THEN 1 END) as inspections_count,
+                COUNT(CASE WHEN l.status != 'lost' AND (
+                    l.proposal_sent_at IS NOT NULL
+                    OR l.status IN ('estimate_sent', 'quoted', 'follow_up', 'contract_sent')
+                    OR l.pipeline_stage IN (
+                        'stage_4_proposal_review', 'stage_4_closing',
+                        'estimate_sent', 'est_sent', 'follow_up', 'contract_sent'
+                    )
+                ) THEN 1 END) as proposals_count
             FROM clients c
             LEFT JOIN leads l ON l.client_id = c.id
             GROUP BY c.id
@@ -671,16 +1307,17 @@ async def bulk_recalculate_all_client_stats(db: AsyncSession) -> int:
             total_jobs_count = cj.total_jobs,
             updated_at = NOW(),
             client_category = CASE
-                WHEN (cj.active_jobs > 0 OR cj.total_jobs > 0 OR cr.total_rev > 0 OR cl.won_leads > 0) THEN 'existing_client'
-                WHEN cl.lost_leads > 0 THEN 'lost_lead'
-                WHEN (cl.inspections_count > 0 OR cl.proposals_count > 0) THEN 'new_client'
+                WHEN (cj.active_jobs > 0 OR cl.active_stage_leads > 0 OR cj.total_jobs > 0 OR cr.total_rev > 0 OR cl.won_leads > 0) THEN 'existing_client'
+                WHEN (cl.lost_leads > 0 AND cl.active_leads = 0) OR (c.lost_reason IS NOT NULL AND cl.active_leads = 0) THEN 'lost_lead'
+                WHEN (cl.inspections_count > 0 OR cl.proposals_count > 0 OR c.status IN ('active_job', 'opportunity') OR c.client_category = 'new_client') THEN 'new_client'
                 ELSE 'lead'
             END,
             status = CASE
-                WHEN (cj.active_jobs > 0 OR cj.total_jobs > 0 OR cr.total_rev > 0 OR cl.won_leads > 0) THEN 
-                    CASE WHEN cj.active_jobs > 0 THEN 'active_job' WHEN cj.total_jobs > 1 THEN 'repeat' ELSE 'completed' END
-                WHEN cl.lost_leads > 0 THEN 'lost'
-                WHEN (cl.inspections_count > 0 OR cl.proposals_count > 0) THEN 'opportunity'
+                WHEN (cj.active_jobs > 0 OR cl.active_stage_leads > 0 OR cj.total_jobs > 0 OR cr.total_rev > 0 OR cl.won_leads > 0) THEN 
+                    CASE WHEN (cj.active_jobs > 0 OR cl.active_stage_leads > 0 OR (c.status = 'active_job' AND cj.total_jobs = 0)) THEN 'active_job' WHEN cj.total_jobs > 1 THEN 'repeat' ELSE 'completed' END
+                WHEN (cl.lost_leads > 0 AND cl.active_leads = 0) OR (c.lost_reason IS NOT NULL AND cl.active_leads = 0) THEN 'lost'
+                WHEN (cl.inspections_count > 0 OR cl.proposals_count > 0 OR c.status IN ('active_job', 'opportunity') OR c.client_category = 'new_client') THEN
+                    CASE WHEN c.status = 'active_job' THEN 'active_job' ELSE 'opportunity' END
                 ELSE 'lead'
             END
         FROM client_rev cr, client_jobs cj, client_leads cl
@@ -689,7 +1326,7 @@ async def bulk_recalculate_all_client_stats(db: AsyncSession) -> int:
     res = await db.execute(bulk_sql)
     return res.rowcount or 0
 
-async def auto_heal_dataflow_sync(db: AsyncSession) -> Dict[str, Any]:
+async def auto_heal_dataflow_sync(db: AsyncSession) -> dict[str, Any]:
     """
     Automated system integrity scan and repair routine.
     """
@@ -747,7 +1384,7 @@ async def auto_heal_dataflow_sync(db: AsyncSession) -> Dict[str, Any]:
             status = 'won',
             job_completed_at = COALESCE(l.job_completed_at, j.updated_at, NOW())
         FROM jobs j
-        WHERE j.lead_id = l.id AND j.status = 'complete' AND (l.pipeline_stage != 'stage_5_completion_followup' OR l.status != 'won')
+        WHERE j.lead_id = l.id AND j.status IN ('complete', 'completed') AND (l.pipeline_stage != 'stage_5_completion_followup' OR l.status != 'won')
     """))
 
     # 7. Recalculate stats for all clients in single bulk query
@@ -758,3 +1395,4 @@ async def auto_heal_dataflow_sync(db: AsyncSession) -> Dict[str, Any]:
         "clients_recalculated": updated_clients,
         "status": "healthy"
     }
+

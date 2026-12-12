@@ -8,6 +8,13 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { CreateExistingClientPayload, checkClientContact } from '@/api/clientsApi';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import {
@@ -53,6 +60,7 @@ export function CreateExistingClientModal({
       clientSince: new Date().toISOString().split('T')[0],
       address: '',
       city: 'Oceanside',
+      state: 'CA',
       zip: '92054',
       propertyType: 'Single Family',
       roofType: 'Eagle Concrete Tile',
@@ -146,14 +154,21 @@ export function CreateExistingClientModal({
       // Backend will still enforce duplicate check
     }
 
+    const cleanName = formatPersonName(formData.fullName);
+    const cleanAddress = formData.address?.trim() ? formatStreetAddress(formData.address) : undefined;
+    const cleanCity = formatCityName(formData.city) || 'Oceanside';
+    const cleanState = formatStateCode(formData.state) || 'CA';
+    const cleanZip = formatZipCode(formData.zip) || '92054';
+
     const payload: CreateExistingClientPayload = {
-      fullName: formData.fullName.trim(),
+      fullName: cleanName,
       phone: formData.phone?.trim() || undefined,
       email: formData.email?.trim() || undefined,
       secondaryPhone: formData.secondaryPhone?.trim() || undefined,
-      address: formData.address?.trim() || undefined,
-      city: formData.city?.trim() || 'Oceanside',
-      zip: formData.zip?.trim() || '92054',
+      address: cleanAddress,
+      city: cleanCity,
+      state: cleanState,
+      zip: cleanZip,
       propertyType: formData.propertyType,
       roofType: formData.roofType,
       roofSqf: Number(formData.roofSqf) || 2400,
@@ -181,8 +196,14 @@ export function CreateExistingClientModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md modal-backdrop-enter"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col modal-glass-shell modal-spring-enter rounded-3xl overflow-hidden"
+      >
         <div className="shrink-0 flex items-center justify-between p-5 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-xs">
@@ -302,6 +323,8 @@ export function CreateExistingClientModal({
                 <CrmSelect
                   value={assignedToUserId ? String(assignedToUserId) : ''}
                   onChange={(val) => setValue('assignedToUserId', val ? Number(val) : null, { shouldValidate: true })}
+                  searchable
+                  searchPlaceholder="Search team members..."
                   options={[
                     { value: '', label: `Auto-Assign to Creator (${user?.name || 'Self'})` },
                     ...teamMembers.map((m) => ({
@@ -339,7 +362,7 @@ export function CreateExistingClientModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white font-bold text-xs shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-alive-sheen px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white font-bold text-xs shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>

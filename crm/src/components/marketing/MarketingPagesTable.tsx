@@ -17,7 +17,7 @@ export const MarketingPagesTable: React.FC<MarketingPagesTableProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center text-white shadow-xs">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] flex items-center justify-center text-white shadow-xs">
               <FileText size={14} className="stroke-[2.5]" />
             </div>
             <div>
@@ -94,7 +94,7 @@ export const MarketingPagesTable: React.FC<MarketingPagesTableProps> = ({
                         <div className="flex items-center gap-2">
                           <div className="w-20 h-1.5 bg-slate-200/50 dark:bg-slate-700/50 rounded-full overflow-hidden shrink-0">
                             <div
-                              className="h-full bg-gradient-to-r from-[#1878B8] to-[#55C4F5] rounded-full transition-all duration-500"
+                              className="h-full bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] rounded-full transition-all duration-500"
                               style={{ width: `${Math.min(100, sharePct)}%` }}
                             />
                           </div>

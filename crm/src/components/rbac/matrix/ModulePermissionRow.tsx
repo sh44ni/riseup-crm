@@ -24,6 +24,8 @@ export function ModulePermissionRow({
   const isRowDisabled = isProtected || disabled;
   const canManageDisabled = isRowDisabled || currentView === 'none';
 
+  const isWarrantyModule = module.id === 'warranties';
+
   // Compute summary badge
   let summaryBadge = {
     label: 'No Access',
@@ -36,7 +38,7 @@ export function ModulePermissionRow({
 
     if (currentManage) {
       summaryBadge = {
-        label: `Full Manage (${scopeText})`,
+        label: isWarrantyModule ? `Can Issue Warranties (${scopeText})` : `Full Manage (${scopeText})`,
         className: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 font-black',
       };
     } else {
@@ -149,10 +151,10 @@ export function ModulePermissionRow({
           </div>
         </div>
 
-        {/* 2. Manage Access Radios */}
+        {/* 2. Manage / Issuance Access Radios */}
         <div className="space-y-1">
           <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Manage Access
+            {isWarrantyModule ? 'Certificate Issuance' : 'Manage Access'}
           </label>
           <div className={`inline-flex items-center p-1 rounded-xl border gap-1 shadow-2xs ${
             canManageDisabled ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200/60 dark:border-white/5 opacity-60' : 'bg-slate-100/90 dark:bg-slate-800/80 border-slate-200 dark:border-white/10'
@@ -167,7 +169,7 @@ export function ModulePermissionRow({
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 hover:dark:text-white'
               } ${canManageDisabled ? 'cursor-not-allowed' : ''}`}
             >
-              Read Only
+              {isWarrantyModule ? 'View Only' : 'Read Only'}
             </button>
 
             <button
@@ -179,9 +181,13 @@ export function ModulePermissionRow({
                   ? 'bg-gradient-to-r from-amber-600 to-amber-500 text-white shadow-2xs font-bold'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 hover:dark:text-white'
               } ${canManageDisabled ? 'cursor-not-allowed' : ''}`}
-              title="Allows creating, updating, editing, and deleting records in this module"
+              title={
+                isWarrantyModule
+                  ? 'Allows issuing, signing, and emailing official Warranty Certificates'
+                  : 'Allows creating, updating, editing, and deleting records in this module'
+              }
             >
-              Can Manage
+              {isWarrantyModule ? 'Can Issue Warranties' : 'Can Manage'}
             </button>
           </div>
         </div>

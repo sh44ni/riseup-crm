@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 1,
+  "sourceFile": "69B6CDCC-ABEA-4088-BBD3-43226FB277A6.pdf",
+  "sourceSha256": "97c1e60618353b3fb671149fb036ee8e7f194d2590d3440abfd6d7db86c59e3a",
+  "purpose": "Visual QA only; never used to initialize a new estimate",
+  "proposalData": {
+    "schemaVersion": 1,
+    "templateVersion": 1,
+    "templateId": "gutters-fascia-maintenance",
+    "proposalDate": "",
+    "client": {
+      "name": "John",
+      "property": "",
+      "city": "",
+      "phone": "",
+      "email": "",
+      "leadId": "",
+      "clientId": ""
+    },
+    "company": {
+      "name": "Rise Up Roofing & Construction",
+      "address": "2182 S El Camino Real, Suite 202,",
+      "city": "Oceanside, CA 92054",
+      "phone": "(760) 622 - 1230",
+      "email": "marc@riseuprac.com",
+      "website": "www.riseuprac.com",
+      "license": "#1096492",
+      "classifications": "B / C39 / C46",
+      "insurance": "$2,000,000",
+      "creditFee": "3.5% fee",
+      "generalLicense": "B LICENSE #1127900",
+      "roofingLicense": "C-39 LICENSE #1046061"
+    },
+    "content": {
+      "topLine": "ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "serviceArea": "NORTH COUNTY SAN DIEGO",
+      "trust": "LOCAL\nTRUSTED\nPROVEN",
+      "quality": "QUALITY ROOFS\nSTRONGER COMMUNITIES",
+      "slogan": "Same Home\nStronger Tomorrow",
+      "tagline": "PROTECTING YOUR HOME WITH QUALITY ROOFING SOLUTIONS.",
+      "coverTitleNavy": "RAIN GUTTERS, FASCIA BOARD &",
+      "coverTitleBlue": "ROOF MAINTENANCE PROPOSAL",
+      "coverSubtitle": "",
+      "optionsBadge": "4 OPTIONS\nINCLUDED",
+      "propertyLabel": "PROPERTY:",
+      "cityLabel": "CITY, ZIP:",
+      "clientLabel": "CLIENT:",
+      "emailLabel": "EMAIL:",
+      "dateLabel": "DATE:",
+      "craftsmanship": "EXPERT CRAFTSMANSHIP\nBUILT TO LAST",
+      "materials": "PREMIUM MATERIALS\nSUPERIOR PROTECTION",
+      "trustFooter": "YOUR TRUST\nOUR TOP PRIORITY",
+      "bonded": "BONDED & INSURED",
+      "licenseLabel": "LICENSE",
+      "localBadge": "LOCALLY\nOWNED &\nOPERATED",
+      "rating": "A+",
+      "ratingLabel": "RATING",
+      "preferred": "PREFERRED\nCONTRACTOR",
+      "footer": "NORTH COUNTY SAN DIEGO  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "signature": "Stronger Together",
+      "scopeTitleNavy": "SCOPE OF WORK &",
+      "scopeTitleBlue": "INVESTMENT OPTIONS",
+      "scopePersonalization": "CUSTOMIZED SOLUTIONS FOR JOHN’S HOME",
+      "scopeNote": "All pricing areas intentionally left blank for final proposal entry.",
+      "conditionsTitleNavy": "EXISTING",
+      "conditionsTitleBlue": "ROOF",
+      "conditionsSubtitle": "A CLOSER LOOK AT JOHN’S HOME",
+      "conditionsDescription": "The following photos document the current roof, fascia, gutter, and patio cover conditions observed during inspection.",
+      "findingsTitle": "ROOF INSPECTION FINDINGS",
+      "findings": "",
+      "findingsCaption": "",
+      "projectLocation": "PROJECT LOCATION:",
+      "investment": "INVESTMENT",
+      "originalPrice": "Original Price",
+      "discount": "DISCOUNT",
+      "projectInclusions": "PROJECT INCLUSIONS",
+      "inclusions": "Materials|Labor & Installation|Cleanup|Project Coordination|Warranty Documentation|Licensed & Insured",
+      "leakCaption": "LEAK AREA CLOSE-UP",
+      "productTitle": "PREMIUM UNDERLAYMENT",
+      "productDescription": "Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+      "legendBlue": "Blue – Roofing Work Area",
+      "legendRed": "Red – Active Leak Area",
+      "legendYellow": "Yellow – Solar Panel Removal Area",
+      "diagramCaption": "Highlighted areas identify the proposed roofing work area, the active leak location, and the solar panels requiring temporary removal for access.",
+      "warrantyTitle": "WARRANTY",
+      "warrantySubtitle": "& PEACE OF MIND",
+      "warrantyIntro": "We stand behind our work. Our roofing systems are installed with premium materials and backed by industry-leading warranties, so you can have confidence for years to come.",
+      "workmanshipYears": "3",
+      "materialYears": "5",
+      "yearLabel": "YEAR",
+      "workmanshipLabel": "WORKMANSHIP\nWARRANTY",
+      "materialLabel": "MATERIAL\nWARRANTY",
+      "workmanshipDescription": "Our commitment to quality, craftsmanship and your peace of mind.",
+      "materialDescription": "Manufacturer warranty on approved roofing materials.",
+      "warrantyBullets": "Warranty forms provided upon completion|Transferable where applicable (manufacturer terms apply)|Covers approved scope of work as specified|Our team is always here to support you",
+      "paymentTitle": "PAYMENT OPTIONS",
+      "paymentSubtitle": "FLEXIBLE SOLUTIONS TO FIT YOUR NEEDS",
+      "paymentScheduleTitle": "STANDARD PAYMENT SCHEDULE",
+      "paymentScheduleSubtitle": "A SIMPLE & TRANSPARENT PROCESS",
+      "financingTitle": "FINANCING AVAILABLE",
+      "financingSubtitle": "AFFORDABLE MONTHLY PAYMENTS",
+      "financingBrand": "Hearth",
+      "financingTagline": "TURN YOUR HOME PLANS\nINTO REALITY",
+      "financingBenefits": "Quick & easy application|Competitive rates|Flexible monthly payments|Get the work you need, when you need it",
+      "paymentMethodsTitle": "WE ACCEPT MULTIPLE PAYMENT METHODS",
+      "paymentMethods": "CASH|CREDIT / DEBIT|CHECK|ZELLE|FINANCING",
+      "credentialsTitle": "OUR CREDENTIALS",
+      "credentialsSubtitle": "LICENSED. INSURED. CERTIFIED. TRUSTED.",
+      "contractorLicenseLabel": "CONTRACTOR LICENSE",
+      "insuranceLabel": "GENERAL LIABILITY INSURANCE",
+      "coverageLabel": "COVERAGE",
+      "insuranceDescription": "For your protection and peace of mind.",
+      "preferredDescription": "We are an Owens Corning Preferred Contractor, trusted for quality, professionalism, and industry-leading roofing systems.",
+      "localDescription": "PROUDLY SERVING\nNORTH COUNTY\nSAN DIEGO",
+      "thankYou": "Thank You",
+      "thankYouDescription": "FOR THE OPPORTUNITY\nTO EARN YOUR BUSINESS.",
+      "warrantySlogan": "Same Home\nStronger Future",
+      "warrantyFooterPeople": "PEOPLE\nYou Can Count On",
+      "warrantyFooterProperty": "PROPERTY\nWe Protect",
+      "warrantyFooterPeace": "PEACE OF MIND\nFor Years to Come",
+      "coverLicensed": "LICENSED\nBONDED\nINSURED",
+      "coverGeneralContractor": "GENERAL CONTRACTOR",
+      "coverRoofingSpecialist": "ROOFING SPECIALIST",
+      "coverServing": "SERVING\nSAN DIEGO COUNTY\n& BEYOND",
+      "conditionsTitleSuffix": "CONDITIONS"
+    },
+    "services": [
+      {
+        "id": "gutters",
+        "title": "CUSTOM SEAMLESS\nRAIN GUTTERS",
+        "subtitle": "",
+        "bullets": [
+          "Furnish and install custom seamless rain gutters on designated roof lines and patio cover sections as applicable.",
+          "Install necessary downspouts, outlets, hangers, and end caps.",
+          "Properly slope the gutter system for drainage.",
+          "Secure all components for long-term performance.",
+          "Final inspection and cleanup."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "",
+        "warranty": "3-YEAR LABOR WARRANTY  |  5-YEAR MATERIAL WARRANTY",
+        "photoSlot": "service-gutters",
+        "productSlot": null
+      },
+      {
+        "id": "fascia",
+        "title": "FASCIA BOARD REPAIR /\nREPLACEMENT",
+        "subtitle": "",
+        "bullets": [
+          "Remove damaged, weathered, or deteriorated fascia sections where needed.",
+          "Install new fascia board material in affected areas.",
+          "Secure, seal, and prepare repaired sections.",
+          "Match the existing appearance as closely as reasonably possible.",
+          "Final cleanup of work area."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "",
+        "warranty": "3-YEAR LABOR WARRANTY  |  5-YEAR MATERIAL WARRANTY",
+        "photoSlot": "service-fascia",
+        "productSlot": null
+      },
+      {
+        "id": "maintenance",
+        "title": "ROOF MAINTENANCE",
+        "subtitle": "",
+        "bullets": [
+          "Perform general roof maintenance on the existing shingle roof system.",
+          "Inspect flashings, vents, pipe penetrations, and vulnerable roof areas.",
+          "Reseal minor exposed or weathered sealant areas as needed.",
+          "Inspect and secure minor loose or lifted shingle areas where applicable.",
+          "Remove light roof debris and perform final inspection / cleanup."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "",
+        "warranty": "3-YEAR LABOR WARRANTY  |  5-YEAR MATERIAL WARRANTY",
+        "photoSlot": "service-maintenance",
+        "productSlot": null
+      },
+      {
+        "id": "package",
+        "title": "COMPLETE EXTERIOR\nPROTECTION PACKAGE",
+        "subtitle": "",
+        "bullets": [
+          "Includes custom seamless rain gutters.",
+          "Includes fascia board repair / replacement.",
+          "Includes roof maintenance services.",
+          "Best overall value for complete protection of the home."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "BEST\nVALUE",
+        "allowance": "",
+        "warranty": "3-YEAR LABOR WARRANTY  |  5-YEAR MATERIAL WARRANTY",
+        "photoSlot": "service-package",
+        "productSlot": null
+      }
+    ],
+    "stages": [],
+    "payments": [
+      {
+        "title": "DEPOSIT AT SIGNING",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Reserves your spot on our schedule and covers initial project planning and materials ordering."
+      },
+      {
+        "title": "PROGRESS PAYMENT",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "FINAL PAYMENT AT COMPLETION",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Due upon completion of all work, final inspection and your 100% satisfaction."
+      }
+    ],
+    "photos": {
+      "cover-aerial": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-aerial.png",
+        "filename": "cover-aerial.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "warranty-header": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-warranty-header.png",
+        "filename": "warranty-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "cover-detail": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-detail.png",
+        "filename": "cover-detail.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "cover-thumb-1": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-1.png",
+        "filename": "cover-thumb-1.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "cover-thumb-2": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-2.png",
+        "filename": "cover-thumb-2.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "cover-thumb-3": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-3.png",
+        "filename": "cover-thumb-3.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "cover-thumb-4": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-4.png",
+        "filename": "cover-thumb-4.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-gutters": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-gutters.png",
+        "filename": "service-gutters.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-fascia": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-fascia.png",
+        "filename": "service-fascia.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-maintenance": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-maintenance.png",
+        "filename": "service-maintenance.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-package": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-package.png",
+        "filename": "service-package.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "conditions-header": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-conditions-header.png",
+        "filename": "conditions-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-1": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-1.png",
+        "filename": "condition-1.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-2": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-2.png",
+        "filename": "condition-2.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-3": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-3.png",
+        "filename": "condition-3.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-4": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-4.png",
+        "filename": "condition-4.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-5": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-5.png",
+        "filename": "condition-5.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-6": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-6.png",
+        "filename": "condition-6.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-7": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-7.png",
+        "filename": "condition-7.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-8": {
+        "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-8.png",
+        "filename": "condition-8.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      }
+    },
+    "captions": {
+      "cover-aerial": "Cover property aerial",
+      "warranty-header": "Warranty header property",
+      "cover-detail": "Cover fascia close-up",
+      "cover-thumb-1": "FASCIA & EAVES",
+      "cover-thumb-2": "PATIO COVER",
+      "cover-thumb-3": "REAR COVER VIEW",
+      "cover-thumb-4": "ROOF OVERVIEW",
+      "service-gutters": "Gutter system",
+      "service-fascia": "Fascia board",
+      "service-maintenance": "Roof maintenance",
+      "service-package": "Exterior package",
+      "conditions-header": "Conditions header property",
+      "condition-1": "Photo 1\nFront elevation",
+      "condition-2": "Photo 2\nSide elevation fascia line",
+      "condition-3": "Photo 3\nEave / fascia close-up",
+      "condition-4": "Photo 4\nRear pergola fascia deterioration",
+      "condition-5": "Photo 5\nRear patio cover overview",
+      "condition-6": "Photo 6\nRear patio cover front view",
+      "condition-7": "Photo 7\nMain roof overview",
+      "condition-8": "Photo 8\nFascia / gutter edge detail"
+    },
+    "pricingMode": "alternative",
+    "selectedServiceIds": [],
+    "total": null,
+    "wizardStep": 0,
+    "branding": {}
+  },
+  "photoCrops": {
+    "cover-aerial": {
+      "page": 1,
+      "rect": [
+        0,
+        438,
+        836,
+        836
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-aerial.png",
+      "reviewed": false
+    },
+    "warranty-header": {
+      "page": 4,
+      "rect": [
+        420,
+        220,
+        1103,
+        300
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-warranty-header.png",
+      "reviewed": false
+    },
+    "cover-detail": {
+      "page": 1,
+      "rect": [
+        685,
+        530,
+        1103,
+        836
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-detail.png",
+      "reviewed": false
+    },
+    "cover-thumb-1": {
+      "page": 1,
+      "rect": [
+        15,
+        850,
+        275,
+        990
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-1.png",
+      "reviewed": false
+    },
+    "cover-thumb-2": {
+      "page": 1,
+      "rect": [
+        287,
+        850,
+        547,
+        990
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-2.png",
+      "reviewed": false
+    },
+    "cover-thumb-3": {
+      "page": 1,
+      "rect": [
+        559,
+        850,
+        819,
+        990
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-3.png",
+      "reviewed": false
+    },
+    "cover-thumb-4": {
+      "page": 1,
+      "rect": [
+        831,
+        850,
+        1091,
+        990
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-cover-thumb-4.png",
+      "reviewed": false
+    },
+    "service-gutters": {
+      "page": 2,
+      "rect": [
+        40,
+        442,
+        538,
+        567
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-gutters.png",
+      "reviewed": false
+    },
+    "service-fascia": {
+      "page": 2,
+      "rect": [
+        566,
+        442,
+        1067,
+        567
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-fascia.png",
+      "reviewed": false
+    },
+    "service-maintenance": {
+      "page": 2,
+      "rect": [
+        40,
+        862,
+        538,
+        985
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-maintenance.png",
+      "reviewed": false
+    },
+    "service-package": {
+      "page": 2,
+      "rect": [
+        566,
+        862,
+        1067,
+        1000
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-service-package.png",
+      "reviewed": false
+    },
+    "conditions-header": {
+      "page": 3,
+      "rect": [
+        360,
+        190,
+        1080,
+        290
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-conditions-header.png",
+      "reviewed": false
+    },
+    "condition-1": {
+      "page": 3,
+      "rect": [
+        36,
+        445,
+        550,
+        595
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-1.png",
+      "reviewed": false
+    },
+    "condition-2": {
+      "page": 3,
+      "rect": [
+        562,
+        445,
+        1076,
+        595
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-2.png",
+      "reviewed": false
+    },
+    "condition-3": {
+      "page": 3,
+      "rect": [
+        36,
+        642,
+        550,
+        792
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-3.png",
+      "reviewed": false
+    },
+    "condition-4": {
+      "page": 3,
+      "rect": [
+        562,
+        642,
+        1076,
+        792
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-4.png",
+      "reviewed": false
+    },
+    "condition-5": {
+      "page": 3,
+      "rect": [
+        36,
+        839,
+        550,
+        989
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-5.png",
+      "reviewed": false
+    },
+    "condition-6": {
+      "page": 3,
+      "rect": [
+        562,
+        839,
+        1076,
+        989
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-6.png",
+      "reviewed": false
+    },
+    "condition-7": {
+      "page": 3,
+      "rect": [
+        36,
+        1036,
+        550,
+        1186
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-7.png",
+      "reviewed": false
+    },
+    "condition-8": {
+      "page": 3,
+      "rect": [
+        562,
+        1036,
+        1076,
+        1186
+      ],
+      "url": "/static/images/estimates/reference/fixture-gutters-fascia-maintenance-condition-8.png",
+      "reviewed": false
+    }
+  }
+}

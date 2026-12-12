@@ -1,14 +1,13 @@
-import time
-import uuid
 import asyncio
+import time
 import traceback
+import uuid
 from collections import deque
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
+from datetime import UTC, datetime
+
+import orjson
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import orjson
 
 from app.core.redis import get_redis, is_redis_available
 
@@ -17,7 +16,7 @@ RING_BUFFER_LIMIT = 200
 
 # ── In-Memory Telemetry Ring Buffer & Counters (Graceful Offline Fallback) ──
 in_memory_logs: deque = deque(maxlen=200)
-in_memory_counters: Dict[str, int] = {
+in_memory_counters: dict[str, int] = {
     "total_requests": 0,
     "total_errors": 0,
     "2xx": 0,
@@ -26,7 +25,7 @@ in_memory_counters: Dict[str, int] = {
     "5xx": 0,
 }
 in_memory_latencies: deque = deque(maxlen=1000)
-in_memory_rpm: Dict[int, int] = {}
+in_memory_rpm: dict[int, int] = {}
 
 async def _flush_telemetry_to_redis(
     log_entry: dict,
@@ -59,7 +58,7 @@ class TelemetryMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         req_id = str(uuid.uuid4())
         start_time = time.perf_counter()
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
         
         # Don't capture telemetry on internal health checks or developer log polling to avoid noise
         path = request.url.path
@@ -74,9 +73,7 @@ class TelemetryMiddleware(BaseHTTPMiddleware):
 
         # Detect Auth Type
         auth_info = "anonymous"
-        if "x-api-key" in request.headers:
-            auth_info = "api_key"
-        elif request.headers.get("authorization", "").startswith("Bearer rup_"):
+        if "x-api-key" in request.headers or request.headers.get("authorization", "").startswith("Bearer rup_"):
             auth_info = "api_key"
         elif "admin_session" in request.cookies:
             auth_info = "admin_session"
@@ -84,10 +81,10 @@ class TelemetryMiddleware(BaseHTTPMiddleware):
             auth_info = "developer"
 
         status_code = 500
-        error_msg: Optional[str] = None
-        tb_str: Optional[str] = None
-        response: Optional[Response] = None
-        unhandled_exc: Optional[Exception] = None
+        error_msg: str | None = None
+        tb_str: str | None = None
+        response: Response | None = None
+        unhandled_exc: Exception | None = None
         request.state.request_id = req_id
 
         from app.core.logging import request_id_ctx

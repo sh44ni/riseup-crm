@@ -11,7 +11,7 @@ export interface ToastItem {
   duration?: number;
 }
 
-export interface ToastContextType {
+interface ToastContextType {
   toast: {
     success: (message: string, duration?: number) => void;
     error: (message: string, duration?: number) => void;

@@ -81,7 +81,7 @@ export function ContractPreviewPanel({
 
   return (
     <div
-      className="w-full h-full bg-slate-200/70 flex flex-col items-center justify-center relative overflow-hidden select-none"
+      className="w-full h-full bg-slate-200/70 dark:bg-slate-950/80 flex flex-col items-center justify-center relative overflow-hidden select-none"
       ref={containerRef}
     >
       {/* Scaled Letter Canvas Sheet */}
@@ -112,17 +112,17 @@ export function ContractPreviewPanel({
       </div>
 
       {/* Bottom pagination & navigation pill bar (clean 11-page selector) */}
-      <div className="absolute bottom-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-xs px-3 py-1 rounded-full shadow-md text-xs text-slate-700 font-medium border border-slate-200 max-w-[95%] overflow-x-auto">
+      <div className="absolute bottom-3 flex items-center gap-1.5 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-full shadow-md text-xs text-slate-700 dark:text-slate-200 font-medium border border-slate-200/80 dark:border-white/10 max-w-[95%] overflow-x-auto">
         <button
           onClick={() => setActivePage((p) => Math.max(1, p - 1))}
           disabled={activePage <= 1}
-          className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Previous Page"
         >
           <ChevronLeft size={14} />
         </button>
 
-        <span className="text-[11px] font-bold text-slate-600 tracking-wider uppercase whitespace-nowrap px-1">
+        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-wider uppercase whitespace-nowrap px-1">
           Page {activePage} of {TOTAL_PAGES}
         </span>
 
@@ -133,8 +133,8 @@ export function ContractPreviewPanel({
               onClick={() => setActivePage(p)}
               className={`w-5 h-5 rounded-full text-[10px] font-bold transition-all ${
                 activePage === p
-                  ? 'bg-[#1a5ba5] text-white shadow-xs'
-                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                  ? 'bg-brand-600 text-white shadow-xs'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
               }`}
               title={`Jump to Page ${p}`}
             >
@@ -146,7 +146,7 @@ export function ContractPreviewPanel({
         <button
           onClick={() => setActivePage((p) => Math.min(TOTAL_PAGES, p + 1))}
           disabled={activePage >= TOTAL_PAGES}
-          className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Next Page"
         >
           <ChevronRight size={14} />
@@ -156,4 +156,4 @@ export function ContractPreviewPanel({
   );
 }
 
-export default ContractPreviewPanel;
+

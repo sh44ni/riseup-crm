@@ -4,10 +4,25 @@ import { TrendingUp, TrendingDown } from 'lucide-react';
 
 // ─── 500ms Intentional Hover Hook ──────────────────────────────────────────
 // Prevents accidental reveals when cursor sweeps across cards.
-export function useHoverDelay(openDelay = 500, closeDelay = 140) {
+function useHoverDelay(openDelay = 500, closeDelay = 140) {
   const [active, setActive] = useState(false);
   const openT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const dismissNow = useCallback(() => {
+    if (openT.current) clearTimeout(openT.current);
+    if (closeT.current) clearTimeout(closeT.current);
+    setActive(false);
+  }, []);
+
+  React.useEffect(() => {
+    window.addEventListener('dragstart', dismissNow, true);
+    window.addEventListener('mousedown', dismissNow, true);
+    return () => {
+      window.removeEventListener('dragstart', dismissNow, true);
+      window.removeEventListener('mousedown', dismissNow, true);
+    };
+  }, [dismissNow]);
 
   const onEnter = useCallback(() => {
     if (closeT.current) clearTimeout(closeT.current);
@@ -27,7 +42,7 @@ export function useHoverDelay(openDelay = 500, closeDelay = 140) {
 }
 
 // ─── Trend Delta Pill ──────────────────────────────────────────────────────
-export function TrendPill({
+function TrendPill({
   delta,
   suffix = '%',
   customLabel,
@@ -90,7 +105,7 @@ const DEFAULT_SPARKLINES: Record<string, { mini: string; line: string; area: str
   },
 };
 
-export function dataToMiniPath(data: number[] | undefined, width = 73, height = 28, pad = 2): string {
+function dataToMiniPath(data: number[] | undefined, width = 73, height = 28, pad = 2): string {
   const zeroY = height - pad - 2;
   if (!data || data.length < 2) return `M ${pad} ${zeroY} L ${width - pad} ${zeroY}`;
   const max = Math.max(...data);
@@ -117,7 +132,7 @@ export function dataToMiniPath(data: number[] | undefined, width = 73, height = 
   return d;
 }
 
-export function dataToPopoverPaths(data: number[] | undefined, width = 234, height = 64, padX = 6, padY = 6): {
+function dataToPopoverPaths(data: number[] | undefined, width = 234, height = 64, padX = 6, padY = 6): {
   line: string; area: string; dotCx: number; dotCy: number;
 } {
   const zeroY = height - padY - 2;
@@ -183,7 +198,7 @@ interface UniversalPopoverProps {
   onLeave: () => void;
 }
 
-export function StatCardPopover({
+function StatCardPopover({
   label,
   value,
   delta,
@@ -213,8 +228,8 @@ export function StatCardPopover({
   const left = Math.max(8, Math.min(rawLeft, window.innerWidth - popW - 8));
 
   const posStyle: React.CSSProperties = above
-    ? { position: 'fixed', bottom: window.innerHeight - rect.top + 8, left, width: popW, zIndex: 99998, transformOrigin: 'bottom center' }
-    : { position: 'fixed', top: rect.bottom + 8, left, width: popW, zIndex: 99998, transformOrigin: 'top center' };
+    ? { position: 'fixed', bottom: window.innerHeight - rect.top + 8, left, width: popW, zIndex: 9990, transformOrigin: 'bottom center' }
+    : { position: 'fixed', top: rect.bottom + 8, left, width: popW, zIndex: 9990, transformOrigin: 'top center' };
 
   const deltaPos = delta != null && delta > 0;
   const deltaNeg = delta != null && delta < 0;
@@ -354,8 +369,56 @@ export function StatCardPopover({
   );
 }
 
+function useCountUp(target: string | number, duration = 560): string | number {
+  const [display, setDisplay] = React.useState<string | number>(target);
+  const prevRef = useRef<number>(typeof target === 'number' ? 0 : 0);
+
+  React.useEffect(() => {
+    if (typeof target !== 'number' || Number.isNaN(target)) {
+      setDisplay(target);
+      return;
+    }
+    const isTestEnv =
+      (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test') ||
+      (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (isTestEnv) {
+      prevRef.current = target;
+      setDisplay(target);
+      return;
+    }
+
+    const from = prevRef.current;
+    const to = target;
+    prevRef.current = to;
+    if (from === to) {
+      setDisplay(to);
+      return;
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(from + (to - from) * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(to);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, duration]);
+
+  return display;
+}
+
 // ─── Universal Stat Card Props ─────────────────────────────────────────────
 export interface UniversalStatCardProps {
+  /** Counts without a time series should not imply a trend or pipeline share. */
+  summaryOnly?: boolean;
   label: string;
   value: string | number;
   delta?: number | null;
@@ -379,17 +442,19 @@ export interface UniversalStatCardProps {
   miniSvgPath?: string;
   sparklineData?: number[];
   isLoading?: boolean;
+  animationDelay?: number;
   className?: string;
   onClick?: () => void;
 }
 
 export function UniversalStatCard({
+  summaryOnly = false,
   label,
   value,
   delta,
   deltaLabel,
   icon: Icon,
-  iconGradient = 'from-[#1878B8] to-[#55C4F5]',
+  iconGradient = 'from-sky-600 to-sky-400',
   color = '#0284c7',
   hoverBorderColor = 'hover:border-sky-400',
   blurColor = 'bg-sky-400/15 group-hover:bg-sky-400/25',
@@ -407,19 +472,31 @@ export function UniversalStatCard({
   miniSvgPath,
   sparklineData,
   isLoading = false,
+  animationDelay = 0,
   className = '',
   onClick,
 }: UniversalStatCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const hover = useHoverDelay(500, 140);
+  const hover = useHoverDelay(450, 140);
+  const animatedValue = useCountUp(value);
 
-  const dynamicMini = sparklineData && sparklineData.length >= 2 ? dataToMiniPath(sparklineData) : '';
+  const hasVariance =
+    sparklineData &&
+    sparklineData.length >= 2 &&
+    Math.max(...sparklineData) !== Math.min(...sparklineData);
+
+  const dynamicMini = hasVariance ? dataToMiniPath(sparklineData) : '';
   const resolvedMiniPath =
     dynamicMini ||
     miniSvgPath ||
     (delta != null && delta < 0
       ? DEFAULT_SPARKLINES.downward.mini
-      : DEFAULT_SPARKLINES.upward.mini);
+      : Number(value) > 0
+      ? DEFAULT_SPARKLINES.upward.mini
+      : DEFAULT_SPARKLINES.steady.mini);
+
+  const endYMatch = resolvedMiniPath.trim().match(/([0-9.]+)\s*$/);
+  const miniEndY = endYMatch ? Math.max(3, Math.min(25, parseFloat(endYMatch[1]))) : 6;
 
   const dynamicPopover = sparklineData && sparklineData.length >= 2 ? dataToPopoverPaths(sparklineData) : null;
   const resolvedSvgLine = svgLine || dynamicPopover?.line;
@@ -436,65 +513,95 @@ export function UniversalStatCard({
         onMouseEnter={hover.onEnter}
         onMouseLeave={hover.onLeave}
         onClick={onClick}
-        className={`light-glass-card glossy-sheen rounded-xl p-2.5 flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all duration-200 cursor-default ${hoverBorderColor} text-slate-900 dark:text-slate-100 ${className}`}
+        style={{ animationDelay: `${animationDelay}ms` }}
+        className={`animate-card-enter light-glass-card glossy-sheen rounded-xl p-2.5 flex flex-col justify-between relative overflow-hidden group cursor-default ${hoverBorderColor} text-slate-900 dark:text-slate-100 ${className}`}
       >
-        {/* Glow orb */}
-        <div className={`absolute -top-6 -right-6 w-20 h-20 rounded-full blur-xl pointer-events-none transition-colors ${blurColor}`} />
+        {/* Ambient stage-colored top accent line */}
+        <div
+          className="absolute top-0 left-3 right-3 h-[2px] rounded-full opacity-65 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+          style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }}
+        />
 
-        {/* Top row: Icon + Delta Pill */}
+        {/* Glow orb */}
+        <div className={`absolute -top-6 -right-6 w-24 h-24 rounded-full blur-xl pointer-events-none transition-all duration-300 group-hover:scale-125 ${blurColor}`} />
+
+        {/* Top row: 3D Icon Badge + Delta Pill */}
         <div className="flex items-center justify-between relative z-10">
-          <div className={`w-7 h-7 rounded-lg bg-gradient-to-tr ${iconGradient} flex items-center justify-center text-white shadow-xs shrink-0 group-hover:scale-105 transition-transform`}>
+          <div
+            className={`w-7 h-7 rounded-lg bg-gradient-to-tr ${iconGradient} flex items-center justify-center text-white shadow-sm ring-1 ring-white/40 shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300`}
+          >
             <Icon size={13} className="stroke-[2.5]" />
           </div>
           <TrendPill delta={delta} customLabel={deltaLabel} />
         </div>
 
-        {/* Middle row: Big Metric + Mini Sparkline */}
+        {/* Middle row: Animated Big Metric + Living Mini Sparkline */}
         <div className="flex items-end justify-between mt-1.5 relative z-10">
           <div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-              {isLoading ? <StatSkeleton /> : value}
+            <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none tabular-nums group-hover:translate-x-0.5 transition-transform duration-200">
+              {isLoading ? <StatSkeleton /> : animatedValue}
             </div>
             <div className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mt-0.5 leading-tight">
               {label}
             </div>
           </div>
-          <div className="shrink-0 mb-0.5 opacity-90 group-hover:opacity-100 transition-opacity">
-            <svg className="w-14 h-6" viewBox="0 0 75 28" fill="none">
+          {!summaryOnly && <div className="shrink-0 mb-0.5 opacity-95 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300">
+            <svg className="w-15 h-6.5 overflow-visible" viewBox="0 0 75 28" fill="none">
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity="0.35" />
+                  <stop offset="0%" stopColor={color} stopOpacity="0.38" />
                   <stop offset="100%" stopColor={color} stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               <path d={`${resolvedMiniPath} L 73 28 L 2 28 Z`} fill={`url(#${gradId})`} />
-              <path d={resolvedMiniPath} stroke={color} strokeWidth="2" strokeLinecap="round" />
-              <circle cx="73" cy="3" r="2.2" fill={color} className="animate-pulse" />
+              <path
+                d={resolvedMiniPath}
+                stroke={color}
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                className="animate-sparkline-draw"
+              />
+              <circle cx="73" cy={miniEndY} r="3.8" fill={color} fillOpacity="0.22" className="animate-ping" />
+              <circle cx="73" cy={miniEndY} r="2.3" fill={color} stroke="#ffffff" strokeWidth="1" />
             </svg>
-          </div>
+          </div>}
         </div>
 
-        {/* Bottom row: Footnotes / progress */}
-        {(footnoteLeft || footnoteRight) && (
-          <div className="mt-1.5 pt-1.5 border-t border-slate-200/60 dark:border-white/10 relative z-10 flex items-center justify-between text-[8.5px]">
-            <span className="text-slate-500 dark:text-slate-400 font-semibold truncate max-w-[55%]">
-              {footnoteLeft}
+        {/* Bottom row: Footnotes & Animated Stage Progress Bar */}
+        {(footnoteLeft || footnoteRight || sharePct !== undefined) && (
+          <div className="mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-white/10 relative z-10 flex items-center justify-between gap-2 text-[8.5px]">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold truncate">
+              {footnoteLeft || stageLabel}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
-              {typeof footnoteRight === 'string' ? (
-                <span className="font-bold truncate max-w-[80px]" style={{ color }}>
-                  {footnoteRight}
-                </span>
-              ) : (
-                footnoteRight
-              )}
+              {footnoteRight ? (
+                typeof footnoteRight === 'string' ? (
+                  <span className="font-bold truncate max-w-[80px]" style={{ color }}>
+                    {footnoteRight}
+                  </span>
+                ) : (
+                  footnoteRight
+                )
+              ) : !summaryOnly ? (
+                <div className="flex items-center gap-1" title={`${Math.round(sharePct)}% of pipeline`}>
+                  <div className="w-11 h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden p-[0.5px]">
+                    <div
+                      className="h-full rounded-full transition-all duration-700 ease-out"
+                      style={{
+                        width: `${Math.max(Number(value) > 0 ? 14 : 4, Math.min(100, sharePct))}%`,
+                        backgroundColor: color,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
         )}
       </div>
 
       {/* Portal Popover */}
-      {hover.active && (
+      {hover.active && !summaryOnly && (
         <StatCardPopover
           label={label}
           value={value}
@@ -518,5 +625,3 @@ export function UniversalStatCard({
     </>
   );
 }
-
-export default UniversalStatCard;

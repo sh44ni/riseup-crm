@@ -1,8 +1,10 @@
 import base64
 import html
 import os
-from typing import Dict, Any, Optional, List
+from typing import Any
+
 import httpx
+
 from app.core.config import settings
 
 RESEND_API_URL = "https://api.resend.com/emails"
@@ -12,11 +14,11 @@ async def send_estimate_proposal_email(
     customer_name: str,
     estimate_number: str,
     pdf_bytes: bytes,
-    pdf_filename: Optional[str] = None,
-    subject: Optional[str] = None,
-    custom_message: Optional[str] = None,
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    pdf_filename: str | None = None,
+    subject: str | None = None,
+    custom_message: str | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends an estimate proposal email with the official PDF attached using the Resend API.
     """
@@ -136,26 +138,26 @@ async def send_estimate_proposal_email(
                 "recipient": to_email,
                 "filename": pdf_filename,
             }
-        else:
-            error_data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {"error": resp.text}
-            return {
-                "success": False,
-                "status_code": resp.status_code,
-                "error": error_data,
-                "recipient": to_email,
-            }
+        error_data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {"error": resp.text}
+        return {
+            "success": False,
+            "status_code": resp.status_code,
+            "error": error_data,
+            "recipient": to_email,
+        }
 
 
 async def send_customer_welcome_inquiry_email(
     to_email: str,
     customer_name: str,
-    service_type: Optional[str] = "Roofing Inquiry",
-    city_or_address: Optional[str] = "San Diego County, CA",
-    custom_message: Optional[str] = None,
-    estimate_range: Optional[str] = None,
-    form_type: Optional[str] = "contact",
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    service_type: str | None = "Roofing Inquiry",
+    city_or_address: str | None = "San Diego County, CA",
+    custom_message: str | None = None,
+    estimate_range: str | None = None,
+    form_type: str | None = "contact",
+    api_key: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends an immediate, branded Welcome & Confirmation email to a homeowner
     who submitted a contact query or estimate request on the website.
@@ -170,9 +172,9 @@ async def send_customer_welcome_inquiry_email(
     clean_custom_msg = html.escape(str(custom_message.strip())) if custom_message and custom_message.strip() else ""
     clean_estimate_range = html.escape(str(estimate_range)) if estimate_range else None
 
-    subject = f"Thank you for contacting Rise Up Roofing - Project Inquiry Received"
+    subject = "Thank you for contacting Rise Up Roofing - Project Inquiry Received"
     if form_type in ("estimator", "estimator_full", "calculator"):
-        subject = f"Your Instant Roofing Estimate Details - Rise Up Roofing & Construction"
+        subject = "Your Instant Roofing Estimate Details - Rise Up Roofing & Construction"
 
     range_banner = ""
     if clean_estimate_range:
@@ -271,6 +273,9 @@ async def send_customer_welcome_inquiry_email(
         "Content-Type": "application/json",
     }
 
+    if idempotency_key:
+        headers['Idempotency-Key'] = idempotency_key
+
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(RESEND_API_URL, json=payload, headers=headers)
@@ -286,12 +291,12 @@ async def send_contract_email(
     customer_name: str,
     contract_number: str,
     pdf_bytes: bytes,
-    pdf_filename: Optional[str] = None,
-    subject: Optional[str] = None,
-    custom_message: Optional[str] = None,
-    signing_url: Optional[str] = None,
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    pdf_filename: str | None = None,
+    subject: str | None = None,
+    custom_message: str | None = None,
+    signing_url: str | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends a Home Improvement Contract email with the PDF attached via the Resend API,
     and a direct link to the digital contract signing wizard.
@@ -416,34 +421,34 @@ async def send_contract_email(
                 "recipient": to_email,
                 "filename": pdf_filename,
             }
-        else:
-            error_data = (
-                resp.json()
-                if resp.headers.get("content-type", "").startswith("application/json")
-                else {"error": resp.text}
-            )
-            return {
-                "success": False,
-                "status_code": resp.status_code,
-                "error": error_data,
-                "recipient": to_email,
-            }
+        error_data = (
+            resp.json()
+            if resp.headers.get("content-type", "").startswith("application/json")
+            else {"error": resp.text}
+        )
+        return {
+            "success": False,
+            "status_code": resp.status_code,
+            "error": error_data,
+            "recipient": to_email,
+        }
 
 
 async def send_internal_lead_alert_email(
     lead_id: int | str,
     customer_name: str,
-    phone: Optional[str] = None,
-    email: Optional[str] = None,
-    address: Optional[str] = None,
-    city: Optional[str] = None,
-    service_type: Optional[str] = "Roofing Project",
-    estimated_value: Optional[float] = None,
-    notes: Optional[str] = None,
-    source_detail: Optional[str] = "Website Form",
-    priority: Optional[str] = "high",
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    phone: str | None = None,
+    email: str | None = None,
+    address: str | None = None,
+    city: str | None = None,
+    service_type: str | None = "Roofing Project",
+    estimated_value: float | None = None,
+    notes: str | None = None,
+    source_detail: str | None = "Website Form",
+    priority: str | None = "high",
+    api_key: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends an immediate, high-priority alert to the internal sales/estimating team
     when a new inquiry or estimate request is submitted from the website.
@@ -467,7 +472,7 @@ async def send_internal_lead_alert_email(
     subject = f"🚨 New Lead Alert: {safe_name} – {safe_service} ({val_str})"
 
     location_str = html.escape(f"{address or ''}, {city or 'Oceanside'}".strip(", "))
-    crm_pipeline_url = f"https://crm.riseuprac.com/pipeline"
+    crm_pipeline_url = "https://crm.riseuprac.com/pipeline"
 
     html_body = f"""
     <!DOCTYPE html>
@@ -571,6 +576,9 @@ async def send_internal_lead_alert_email(
         "Content-Type": "application/json",
     }
 
+    if idempotency_key:
+        headers['Idempotency-Key'] = idempotency_key
+
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(RESEND_API_URL, json=payload, headers=headers)
@@ -586,8 +594,8 @@ async def send_team_invitation_email(
     role_name: str,
     accept_url: str,
     expires_at: str,
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    api_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends a branded team invitation email via Resend to a newly invited user.
     From: verification@riseuprac.com
@@ -598,7 +606,9 @@ async def send_team_invitation_email(
 
     inviter_name = html.escape(str(inviter_name or "A team administrator"))
     role_name = html.escape(str(role_name or "Team Member"))
-    expires_at = html.escape(str(expires_at or "48 hours"))
+    expires_at = html.escape(str(expires_at or "7 days"))
+    escaped_to_email = html.escape(str(to_email or "").strip())
+    plain_accept_url = html.escape(str(accept_url or f"{settings.CRM_FRONTEND_URL}/accept-invite").split("?")[0])
 
     subject = "You've been invited to join Rise Up Roofing"
 
@@ -625,29 +635,35 @@ async def send_team_invitation_email(
           <h2 style="font-size: 22px; font-weight: 800; color: #091b36; margin: 0 0 16px 0;">You're Invited to Join the Team!</h2>
 
           <p style="font-size: 14px; color: #334155; margin: 0 0 12px 0;">
-            <strong>{inviter_name}</strong> has invited you to join <strong>Rise Up Roofing &amp; Construction</strong> on our team management platform.
+            <strong>{inviter_name}</strong> has invited you to join <strong>Rise Up Roofing &amp; Construction</strong> on our CRM platform.
           </p>
 
-          <!-- Role Assignment Card -->
+          <!-- Role & Invited Email Card -->
           <div style="margin: 20px 0; padding: 16px; background-color: #f0f9ff; border-radius: 10px; border: 1px solid #bae6fd;">
             <div style="font-size: 11px; font-weight: 800; color: #0369a1; text-transform: uppercase; letter-spacing: 0.08em;">Your Assigned Role</div>
             <div style="font-size: 18px; font-weight: 900; color: #0c4a6e; margin-top: 4px;">{role_name}</div>
-            <div style="font-size: 11px; color: #0284c7; margin-top: 2px;">You'll inherit this role's permissions immediately upon joining.</div>
+            <div style="font-size: 12px; color: #0369a1; margin-top: 8px; padding-top: 8px; border-top: 1px solid #bae6fd;">
+              Invited Email Address: <strong style="font-family: monospace; color: #0c4a6e;">{escaped_to_email}</strong>
+            </div>
           </div>
 
           <p style="font-size: 14px; color: #334155; margin: 16px 0;">
-            Click the button below to set up your name, profile photo, and password. It only takes a minute.
+            Click the button below to open the registration page and <strong>sign up using the same email address where you received this invitation (<span style="font-family: monospace;">{escaped_to_email}</span>)</strong>. Once you enter your details and create a password, a 6-digit verification code will be sent to this inbox to confirm your identity and activate your account.
           </p>
 
           <!-- CTA Button -->
           <div style="text-align: center; margin: 32px 0;">
-            <a href="{accept_url}" style="display: inline-block; background: linear-gradient(135deg, #E06800, #FF8A00); color: #ffffff; font-size: 15px; font-weight: 800; text-decoration: none; padding: 16px 36px; border-radius: 10px; box-shadow: 0 4px 16px rgba(224,104,0,0.35); text-transform: uppercase; letter-spacing: 0.05em;">
-              Accept Invitation &amp; Join Team
+            <a href="{plain_accept_url}" style="display: inline-block; background: linear-gradient(135deg, #E06800, #FF8A00); color: #ffffff; font-size: 15px; font-weight: 800; text-decoration: none; padding: 16px 36px; border-radius: 10px; box-shadow: 0 4px 16px rgba(224,104,0,0.35); text-transform: uppercase; letter-spacing: 0.05em;">
+              Complete Your Team Sign-Up
             </a>
           </div>
 
+          <p style="font-size: 12px; color: #64748b; text-align: center; margin: 0 0 8px 0;">
+            Registration Link: <a href="{plain_accept_url}" style="color: #0284c7; text-decoration: underline;">{plain_accept_url}</a>
+          </p>
+
           <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 8px 0 0 0;">
-            This invitation link will expire on <strong style="color: #64748b;">{expires_at}</strong>.
+            This invitation will expire on <strong style="color: #64748b;">{expires_at}</strong>.
           </p>
 
           <!-- Footer Contact -->
@@ -693,9 +709,9 @@ async def send_team_invitation_email(
 async def send_otp_verification_email(
     to_email: str,
     otp: str,
-    recipient_name: Optional[str] = "Team Member",
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    recipient_name: str | None = "Team Member",
+    api_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends a branded 6-digit OTP verification code via Resend to verify an invited
     user's identity during initial login / setup.
@@ -792,11 +808,11 @@ async def send_invoice_email(
     amount_due: float,
     due_date: str,
     pdf_bytes: bytes,
-    pdf_filename: Optional[str] = None,
-    subject: Optional[str] = None,
-    custom_message: Optional[str] = None,
-    api_key: Optional[str] = None,
-) -> Dict[str, Any]:
+    pdf_filename: str | None = None,
+    subject: str | None = None,
+    custom_message: str | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any]:
     """
     Sends an official invoice email with the PDF attached using the Resend API.
     """

@@ -4,6 +4,7 @@ from app.utils.formatting import (
     format_person_name,
     format_street_address,
     format_city_name,
+    format_state_code,
     format_zip_code,
 )
 
@@ -52,6 +53,8 @@ class TestPersonNameFormatting:
         assert format_person_name("") == ""
         assert format_person_name(None) == ""
         assert format_person_name("   ") == ""
+        assert format_person_name("e2e lead 1791") == "E2E Lead 1791"
+        assert format_person_name("sunset hoa llc") == "Sunset HOA LLC"
 
 
 class TestAddressFormatting:
@@ -65,6 +68,8 @@ class TestAddressFormatting:
 
     def test_directionals(self):
         assert format_street_address("123 n coast hwy") == "123 N Coast Hwy"
+        assert format_street_address("123 west street") == "123 West St"
+        assert format_street_address("900 court street") == "900 Court St"
         assert format_street_address("456 elm st nw") == "456 Elm St NW"
         assert format_street_address("789 s mission rd") == "789 S Mission Rd"
         assert format_street_address("101 se 3rd ave") == "101 SE 3rd Ave"
@@ -95,12 +100,16 @@ class TestAddressFormatting:
 class TestCityAndZipFormatting:
     def test_cities(self):
         assert format_city_name("oceanside") == "Oceanside"
+        assert format_city_name("Oceanside, CA") == "Oceanside"
+        assert format_city_name("Oceanside, CA, CA") == "Oceanside"
         assert format_city_name("san diego") == "San Diego"
         assert format_city_name("la jolla") == "La Jolla"
         assert format_city_name("rancho santa fe") == "Rancho Santa Fe"
         assert format_city_name("solana beach") == "Solana Beach"
         assert format_city_name("al khoud") == "Al Khoud"
         assert format_city_name("  encinitas  ") == "Encinitas"
+        assert format_state_code("california") == "CA"
+        assert format_state_code("ca") == "CA"
 
     def test_zip_codes(self):
         assert format_zip_code("92054") == "92054"

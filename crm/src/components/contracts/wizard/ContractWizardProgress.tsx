@@ -10,7 +10,7 @@ export function ContractWizardProgress({ currentStep, totalSteps, stepLabel }: C
   return (
     <div className="flex items-center gap-3">
       <div className="flex flex-col gap-1">
-        <div className="text-sm font-bold text-slate-800">{stepLabel}</div>
+        <div className="text-sm font-bold text-slate-800 dark:text-slate-100">{stepLabel}</div>
         <div className="flex items-center gap-1.5">
           {Array.from({ length: totalSteps }).map((_, i) => {
             const isCompleted = i < currentStep;
@@ -18,16 +18,16 @@ export function ContractWizardProgress({ currentStep, totalSteps, stepLabel }: C
 
             let classes = 'w-2 h-2 rounded-full transition-all duration-300';
             if (isCurrent) {
-              classes += ' bg-[#091b36] scale-125';
+              classes += ' bg-slate-900 dark:bg-sky-400 scale-125';
             } else if (isCompleted) {
-              classes += ' bg-[#00b0ed]';
+              classes += ' bg-sky-500';
             } else {
-              classes += ' border border-slate-300 bg-transparent';
+              classes += ' border border-slate-300 dark:border-slate-600 bg-transparent';
             }
 
             return <div key={i} className={classes} />;
           })}
-          <span className="text-[10px] text-slate-400 font-medium ml-1">
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium ml-1">
             {currentStep + 1}/{totalSteps}
           </span>
         </div>
@@ -36,4 +36,4 @@ export function ContractWizardProgress({ currentStep, totalSteps, stepLabel }: C
   );
 }
 
-export default ContractWizardProgress;
+

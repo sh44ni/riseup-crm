@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Camera,
   Trash2,
@@ -17,11 +18,15 @@ import {
   Calendar,
   Clock,
   Check,
+  MessageSquare,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { DevBadge } from '@/components/common/DevBadge';
 import { isDevEmail } from '@/utils/devUtils';
 import { api, API_ORIGIN } from '@/lib/api';
+import { formatPhoneNumber, getPasswordStrength } from '@/components/profile/profileUtils';
+import { UserWarrantySignatureSection } from './UserWarrantySignatureSection';
 
 export function UserProfileTab() {
   const { user, updateUserProfile } = useAuth();
@@ -29,6 +34,7 @@ export function UserProfileTab() {
   // Profile fields state
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [smsConsent, setSmsConsent] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
   const [profileErrorMsg, setProfileErrorMsg] = useState('');
@@ -52,40 +58,19 @@ export function UserProfileTab() {
     if (user) {
       setName(user.name || '');
       setPhone(user.phone || '');
+      const userWithConsent = user as { sms_consent?: boolean };
+      const storedConsent = localStorage.getItem(`crm_sms_consent_${user.id || 'default'}`);
+      setSmsConsent(
+        typeof userWithConsent.sms_consent === 'boolean'
+          ? userWithConsent.sms_consent
+          : storedConsent === 'true'
+      );
     }
   }, [user]);
-
-  // Format phone number utility: (XXX) XXX-XXXX
-  const formatPhoneNumber = (value: string) => {
-    if (!value) return value;
-    const phoneNumber = value.replace(/[^\d]/g, '');
-    const phoneNumberLength = phoneNumber.length;
-    if (phoneNumberLength < 4) return phoneNumber;
-    if (phoneNumberLength < 7) {
-      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
-    }
-    return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
-  };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatPhoneNumber(e.target.value);
     setPhone(formatted);
-  };
-
-  // Password Strength Calculation
-  const getPasswordStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: 'None', color: 'bg-slate-200' };
-    let score = 0;
-    if (pass.length >= 6) score += 1;
-    if (pass.length >= 8) score += 1;
-    if (/[A-Z]/.test(pass) && /[a-z]/.test(pass)) score += 1;
-    if (/\d/.test(pass)) score += 1;
-    if (/[!@#$%^&*(),.?":{}|<>]/.test(pass)) score += 1;
-
-    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-rose-500', textColor: 'text-rose-600' };
-    if (score <= 3) return { score: 2, label: 'Medium', color: 'bg-amber-500', textColor: 'text-amber-600' };
-    if (score <= 4) return { score: 3, label: 'Good', color: 'bg-sky-500', textColor: 'text-sky-600' };
-    return { score: 4, label: 'Strong', color: 'bg-emerald-500', textColor: 'text-emerald-600' };
   };
 
   const strength = getPasswordStrength(newPassword);
@@ -115,8 +100,8 @@ export function UserProfileTab() {
         updateUserProfile({ avatar_url: fullUrl });
         setProfileSuccessMsg('Profile photo updated successfully!');
       }
-    } catch (err: any) {
-      setAvatarErrorMsg(err.message || 'Failed to upload photo.');
+    } catch (err: unknown) {
+      setAvatarErrorMsg(err instanceof Error ? err.message : 'Failed to upload photo.');
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -133,14 +118,14 @@ export function UserProfileTab() {
         updateUserProfile({ avatar_url: undefined });
         setProfileSuccessMsg('Custom photo removed.');
       }
-    } catch (err: any) {
-      setAvatarErrorMsg(err.message || 'Failed to remove photo.');
+    } catch (err: unknown) {
+      setAvatarErrorMsg(err instanceof Error ? err.message : 'Failed to remove photo.');
     } finally {
       setIsUploadingAvatar(false);
     }
   };
 
-  // Save Profile Info (Name & Phone)
+  // Save Profile Info (Name, Phone & SMS Consent)
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -153,12 +138,15 @@ export function UserProfileTab() {
     setIsSavingProfile(true);
 
     try {
-      const res = await api.updateProfile({
+      const payload: Parameters<typeof api.updateProfile>[0] & { sms_consent?: boolean } = {
         name: name.trim(),
         phone: phone.trim() || undefined,
-      });
+        sms_consent: smsConsent,
+      };
+      const res = await api.updateProfile(payload);
 
       if (res.ok) {
+        localStorage.setItem(`crm_sms_consent_${user?.id || 'default'}`, String(smsConsent));
         updateUserProfile({
           name: name.trim(),
           phone: phone.trim() || undefined,
@@ -166,8 +154,8 @@ export function UserProfileTab() {
         setProfileSuccessMsg('Profile details saved successfully!');
         setTimeout(() => setProfileSuccessMsg(''), 4000);
       }
-    } catch (err: any) {
-      setProfileErrorMsg(err.message || 'Failed to update profile.');
+    } catch (err: unknown) {
+      setProfileErrorMsg(err instanceof Error ? err.message : 'Failed to update profile.');
     } finally {
       setIsSavingProfile(false);
     }
@@ -238,7 +226,7 @@ export function UserProfileTab() {
       <div className="light-glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <div className="relative group shrink-0">
-            <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center font-black text-white text-3xl shadow-md border-2 border-white dark:border-slate-800 overflow-hidden">
+            <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] flex items-center justify-center font-black text-white text-3xl shadow-md border-2 border-white dark:border-slate-800 overflow-hidden">
               {avatarSrc ? (
                 <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
               ) : (
@@ -275,7 +263,7 @@ export function UserProfileTab() {
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <h2 className="text-xl font-black text-slate-900 dark:text-white leading-tight">{displayName}</h2>
               {isDevEmail(user?.email) && <DevBadge size="sm" />}
-              <span className="px-2.5 py-0.5 rounded-full bg-[#1878B8]/10 text-[#1878B8] dark:text-sky-400 border border-[#1878B8]/20 dark:border-sky-500/30 text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#087CAE]/10 text-[#087CAE] dark:text-sky-400 border border-[#087CAE]/20 dark:border-sky-500/30 text-xs font-bold">
                 {roleTitle}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 text-xs font-bold">
@@ -289,7 +277,7 @@ export function UserProfileTab() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploadingAvatar}
-                className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#1878B8] dark:hover:border-sky-400 hover:text-[#1878B8] dark:hover:text-sky-400 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-2xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#087CAE] dark:hover:border-sky-400 hover:text-[#087CAE] dark:hover:text-sky-400 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-2xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Camera size={14} />
                 <span>{isUploadingAvatar ? 'Uploading...' : 'Upload New Photo'}</span>
@@ -322,7 +310,7 @@ export function UserProfileTab() {
       <div className="light-glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs">
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200/70 dark:border-white/10">
-            <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-400 flex items-center justify-center">
               <User size={18} />
             </div>
             <div>
@@ -353,7 +341,7 @@ export function UserProfileTab() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
                 />
                 <User size={14} className="absolute left-3 top-3 text-slate-400" />
               </div>
@@ -367,7 +355,7 @@ export function UserProfileTab() {
                   value={phone}
                   onChange={handlePhoneChange}
                   placeholder="(760) 555-0123"
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
                 />
                 <Phone size={14} className="absolute left-3 top-3 text-slate-400" />
               </div>
@@ -391,13 +379,57 @@ export function UserProfileTab() {
                 <Mail size={14} className="absolute left-3 top-3 text-slate-400" />
               </div>
             </div>
+
+            {/* Optional SMS Notification Consent */}
+            <div className="md:col-span-2 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-white/10 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+                  <MessageSquare size={14} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
+                  <span>Internal SMS Operational Notifications</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                  Optional
+                </span>
+              </div>
+
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={smsConsent}
+                  onChange={(e) => setSmsConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#087CAE] focus:ring-[#087CAE] cursor-pointer shrink-0"
+                />
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  By opting in, I agree to receive automated internal SMS notifications from Rise Up Roofing
+                  &amp; Construction, including new lead alerts, lead assignments, follow-up reminders, and
+                  urgent operational notifications. Message frequency may vary. Message and data rates may
+                  apply. Reply STOP to opt out or HELP for help. My mobile information and SMS consent will not
+                  be shared with third parties for promotional or marketing purposes.
+                </span>
+              </label>
+
+              <div className="pt-1.5 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Providing a phone number alone does not constitute SMS consent.
+                </span>
+                <Link
+                  to="/sms-privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#087CAE] dark:text-sky-400 hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Internal Employee SMS Privacy Policy</span>
+                  <ExternalLink size={11} />
+                </Link>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end pt-2">
             <button
               type="submit"
               disabled={isSavingProfile}
-              className="px-5 py-2.5 rounded-xl bg-[#1878B8] hover:bg-[#14649a] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl bg-[#087CAE] hover:bg-[#14649a] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSavingProfile ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
               <span>Save Contact Changes</span>
@@ -405,6 +437,9 @@ export function UserProfileTab() {
           </div>
         </form>
       </div>
+
+      {/* SECTION 2.5: DEDICATED WARRANTY REPRESENTATIVE SIGNATURE */}
+      <UserWarrantySignatureSection />
 
       {/* SECTION 3: SECURITY & PASSWORD */}
       <div className="light-glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs">
@@ -442,7 +477,7 @@ export function UserProfileTab() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter current password"
-                  className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+                  className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
                 />
                 <Lock size={14} className="absolute left-3 top-3 text-slate-400" />
                 <button
@@ -464,7 +499,7 @@ export function UserProfileTab() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
                   />
                   <KeyRound size={14} className="absolute left-3 top-3 text-slate-400" />
                   <button
@@ -485,7 +520,7 @@ export function UserProfileTab() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-type new password"
-                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
                   />
                   <Lock size={14} className="absolute left-3 top-3 text-slate-400" />
                 </div>

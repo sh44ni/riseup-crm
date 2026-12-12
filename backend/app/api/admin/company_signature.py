@@ -13,7 +13,7 @@ save is logged as "configured"; every later change must include a reason.
 """
 
 import re
-from typing import Literal, Optional
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
@@ -48,8 +48,8 @@ class UpdateCompanySignatureRequest(BaseModel):
     signer_title: str = Field(..., min_length=2, max_length=100)
     signature_type: Literal["typed", "drawn"]
     signature_data: str = Field(..., min_length=1, max_length=MAX_DRAWN_DATA_LENGTH)
-    reason: Optional[str] = Field(None, max_length=500)
-    expected_version: Optional[int] = Field(None, ge=0)
+    reason: str | None = Field(None, max_length=500)
+    expected_version: int | None = Field(None, ge=0)
 
     @field_validator("signer_name", "signer_title", "signature_data")
     @classmethod
@@ -61,7 +61,7 @@ class UpdateCompanySignatureRequest(BaseModel):
 
     @field_validator("reason")
     @classmethod
-    def _strip_reason(cls, v: Optional[str]) -> Optional[str]:
+    def _strip_reason(cls, v: str | None) -> str | None:
         v = (v or "").strip()
         return v or None
 

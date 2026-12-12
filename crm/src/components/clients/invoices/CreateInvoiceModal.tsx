@@ -17,7 +17,9 @@ import {
   Search,
   BookOpen,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Client360Record, InvoiceLineItem, InvoiceItemType } from '@/types/client360Types';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import {
   createClientInvoice,
   sendInvoiceEmail,
@@ -40,12 +42,33 @@ import {
   newMethodEntry,
   methodsToPayload,
 } from './invoiceCatalog';
+import { CrmSelect } from '../../common/CrmSelect';
+import { CrmDatePicker } from '../../common/CrmDatePicker';
+
+function toNumericJobId(id: string | number | undefined | null): number | null {
+  if (typeof id === 'number' && Number.isInteger(id) && id > 0) return id;
+  if (typeof id === 'string' && /^\d+$/.test(id.trim())) {
+    const parsed = Number(id.trim());
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+}
+
+interface InvoiceJobItem {
+  id: string | number;
+  jobNumber?: string;
+  job_number?: string;
+  serviceType?: string;
+  title?: string;
+  status?: string;
+  contractValue?: number;
+}
 
 interface CreateInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
   client: Client360Record;
-  onInvoiceCreated?: (invoice: any) => void;
+  onInvoiceCreated?: (invoice: unknown) => void;
 }
 
 const PRESET_MILESTONES = [
@@ -97,7 +120,7 @@ function Section({
   return (
     <section
       aria-label={title}
-      className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/[0.03]"
+      className="rounded-2xl modal-inner-tile"
     >
       <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
         <div className="flex items-start gap-3 min-w-0">
@@ -138,6 +161,7 @@ export function CreateInvoiceModal({
   client,
   onInvoiceCreated,
 }: CreateInvoiceModalProps) {
+  const queryClient = useQueryClient();
   const [milestoneName, setMilestoneName] = useState('Scope & Services (Full Contract)');
   const [paymentTerms, setPaymentTerms] = useState('Due Upon Receipt');
   const [dueDate, setDueDate] = useState('');
@@ -203,15 +227,13 @@ export function CreateInvoiceModal({
     setDepositEnabled(false);
     setDepositValue(0);
 
-    const availableJobs =
-      client.jobs || (client.activeJob ? [{ id: client.activeJob.jobId, status: 'active' }] : []);
-    const firstJob = availableJobs.find((j: any) => j.status !== 'cancelled');
-    if (firstJob) {
-      const jid = parseInt(String(firstJob.id).replace(/\D/g, ''), 10);
-      setSelectedJobId(isNaN(jid) ? null : jid);
-    } else {
-      setSelectedJobId(null);
-    }
+    const availableJobs: InvoiceJobItem[] =
+      client.jobs ||
+      (client.activeJob
+        ? [{ id: client.activeJob.id ?? client.activeJob.jobId, status: 'active' }]
+        : []);
+    const firstJob = availableJobs.find((j) => j.status !== 'cancelled');
+    setSelectedJobId(firstJob ? toNumericJobId(firstJob.id) : null);
     setLineItems([blankItem()]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
@@ -221,8 +243,11 @@ export function CreateInvoiceModal({
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || isSubmitting) return;
-      if (catalogOpen) setCatalogOpen(false);
-      else onClose();
+      if (catalogOpen) {
+        setCatalogOpen(false);
+        return;
+      }
+      onClose();
     };
     const original = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -396,12 +421,16 @@ export function CreateInvoiceModal({
       }
 
       setSuccessInfo({ invoiceNumber: newInvoice.invoice_number, pdfUrl: pdfUrl || undefined, sent: emailSent });
+      await invalidateCrmGraph(queryClient, 'invoice', {
+        clientId: client.id,
+        jobId: selectedJobId || undefined,
+      });
       onInvoiceCreated?.(newInvoice);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMsg(
-        err?.response?.data?.detail ||
-          err?.message ||
-          'Failed to create invoice. Please check the details and try again.'
+        err instanceof Error
+          ? err.message
+          : 'Failed to create invoice. Please check the details and try again.'
       );
     } finally {
       setIsSubmitting(false);
@@ -410,25 +439,25 @@ export function CreateInvoiceModal({
 
   if (!isOpen) return null;
 
-  const jobs: any[] =
+  const jobs: InvoiceJobItem[] =
     client.jobs ||
     (client.activeJob
-      ? [{ id: client.activeJob.jobId, jobNumber: client.activeJob.jobId, serviceType: client.activeJob.title, contractValue: client.activeJob.contractValue }]
+      ? [{ id: client.activeJob.id ?? client.activeJob.jobId, jobNumber: client.activeJob.jobId, serviceType: client.activeJob.title, contractValue: client.activeJob.contractValue }]
       : []);
 
   return createPortal(
     <div
       onClick={() => !isSubmitting && onClose()}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-md modal-backdrop-enter animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-50 dark:bg-[#0B1320] rounded-3xl border border-white/60 dark:border-white/10 w-full max-w-5xl shadow-[0_25px_80px_rgba(15,23,42,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[94vh] animate-in zoom-in-95 duration-150"
+        className="modal-glass-shell modal-spring-enter rounded-3xl border border-white/60 dark:border-white/10 w-full max-w-5xl shadow-[0_25px_80px_rgba(15,23,42,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[94vh]"
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="shrink-0 px-6 py-4 border-b border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0B1320] flex items-center justify-between gap-4">
+        <div className="shrink-0 px-6 py-4 border-b border-slate-200/80 dark:border-white/10 bg-white/40 dark:bg-white/[0.02] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-brand-500 to-sky-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
               <FileText size={20} />
@@ -558,20 +587,16 @@ export function CreateInvoiceModal({
                         </div>
                         <div>
                           <label htmlFor="inv-terms" className={labelCls}>Payment Terms</label>
-                          <select
+                          <CrmSelect
                             id="inv-terms"
                             value={paymentTerms}
-                            onChange={(e) => setPaymentTerms(e.target.value)}
-                            className={`${inputCls} cursor-pointer`}
-                          >
-                            {PAYMENT_TERMS_OPTIONS.map((t) => (
-                              <option key={t} value={t}>{t}</option>
-                            ))}
-                          </select>
+                            onChange={setPaymentTerms}
+                            options={PAYMENT_TERMS_OPTIONS}
+                          />
                         </div>
                         <div>
                           <label htmlFor="inv-due" className={labelCls}>Due Date</label>
-                          <input id="inv-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
+                          <CrmDatePicker id="inv-due" value={dueDate} onChange={setDueDate} />
                         </div>
                       </div>
 
@@ -596,23 +621,24 @@ export function CreateInvoiceModal({
                       {jobs.length > 0 && (
                         <div>
                           <label htmlFor="inv-job" className={labelCls}>Linked Job <span className="font-normal text-slate-400">(optional)</span></label>
-                          <select
+                          <CrmSelect
                             id="inv-job"
-                            value={selectedJobId || ''}
-                            onChange={(e) => setSelectedJobId(e.target.value ? Number(e.target.value) : null)}
-                            className={`${inputCls} cursor-pointer`}
-                          >
-                            <option value="">Direct Client Invoice (no job linked)</option>
-                            {jobs.map((job: any) => {
-                              const jid = parseInt(String(job.id).replace(/\D/g, ''), 10);
-                              return (
-                                <option key={job.id} value={isNaN(jid) ? '' : jid}>
-                                  {job.jobNumber || `Job #${job.id}`} — {job.serviceType || job.title || 'Roof Replacement'} (
-                                  {job.contractValue ? `$${Number(job.contractValue).toLocaleString()}` : 'N/A'})
-                                </option>
-                              );
-                            })}
-                          </select>
+                            value={selectedJobId ? String(selectedJobId) : ''}
+                            onChange={(val) => setSelectedJobId(val ? Number(val) : null)}
+                            options={[
+                              { value: '', label: 'Direct Client Invoice (no job linked)' },
+                              ...jobs.map((j) => {
+                                const jid = toNumericJobId(j.id);
+                                return {
+                                  value: jid ? String(jid) : '',
+                                  label: `${j.title || j.serviceType || 'Roof Replacement'}${
+                                    j.status ? ` (${j.status.replace(/_/g, ' ')})` : ''
+                                  }`,
+                                  badge: j.job_number || j.jobNumber || `Job #${j.id}`,
+                                };
+                              }),
+                            ]}
+                          />
                         </div>
                       )}
                     </div>
@@ -636,7 +662,7 @@ export function CreateInvoiceModal({
                             <span>Add from catalog</span>
                           </button>
                           {catalogOpen && (
-                            <div className="absolute right-0 top-full mt-2 z-20 w-[min(420px,calc(100vw-3rem))] rounded-xl bg-white dark:bg-[#111b2b] border border-slate-200 dark:border-white/10 shadow-2xl p-2">
+                            <div className="absolute right-0 top-full mt-2 z-50 w-[min(420px,calc(100vw-3rem))] rounded-xl glass-popover-menu animate-in fade-in zoom-in-95 duration-150 p-2">
                               <div className="relative p-1">
                                 <Search size={13} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <input
@@ -720,16 +746,12 @@ export function CreateInvoiceModal({
                                 onChange={(e) => updateItem(index, { quantity: e.target.value as unknown as number })}
                                 className={numCls}
                               />
-                              <select
-                                aria-label={`Item ${index + 1} unit`}
+                              <CrmSelect
+                                size="xs"
                                 value={raw.unit || 'ea'}
-                                onChange={(e) => updateItem(index, { unit: e.target.value })}
-                                className={`${inputCls} cursor-pointer`}
-                              >
-                                {INVOICE_UNITS.map((u) => (
-                                  <option key={u} value={u}>{u}</option>
-                                ))}
-                              </select>
+                                onChange={(val) => updateItem(index, { unit: val })}
+                                options={INVOICE_UNITS.map((u) => ({ value: u, label: u }))}
+                              />
                               <input
                                 type="number"
                                 min="0"
@@ -760,16 +782,16 @@ export function CreateInvoiceModal({
 
                             {/* Secondary row — visually quieter than the primary inputs */}
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 border-t border-slate-200/70 dark:border-white/5 bg-slate-100/50 dark:bg-white/[0.02] rounded-b-xl">
-                              <select
-                                aria-label={`Item ${index + 1} type`}
+                              <CrmSelect
+                                size="xs"
+                                className="w-40"
                                 value={raw.item_type || 'service'}
-                                onChange={(e) => updateItem(index, { item_type: e.target.value as InvoiceItemType })}
-                                className="h-8 px-2 rounded-md bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 cursor-pointer focus:outline-none"
-                              >
-                                {INVOICE_ITEM_TYPES.map((t) => (
-                                  <option key={t.value} value={t.value}>{t.label}</option>
-                                ))}
-                              </select>
+                                onChange={(val) => updateItem(index, { item_type: val as InvoiceItemType })}
+                                options={INVOICE_ITEM_TYPES.map((t) => ({
+                                  value: t.value,
+                                  label: t.label,
+                                }))}
+                              />
                               <label className={`flex items-center gap-1.5 text-xs ${isCredit ? 'opacity-40' : 'text-slate-600 dark:text-slate-300 cursor-pointer'}`}>
                                 <input
                                   type="checkbox"
@@ -829,18 +851,15 @@ export function CreateInvoiceModal({
                             className="rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.03]"
                           >
                             <div className="flex items-center gap-2 p-3">
-                              <select
-                                aria-label={`Payment method ${mi + 1} type`}
+                              <CrmSelect
+                                size="xs"
+                                className="sm:max-w-[260px]"
                                 value={m.type}
-                                onChange={(e) => changeMethodType(m.id, e.target.value)}
-                                className={`${inputCls} cursor-pointer font-semibold sm:max-w-[260px]`}
-                              >
-                                {Object.entries(PAYMENT_METHOD_DEFS)
+                                onChange={(val) => changeMethodType(m.id, val)}
+                                options={Object.entries(PAYMENT_METHOD_DEFS)
                                   .filter(([type]) => type === m.type || type === 'other' || !usedTypes.includes(type))
-                                  .map(([type, d]) => (
-                                    <option key={type} value={type}>{d.label}</option>
-                                  ))}
-                              </select>
+                                  .map(([k, d]) => ({ value: k, label: d.label }))}
+                              />
                               {m.type === 'other' && (
                                 <input
                                   type="text"
@@ -899,14 +918,31 @@ export function CreateInvoiceModal({
                         <select
                           aria-label="Add payment method"
                           value=""
-                          onChange={(e) => addMethod(e.target.value)}
-                          className={`${inputCls} cursor-pointer sm:max-w-[260px] border-dashed text-brand-700 dark:text-sky-300 font-semibold`}
+                          onChange={(e) => {
+                            if (e.target.value) addMethod(e.target.value);
+                          }}
+                          className="sr-only"
+                          tabIndex={-1}
                         >
                           <option value="">+ Add payment method…</option>
-                          {addableMethods.map(([type, d]) => (
-                            <option key={type} value={type}>{d.label}</option>
+                          {addableMethods.map(([k, d]) => (
+                            <option key={k} value={k}>
+                              {d.label}
+                            </option>
                           ))}
                         </select>
+                        <CrmSelect
+                          className="sm:max-w-[260px]"
+                          value=""
+                          onChange={(val) => {
+                            if (val) addMethod(val);
+                          }}
+                          placeholder="+ Add payment method…"
+                          options={addableMethods.map(([k, d]) => ({
+                            value: k,
+                            label: d.fields[0]?.label ? `${d.label} — ${d.fields[0].label}` : d.label,
+                          }))}
+                        />
                         <span className="text-[11px] text-slate-400 hidden sm:inline">Your details are remembered for next time.</span>
                       </div>
                     </div>
@@ -928,7 +964,7 @@ export function CreateInvoiceModal({
 
                 {/* ───────── Right: summary + delivery ───────── */}
                 <aside className="space-y-4 lg:sticky lg:top-0">
-                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/[0.03] overflow-hidden">
+                  <div className="rounded-2xl modal-inner-tile overflow-hidden">
                     <div className="px-5 pt-4 pb-3">
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white">Summary</h4>
                     </div>
@@ -946,16 +982,37 @@ export function CreateInvoiceModal({
                             {totals.discountAmount > 0 ? `-${formatMoney(totals.discountAmount)}` : formatMoney(0)}
                           </span>
                         </div>
-                        <div className="flex gap-2">
-                          <select
+                        <div className="flex gap-2 items-center">
+                          <div
+                            role="group"
                             aria-label="Discount type"
-                            value={discountType}
-                            onChange={(e) => setDiscountType(e.target.value as DiscountType)}
-                            className={`${inputCls} !w-16 !px-2 cursor-pointer font-semibold`}
+                            className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 shrink-0"
                           >
-                            <option value="flat">$</option>
-                            <option value="percent">%</option>
-                          </select>
+                            <button
+                              type="button"
+                              onClick={() => setDiscountType('flat')}
+                              aria-pressed={discountType === 'flat'}
+                              className={`px-2.5 h-8 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                                discountType === 'flat'
+                                  ? 'bg-brand-600 text-white shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              $
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDiscountType('percent')}
+                              aria-pressed={discountType === 'percent'}
+                              className={`px-2.5 h-8 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                                discountType === 'percent'
+                                  ? 'bg-brand-600 text-white shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              %
+                            </button>
+                          </div>
                           <input id="inv-discount" type="number" min="0" step="any" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} className={numCls} />
                         </div>
                       </div>
@@ -1014,7 +1071,7 @@ export function CreateInvoiceModal({
                   </div>
 
                   {/* Delivery */}
-                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/[0.03] p-5 space-y-3">
+                  <div className="rounded-2xl modal-inner-tile p-5 space-y-3">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">Delivery</h4>
                     <label className="flex items-start gap-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                       <input
@@ -1041,7 +1098,7 @@ export function CreateInvoiceModal({
             </div>
 
             {/* Footer */}
-            <div className="shrink-0 px-6 py-3.5 border-t border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0B1320] flex flex-wrap items-center justify-between gap-3">
+            <div className="shrink-0 px-6 py-3.5 border-t border-slate-200/80 dark:border-white/10 bg-white/40 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={onClose}
@@ -1068,7 +1125,7 @@ export function CreateInvoiceModal({
                   type="button"
                   onClick={() => handleSubmit(sendImmediately)}
                   disabled={isSubmitting}
-                  className="h-10 px-5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-sky-600 hover:from-brand-700 hover:to-sky-700 shadow-md shadow-brand-500/20 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+                  className="btn-alive-sheen h-10 px-5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-sky-600 hover:from-brand-700 hover:to-sky-700 shadow-md shadow-brand-500/20 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
                 >
                   {isSubmitting ? (
                     <span>Generating &amp; Sending...</span>

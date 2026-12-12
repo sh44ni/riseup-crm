@@ -25,7 +25,7 @@ export interface MoveModalColumn {
   borderColor?: string;
   badgeClass?: string;
   iconType?: string;
-  cards?: any[];
+  cards?: unknown[];
 }
 
 export interface MoveLeadModalProps {
@@ -98,7 +98,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
   return createPortal(
     <div
       onClick={handleCancel}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-xl overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-xl overflow-y-auto modal-backdrop-enter"
     >
       {/* Ambient caustic light blobs */}
       <div className="fixed top-1/4 left-1/3 w-96 h-96 bg-sky-400/20 rounded-full blur-[110px] pointer-events-none" />
@@ -107,7 +107,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
       {/* Modal card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-[26px] bg-white/94 dark:bg-[#0B1320]/95 backdrop-blur-3xl border border-white/95 dark:border-white/12 shadow-[0_25px_90px_rgba(0,0,0,0.40),0_0_0_1px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_25px_90px_rgba(0,0,0,0.85)] overflow-hidden my-auto animate-in zoom-in-95 duration-200 text-slate-800 dark:text-slate-100"
+        className="relative w-full max-w-md rounded-[26px] modal-glass-shell modal-spring-enter overflow-hidden my-auto text-slate-800 dark:text-slate-100"
       >
         {/* Specular top highlight bevel */}
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/80 dark:via-white/20 to-transparent" />
@@ -123,7 +123,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">Move Lead</h2>
-              <span className="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-500/20 text-[#0284c7] dark:text-sky-300 border border-sky-300/70 dark:border-sky-500/30 shadow-2xs">
+              <span className="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-300/70 dark:border-sky-500/30 shadow-2xs">
                 Pipeline Stage
               </span>
             </div>
@@ -145,7 +145,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
         <div className="p-6 space-y-5">
 
           {/* Lead identity card */}
-          <div className="rounded-2xl bg-slate-50/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 px-4 py-3.5 flex items-start gap-3 shadow-2xs">
+          <div className="rounded-2xl modal-inner-tile bg-slate-50/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 px-4 py-3.5 flex items-start gap-3 shadow-2xs">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-black text-[13px] text-white shadow-xs"
               style={{ background: `linear-gradient(135deg, ${fromCol.accentColor}, ${toCol.accentColor})` }}
@@ -166,7 +166,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
           {/* Stage transition */}
           <div>
             <div className="flex items-center gap-2 mb-2.5">
-              <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#1878B8] to-[#55C4F5]" />
+              <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-sky-600 to-sky-400" />
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Stage Transition</span>
               <div className="h-px bg-gradient-to-r from-slate-200 via-slate-100 to-transparent dark:from-white/15 dark:via-white/5 dark:to-transparent flex-1" />
             </div>
@@ -207,7 +207,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
             </div>
 
             <div className="relative group">
-              <FileText size={13} className="absolute left-3.5 top-3 text-slate-400 group-focus-within:text-[#1878B8] dark:group-focus-within:text-sky-400 transition-colors pointer-events-none" />
+              <FileText size={13} className="absolute left-3.5 top-3 text-slate-400 group-focus-within:text-sky-600 dark:group-focus-within:text-sky-400 transition-colors pointer-events-none" />
               <textarea
                 ref={textareaRef}
                 value={note}
@@ -215,7 +215,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
                 placeholder="e.g. Client confirmed follow-up for Tuesday..."
                 rows={3}
                 disabled={isMoving}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/12 focus:border-[#1878B8] dark:focus:border-sky-400 focus:ring-3 focus:ring-sky-400/20 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs resize-y disabled:opacity-50"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/12 focus:border-sky-600 dark:focus:border-sky-400 focus:ring-3 focus:ring-sky-400/20 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs resize-y disabled:opacity-50"
                 style={{ minHeight: "72px", maxHeight: "160px", fontFamily: "inherit" }}
               />
             </div>
@@ -254,7 +254,7 @@ export function MoveLeadModal({ intent, isMoving, onConfirm, onCancel }: MoveLea
               type="button"
               onClick={handleConfirm}
               disabled={isMoving}
-              className={`flex-[2] py-2.5 rounded-2xl text-[12px] font-black flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-60 ${
+              className={`btn-alive-sheen flex-[2] py-2.5 rounded-2xl text-[12px] font-black flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-60 ${
                 confirmFlash ? "scale-[0.98]" : "hover:brightness-110 active:scale-[0.98]"
               }`}
               style={{

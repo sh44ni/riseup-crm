@@ -1,8 +1,9 @@
 import re
+from typing import Any
+
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
-from typing import Optional, Dict, Any, List
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.logger import get_logger
@@ -11,7 +12,7 @@ from app.core.permissions import require_any_permission
 logger = get_logger(__name__)
 router = APIRouter(prefix="/reports", tags=["Admin Reports"])
 
-MATERIAL_CATEGORY_META: Dict[str, Dict[str, str]] = {
+MATERIAL_CATEGORY_META: dict[str, dict[str, str]] = {
     "shingle": {
         "name": "Architectural Shingle",
         "color": "#10b981",
@@ -34,7 +35,7 @@ MATERIAL_CATEGORY_META: Dict[str, Dict[str, str]] = {
     },
 }
 
-def normalize_material_category(raw_val: Optional[str]) -> str:
+def normalize_material_category(raw_val: str | None) -> str:
     if not raw_val:
         return "other"
     val = str(raw_val).lower().replace("_", " ").replace("-", " ").strip()
@@ -50,7 +51,7 @@ def normalize_material_category(raw_val: Optional[str]) -> str:
 
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
 
-def _get_date_filters(from_date: Optional[str], to_date: Optional[str], table_alias: str = "") -> tuple[str, dict]:
+def _get_date_filters(from_date: str | None, to_date: str | None, table_alias: str = "") -> tuple[str, dict]:
     """Return a (where_clause, bind_params) tuple using parameterized queries."""
     alias = f"{table_alias}." if table_alias else ""
     where_clause = "1=1"
@@ -65,9 +66,9 @@ def _get_date_filters(from_date: Optional[str], to_date: Optional[str], table_al
 
 @router.get("/revenue")
 async def get_revenue_report(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     date_filter, filter_params = _get_date_filters(from_date, to_date)
@@ -116,7 +117,7 @@ async def get_revenue_report(
     """
     mat_res = await db.execute(text(mat_q), filter_params)
     
-    cat_splits: Dict[str, Dict[str, Any]] = {
+    cat_splits: dict[str, dict[str, Any]] = {
         "shingle": {
             "category": "shingle",
             "name": MATERIAL_CATEGORY_META["shingle"]["name"],
@@ -213,9 +214,9 @@ async def get_revenue_report(
 
 @router.get("/lead-conversion")
 async def get_lead_conversion_report(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     date_filter, filter_params = _get_date_filters(from_date, to_date)
@@ -234,9 +235,9 @@ async def get_lead_conversion_report(
 
 @router.get("/sales-reps")
 async def get_sales_reps_report(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     date_filter, filter_params = _get_date_filters(from_date, to_date, "l")
@@ -281,7 +282,7 @@ async def get_sales_reps_report(
 
 @router.get("/top-performers")
 async def get_top_performers(
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view", "dashboard:view", "leads:view"])),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view", "dashboard:view", "leads:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -351,9 +352,9 @@ async def get_top_performers(
 
 @router.get("/pipeline-velocity")
 async def get_pipeline_velocity_report(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     date_filter, filter_params = _get_date_filters(from_date, to_date)
@@ -379,9 +380,9 @@ async def get_pipeline_velocity_report(
 
 @router.get("/lead-sources")
 async def get_lead_sources_report(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     date_filter, filter_params = _get_date_filters(from_date, to_date)
@@ -418,9 +419,9 @@ async def get_lead_sources_report(
 
 @router.get("/kpis")
 async def get_report_kpis(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """Unified KPI summary for the Reports page top cards."""
@@ -473,7 +474,7 @@ async def get_report_kpis(
         win_rate = round((won / quoted) * 100, 1) if quoted > 0 else 0
         
         # 3. Gross Margin (from jobs with expenses)
-        margin_q = f"""
+        margin_q = """
             SELECT 
                 COALESCE(SUM(j.contract_value), 0) AS total_contract,
                 COALESCE(SUM(je.total_expenses), 0) AS total_expenses
@@ -544,9 +545,9 @@ async def get_report_kpis(
 
 @router.get("/speed-to-lead-distribution")
 async def get_speed_to_lead_distribution(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -675,9 +676,9 @@ async def get_speed_to_lead_distribution(
 
 @router.get("/insights")
 async def get_executive_insights(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
-    user: Dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
+    user: dict[str, Any] = Depends(require_any_permission(["reports:view", "reports.view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -755,7 +756,7 @@ async def get_executive_insights(
         """
         mat_rows = (await db.execute(text(mat_q), filter_params)).fetchall()
 
-        insights: List[Dict[str, Any]] = []
+        insights: list[dict[str, Any]] = []
 
         # --- Insight 1: Gross Margin & Profitability Strategy ---
         if total_jobs > 0 and total_rev > 0:
@@ -894,7 +895,7 @@ async def get_executive_insights(
             })
 
         return insights
-    except Exception as exc:
+    except Exception:
         import traceback
         traceback.print_exc()
         return [

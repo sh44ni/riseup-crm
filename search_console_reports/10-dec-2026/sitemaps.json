@@ -1,0 +1,21 @@
+{
+  "sitemap": [
+    {
+      "path": "https://riseuprac.com/sitemap.xml",
+      "lastSubmitted": "2026-12-02T21:38:42.202Z",
+      "isPending": false,
+      "isSitemapsIndex": false,
+      "type": "sitemap",
+      "lastDownloaded": "2026-12-02T21:38:43.643Z",
+      "warnings": "0",
+      "errors": "0",
+      "contents": [
+        {
+          "type": "web",
+          "submitted": "96",
+          "indexed": "0"
+        }
+      ]
+    }
+  ]
+}

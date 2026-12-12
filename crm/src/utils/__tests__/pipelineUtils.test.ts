@@ -61,6 +61,13 @@ describe('classifyToDashboardColumn and COLUMN_CONFIG', () => {
     expect(classifyToDashboardColumn(lead)).toBe('contract_signed');
   });
 
+  it('routes lost leads to closed_lost (excluded from active dashboard columns)', () => {
+    const lostByStatus: any = { id: 3, full_name: 'Lost Client', status: 'lost', pipeline_stage: 'estimate_scheduled' };
+    const lostByStage: any = { id: 4, full_name: 'Lost Stage', status: 'contacted', granular_stage: 'closed_lost' };
+    expect(classifyToDashboardColumn(lostByStatus)).toBe('closed_lost');
+    expect(classifyToDashboardColumn(lostByStage)).toBe('closed_lost');
+  });
+
   it('has contract_sent in COLUMN_ORDER — contract_signed is Pipeline-only', async () => {
     const { COLUMN_CONFIG, COLUMN_ORDER } = await import('../pipelineUtils');
     expect(COLUMN_ORDER).toContain('contract_sent');

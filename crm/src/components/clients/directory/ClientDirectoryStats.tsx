@@ -8,6 +8,12 @@ import { DashboardStats } from '@/api/dashboardApi';
 interface ClientDirectoryStatsProps {
   clients: Client360Record[];
   summary?: ClientSummary | null;
+  counts?: {
+    all: number;
+    active_job: number;
+    completed: number;
+    closed_lost: number;
+  };
   stats?: DashboardStats | null;
   isLoading?: boolean;
 }
@@ -15,14 +21,31 @@ interface ClientDirectoryStatsProps {
 export function ClientDirectoryStats({
   clients,
   summary,
+  counts,
   stats,
   isLoading = false,
 }: ClientDirectoryStatsProps) {
-  const activeCount = summary?.activeProjects ?? clients.filter((c) => c.status === 'active_job' && !isClientLost(c)).length;
-  const completedCount = summary?.existingClientsCount ?? clients.filter((c) => c.status === 'completed' && !isClientLost(c)).length;
-  const lostCount = summary?.lostLeadsCount ?? clients.filter((c) => isClientLost(c)).length;
-  const totalCount = summary?.totalClients ?? clients.filter((c) => !isClientLost(c)).length;
-  const denominator = summary?.totalClients || clients.filter((c) => !isClientLost(c)).length || 1;
+  const activeCount =
+    counts?.active_job ??
+    (clients.length > 0
+      ? clients.filter((c) => c.status === 'active_job' && !isClientLost(c)).length
+      : (summary?.activeProjects ?? 0));
+  const completedCount =
+    counts?.completed ??
+    (clients.length > 0
+      ? clients.filter((c) => c.status === 'completed' && !isClientLost(c)).length
+      : (summary?.existingClientsCount ?? 0));
+  const lostCount =
+    counts?.closed_lost ??
+    (clients.length > 0
+      ? clients.filter((c) => isClientLost(c)).length
+      : (summary?.lostLeadsCount ?? 0));
+  const totalCount =
+    counts?.all ??
+    (clients.length > 0
+      ? clients.filter((c) => !isClientLost(c)).length
+      : (summary?.totalClients ?? 0));
+  const denominator = totalCount || 1;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

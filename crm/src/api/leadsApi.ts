@@ -2,10 +2,20 @@
 // Interfaces with FastAPI backend at /api/admin/leads and translates PostgreSQL models
 
 import { api } from '@/lib/api';
+import { resolveDisplayValue } from '@/utils/dealValue';
+import { serviceToColor, relativeTime as formatRelativeDate } from '@/utils/pipelineUtils';
 
 import type { BackendLead } from '@/types/backendTypes';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatZipCode,
+} from '@/utils/formatters';
 
 export interface Lead {
+  aiReviewStatus?: string | null;
+  aiReviewReason?: string | null;
   id: string | number;
   name: string;
   phone: string;
@@ -16,7 +26,7 @@ export interface Lead {
   clientId?: number | string;
   client_id?: number | string;
   service: string;
-  serviceColor: 'sky' | 'amber' | 'blue' | 'coral' | 'purple' | 'emerald';
+  serviceColor: 'sky' | 'amber' | 'blue' | 'coral' | 'purple' | 'emerald' | 'indigo';
   score?: number; // deprecated
   status: 'new_lead' | 'contacted' | 'inspection_scheduled' | 'proposal_sent' | 'contract_won' | 'lost';
   source: string; // 'website' | 'manual'
@@ -65,21 +75,14 @@ export interface CreateLeadInput {
   zipCode?: string;
   service?: string;
   serviceColor?: string;
+  dealValue?: string | number;
+  estimatedValue?: number;
+  estimated_value?: number;
   sqf?: string;
   roofType?: string;
   stories?: string;
   notes?: string;
   leadSource?: string;
-}
-
-function serviceToColor(service: string | null | undefined): Lead['serviceColor'] {
-  const s = (service || '').toLowerCase();
-  if (s.includes('tile')) return 'amber';
-  if (s.includes('shingle')) return 'blue';
-  if (s.includes('commercial') || s.includes('flat') || s.includes('tpo')) return 'sky';
-  if (s.includes('repair') || s.includes('emergency') || s.includes('leak') || s.includes('assessment')) return 'coral';
-  if (s.includes('solar') || s.includes('gutter')) return 'purple';
-  return 'emerald';
 }
 
 function normalizeSource(
@@ -121,26 +124,6 @@ function getInitials(name: string): string {
   return (name.slice(0, 2) || 'RU').toUpperCase();
 }
 
-function formatRelativeDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return 'Recently';
-  try {
-    const d = new Date(dateStr);
-    const now = Date.now();
-    const diffMs = now - d.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  } catch {
-    return 'Recently';
-  }
-}
-
 function formatCalendarDate(dateStr: string | null | undefined): string {
   if (!dateStr) return 'Recently';
   try {
@@ -152,7 +135,7 @@ function formatCalendarDate(dateStr: string | null | undefined): string {
   }
 }
 
-export function backendLeadToLead(raw: BackendLead): Lead {
+function backendLeadToLead(raw: BackendLead): Lead {
   const hasCreator = Boolean(raw.created_by_user_id || raw.created_by_name);
   const sourceInfo = normalizeSource(
     raw.lead_source,
@@ -167,7 +150,7 @@ export function backendLeadToLead(raw: BackendLead): Lead {
   // Status mapping
   let status: Lead['status'] = 'new_lead';
   const rawStatus = (raw.status || '').toLowerCase();
-  const rawStage = ((raw as any).granular_stage || raw.pipeline_stage || '').toLowerCase();
+  const rawStage = (raw.granular_stage || raw.pipeline_stage || '').toLowerCase();
 
   if (rawStatus === 'lost' || raw.lost_reason) {
     status = 'lost';
@@ -220,8 +203,45 @@ export function backendLeadToLead(raw: BackendLead): Lead {
     else score = 65;
   }
 
-  // Estimate value - only use real DB value, never guess
-  const val = raw.estimated_value ? Math.round(Number(raw.estimated_value)) : 0;
+  const contractValue = raw.contract_value ? Number(raw.contract_value) : null;
+  const estimateTotal = raw.estimate_total ? Number(raw.estimate_total) : null;
+  const estimatedValue = raw.raw_estimated_value
+    ? Number(raw.raw_estimated_value)
+    : raw.estimated_value
+      ? Number(raw.estimated_value)
+      : null;
+  const roofSqf = raw.roof_sqf ? Number(raw.roof_sqf) : null;
+  const isUploadedEstimate = Boolean(
+    raw.is_uploaded_estimate || raw.estimate_template_key === 'uploaded'
+  );
+  const estimateTemplateKey = raw.estimate_template_key || null;
+  const proposalSentAt = raw.proposal_sent_at || null;
+  const isContractSigned = Boolean(
+    raw.contract_signed_at ||
+      raw.contract_status === 'signed' ||
+      raw.contract_status === 'client_signed' ||
+      raw.contract_status === 'fully_executed' ||
+      raw.status === 'won'
+  );
+
+  // Resolve display value using the canonical value hierarchy
+  const resolvedVal = resolveDisplayValue({
+    contractValue,
+    estimateTotal,
+    estimatedValue,
+    roofSqf,
+    stageId: raw.granular_stage || raw.pipeline_stage || status,
+    isUploadedEstimate,
+    estimateTemplateKey,
+    proposalSentAt,
+    isContractSigned,
+  });
+  const val =
+    resolvedVal?.amount != null
+      ? Math.round(resolvedVal.amount)
+      : raw.estimated_value
+        ? Math.round(Number(raw.estimated_value))
+        : 0;
 
   // Roof squares — 0 means not recorded yet
   const squares = raw.roof_sqf ? Math.round(raw.roof_sqf / 100) : 0;
@@ -239,16 +259,25 @@ export function backendLeadToLead(raw: BackendLead): Lead {
     speedToCall = diffMinutes < 60 ? `${diffMinutes} min` : `${Math.round(diffMinutes / 60)}h`;
   }
 
+  const cleanName = formatPersonName(raw.full_name) || 'Homeowner';
+  const cleanCity = formatCityName(raw.city) || 'Oceanside';
+  let cleanAddr = raw.address && raw.address.trim().toLowerCase() !== 'address pending'
+    ? formatStreetAddress(raw.address)
+    : '';
+  if (cleanAddr && (cleanAddr.toLowerCase() === cleanCity.toLowerCase() || cleanAddr.toLowerCase() === `${cleanCity.toLowerCase()}, ca`)) {
+    cleanAddr = '';
+  }
+
   return {
     id: raw.id,
-    name: raw.full_name || 'Homeowner',
+    name: cleanName,
     phone: raw.phone || '',
     email: raw.email || '',
-    address: raw.address || 'Address pending',
-    city: raw.city || 'Oceanside',
-    zip: raw.zip || '',
-    clientId: (raw as any).client_id ?? (raw as any).clientId,
-    client_id: (raw as any).client_id ?? (raw as any).clientId,
+    address: cleanAddr || 'Address pending',
+    city: cleanCity,
+    zip: raw.zip ? formatZipCode(raw.zip) : '',
+    clientId: raw.client_id ?? raw.clientId ?? undefined,
+    client_id: raw.client_id ?? raw.clientId ?? undefined,
     service: raw.service_type || 'Residential Roofing',
     serviceColor: serviceToColor(raw.service_type),
     score,
@@ -260,20 +289,14 @@ export function backendLeadToLead(raw: BackendLead): Lead {
     claimedBy: sourceInfo.claimedBy,
     createdByName: raw.created_by_name || undefined,
     value: val,
-    roofSqf: raw.roof_sqf ? Number(raw.roof_sqf) : null,
-    contractValue: (raw as any).contract_value ? Number((raw as any).contract_value) : null,
-    estimateTotal: (raw as any).estimate_total ? Number((raw as any).estimate_total) : null,
-    estimatedValue: (raw as any).raw_estimated_value ? Number((raw as any).raw_estimated_value) : (raw.estimated_value ? Number(raw.estimated_value) : null),
-    isUploadedEstimate: Boolean((raw as any).is_uploaded_estimate || (raw as any).estimate_template_key === 'uploaded'),
-    estimateTemplateKey: (raw as any).estimate_template_key || null,
-    proposalSentAt: (raw as any).proposal_sent_at || null,
-    isContractSigned: Boolean(
-      (raw as any).contract_signed_at ||
-      (raw as any).contract_status === 'signed' ||
-      (raw as any).contract_status === 'client_signed' ||
-      (raw as any).contract_status === 'fully_executed' ||
-      raw.status === 'won'
-    ),
+    roofSqf,
+    contractValue,
+    estimateTotal,
+    estimatedValue,
+    isUploadedEstimate,
+    estimateTemplateKey,
+    proposalSentAt,
+    isContractSigned,
     squares,
     pitch: raw.pitch || '',
     assignedRep: repName,
@@ -281,15 +304,17 @@ export function backendLeadToLead(raw: BackendLead): Lead {
     createdAt: formatRelativeDate(raw.created_at),
     createdDate: formatCalendarDate(raw.created_at),
     speedToCall,
-    lossReason: (raw.lost_reason as any) || undefined,
+    lossReason: (raw.lost_reason as Lead['lossReason']) || undefined,
     lossNotes: raw.lost_notes || undefined,
     lostDate: raw.lost_at ? formatCalendarDate(raw.lost_at) : (raw.lost_reason ? formatCalendarDate(raw.updated_at) : undefined),
     tags,
     notes: raw.notes || '',
+    aiReviewStatus: raw.ai_review_status,
+    aiReviewReason: raw.ai_review_reason,
   };
 }
 
-export function frontendStatusToBackend(status: Lead['status']): {
+function frontendStatusToBackend(status: Lead['status']): {
   status: string;
   pipeline_stage: string;
   lost_reason?: string | null;
@@ -312,11 +337,16 @@ export function frontendStatusToBackend(status: Lead['status']): {
   }
 }
 
+export async function fetchLeadById(id: number | string): Promise<Lead> {
+  return leadsApi.getLead(id);
+}
+
 export const leadsApi = {
   async listLeads(params?: {
     search?: string;
     status?: string;
     category?: string;
+    source?: string;
     priority?: string;
     limit?: number;
     offset?: number;
@@ -325,6 +355,7 @@ export const leadsApi = {
     if (params?.search && params.search.trim()) query.search = params.search.trim();
     if (params?.status && params.status !== 'all') query.status = params.status;
     if (params?.category && params.category !== 'all') query.category = params.category;
+    if (params?.source && params.source !== 'all') query.source = params.source;
     if (params?.priority && params.priority !== 'all') query.priority = params.priority;
     if (params?.limit !== undefined && params?.limit !== null) query.limit = String(params.limit);
     if (params?.offset !== undefined && params?.offset !== null) query.offset = String(params.offset);
@@ -353,7 +384,9 @@ export const leadsApi = {
   },
 
   async createLead(input: CreateLeadInput): Promise<Lead> {
-    const payload = {
+    const rawVal = input.estimated_value ?? input.estimatedValue ?? (input.dealValue ? Number(input.dealValue) : undefined);
+    const parsedVal = rawVal !== undefined && !isNaN(Number(rawVal)) && Number(rawVal) > 0 ? Math.round(Number(rawVal)) : undefined;
+    const payload: Record<string, unknown> = {
       fullName: input.name,
       full_name: input.name,
       phone: input.phone,
@@ -366,26 +399,27 @@ export const leadsApi = {
       notes: input.notes || undefined,
       leadSource: input.leadSource || 'team_canvassing',
       lead_source: input.leadSource || 'team_canvassing',
+      ...(parsedVal ? { estimated_value: parsedVal, estimatedValue: parsedVal } : {}),
     };
 
     const res = await api.createLead(payload);
     return backendLeadToLead(res.lead);
   },
 
-  async updateLead(id: number | string, patch: Partial<BackendLead>): Promise<any> {
+  async updateLead(id: number | string, patch: Partial<BackendLead>) {
     return api.updateLead(id, patch);
   },
 
-  async updateLeadStage(id: number | string, stage: Lead['status']): Promise<any> {
+  async updateLeadStage(id: number | string, stage: Lead['status']) {
     const backendFields = frontendStatusToBackend(stage);
     return api.updateLead(id, backendFields);
   },
 
-  async claimLead(id: number | string): Promise<any> {
+  async claimLead(id: number | string) {
     return api.claimLead(id);
   },
 
-  async reassignLead(id: number | string, newUserId: number, notes?: string): Promise<any> {
+  async reassignLead(id: number | string, newUserId: number, notes?: string) {
     return api.reassignLead(id, newUserId, notes);
   },
 
@@ -394,8 +428,8 @@ export const leadsApi = {
     reason: string,
     lossNotes?: string,
     authorInfo?: { authorName?: string; authorRole?: string }
-  ): Promise<any> {
-    const payload: Record<string, any> = {
+  ) {
+    const payload: Record<string, unknown> = {
       status: 'lost',
       lost_reason: reason,
     };
@@ -416,7 +450,7 @@ export const leadsApi = {
     }
   },
 
-  async reactivateLead(id: number | string): Promise<any> {
+  async reactivateLead(id: number | string) {
     const payload = {
       status: 'contacted',
       pipeline_stage: 'stage_2_initial_contact',
@@ -436,7 +470,7 @@ export const leadsApi = {
     }
   },
 
-  async deleteLead(id: number | string): Promise<any> {
+  async deleteLead(id: number | string) {
     return api.deleteLead(id);
   },
 
@@ -459,9 +493,4 @@ export const leadsApi = {
       authorRole: authorInfo?.authorRole,
     });
   },
-
-  async fetchLeadSources(): Promise<string[]> {
-    const res = await api.getLeadSources();
-    return res.sources || [];
-  }
 };

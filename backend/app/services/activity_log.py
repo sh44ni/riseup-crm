@@ -1,10 +1,9 @@
 """Read-only queries over the append-only ``staff_activity_log`` (ORM only)."""
 import base64
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import List, Optional, Tuple
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, case, cast, BigInteger, exists, func, or_, select
+from sqlalchemy import BigInteger, and_, case, cast, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -27,23 +26,23 @@ EXPORT_CAP = 10000
 
 @dataclass
 class ActivityFilters:
-    employee_id: Optional[int] = None
-    client_id: Optional[int] = None
-    client_query: Optional[str] = None
-    action: Optional[str] = None
-    category: Optional[str] = None
-    record_type: Optional[str] = None
-    date_from: Optional[datetime] = None
-    date_to: Optional[datetime] = None
-    q: Optional[str] = None
-    ip: Optional[str] = None
+    employee_id: int | None = None
+    client_id: int | None = None
+    client_query: str | None = None
+    action: str | None = None
+    category: str | None = None
+    record_type: str | None = None
+    date_from: datetime | None = None
+    date_to: datetime | None = None
+    q: str | None = None
+    ip: str | None = None
 
 
 def encode_cursor(occurred_at: datetime, row_id: int) -> str:
     return base64.urlsafe_b64encode(f"{occurred_at.isoformat()}|{row_id}".encode()).decode()
 
 
-def decode_cursor(cursor: str) -> Tuple[datetime, int]:
+def decode_cursor(cursor: str) -> tuple[datetime, int]:
     raw = base64.urlsafe_b64decode(cursor.encode()).decode()
     ts, _, row_id = raw.rpartition("|")
     return datetime.fromisoformat(ts), int(row_id)
@@ -142,8 +141,8 @@ def _entry_from_row(row: StaffActivity, deleted: bool) -> dict:
 
 
 async def list_activity(
-    db: AsyncSession, filters: ActivityFilters, cursor: Optional[str], limit: int
-) -> Tuple[List[ActivityEntry], Optional[str]]:
+    db: AsyncSession, filters: ActivityFilters, cursor: str | None, limit: int
+) -> tuple[list[ActivityEntry], str | None]:
     limit = max(1, min(limit, MAX_PAGE))
     stmt = apply_filters(select(StaffActivity, _deleted_flag()), filters)
     if cursor:
@@ -163,7 +162,7 @@ async def list_activity(
     return items, next_cursor
 
 
-async def get_activity_detail(db: AsyncSession, entry_id: int) -> Optional[ActivityDetail]:
+async def get_activity_detail(db: AsyncSession, entry_id: int) -> ActivityDetail | None:
     row = (
         await db.execute(select(StaffActivity, _deleted_flag()).where(StaffActivity.id == entry_id))
     ).first()
@@ -175,7 +174,7 @@ async def get_activity_detail(db: AsyncSession, entry_id: int) -> Optional[Activ
     )
 
 
-async def export_rows(db: AsyncSession, filters: ActivityFilters) -> List[ActivityEntry]:
+async def export_rows(db: AsyncSession, filters: ActivityFilters) -> list[ActivityEntry]:
     stmt = apply_filters(select(StaffActivity, _deleted_flag()), filters)
     stmt = stmt.order_by(StaffActivity.occurred_at.desc(), StaffActivity.id.desc()).limit(EXPORT_CAP)
     rows = (await db.execute(stmt)).all()
@@ -203,7 +202,7 @@ async def filter_options(db: AsyncSession) -> ActivityFilterOptions:
 
 async def summary(db: AsyncSession, days: int = 7) -> dict:
     """Headline numbers for the last ``days`` days plus a per-day series (oldest first)."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     start = (now - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
     prev_start = start - timedelta(days=days)
     day = func.date_trunc("day", StaffActivity.occurred_at)

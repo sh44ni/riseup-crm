@@ -163,7 +163,7 @@ export interface PublicSignContractPayload {
   agreed_cancellation?: boolean;
 }
 
-export interface ContractStudioStepDef {
+interface ContractStudioStepDef {
   id: string;
   label: string;
   shortTitle: string;
@@ -171,42 +171,12 @@ export interface ContractStudioStepDef {
   pageFocus: number;
 }
 
-export const CONTRACT_STUDIO_STEPS: ContractStudioStepDef[] = [
-  {
-    id: 'project-details',
-    label: 'Client & Property Info',
-    shortTitle: 'Property & Client',
-    description: 'Homeowner details, property address, and project timing.',
-    pageFocus: 1,
-  },
-  {
-    id: 'scope-materials',
-    label: 'Scope of Work & Materials',
-    shortTitle: 'Scope & Materials',
-    description: 'Detailed scope, specifications, underlayment, and cleanup conditions.',
-    pageFocus: 1,
-  },
-  {
-    id: 'pricing-schedule',
-    label: 'Pricing & Progress Payments',
-    shortTitle: 'Price & Payments',
-    description: 'Contract total, CSLB downpayment rule, and payment milestone schedule.',
-    pageFocus: 2,
-  },
-  {
-    id: 'terms-insurance',
-    label: 'Terms, Insurance & Licensing',
-    shortTitle: 'Terms & Insurance',
-    description: 'California statutory notices, workers’ comp, and liability insurance.',
-    pageFocus: 3,
-  },
-  {
-    id: 'review-send',
-    label: 'Review, Generate & Send',
-    shortTitle: 'Review & Send',
-    description: 'Final execution check, PDF compilation, and client email delivery.',
-    pageFocus: 4,
-  },
+const CONTRACT_STUDIO_STEPS: ContractStudioStepDef[] = [
+  { id: 'project-details', label: 'Client & Property Info', shortTitle: 'Property & Client', description: 'Homeowner details, property address, and project timing.', pageFocus: 1 },
+  { id: 'scope-materials', label: 'Scope of Work & Materials', shortTitle: 'Scope & Materials', description: 'Detailed scope, specifications, underlayment, and cleanup conditions.', pageFocus: 1 },
+  { id: 'pricing-schedule', label: 'Pricing & Progress Payments', shortTitle: 'Price & Payments', description: 'Contract total, CSLB downpayment rule, and payment milestone schedule.', pageFocus: 2 },
+  { id: 'terms-insurance', label: 'Terms, Insurance & Licensing', shortTitle: 'Terms & Insurance', description: 'California statutory notices, workers’ comp, and liability insurance.', pageFocus: 3 },
+  { id: 'review-send', label: 'Review, Generate & Send', shortTitle: 'Review & Send', description: 'Final execution check, PDF compilation, and client email delivery.', pageFocus: 4 },
 ];
 
 export const DEFAULT_CONTRACT_SECTIONS: ContractScopeSection[] = [
@@ -248,30 +218,10 @@ export const DEFAULT_CONTRACT_SECTIONS: ContractScopeSection[] = [
 ];
 
 export const DEFAULT_CONTRACT_PAYMENTS: ContractPaymentRow[] = [
-  {
-    id: 'pay-1',
-    number: '1.',
-    description: 'Initial Downpayment (Contract execution / material allocation / scheduling)',
-    amount: 1000,
-  },
-  {
-    id: 'pay-2',
-    number: '2.',
-    description: 'Progress Payment 1 (Delivery of materials & teardown stage)',
-    amount: 9300,
-  },
-  {
-    id: 'pay-3',
-    number: '3.',
-    description: 'Progress Payment 2 (Underlayment, flashing & waterproofing complete)',
-    amount: 9300,
-  },
-  {
-    id: 'pay-4',
-    number: '4.',
-    description: 'Final Payment (Tile installation completion & final walkthrough)',
-    amount: 11400,
-  },
+  { id: 'pay-1', number: '1.', description: 'Initial Downpayment (Contract execution / material allocation / scheduling)', amount: 1000 },
+  { id: 'pay-2', number: '2.', description: 'Progress Payment 1 (Delivery of materials & teardown stage)', amount: 9300 },
+  { id: 'pay-3', number: '3.', description: 'Progress Payment 2 (Underlayment, flashing & waterproofing complete)', amount: 9300 },
+  { id: 'pay-4', number: '4.', description: 'Final Payment (Tile installation completion & final walkthrough)', amount: 11400 },
 ];
 
 export const DEFAULT_LICENSING_CLAUSE =

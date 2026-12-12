@@ -41,6 +41,8 @@ export const getServiceBadgeClass = (color: string) => {
       return 'bg-rose-100/90 text-rose-900 border border-rose-300/80 font-bold shadow-2xs backdrop-blur-xs';
     case 'purple':
       return 'bg-purple-100/90 text-purple-900 border border-purple-300/80 font-bold shadow-2xs backdrop-blur-xs';
+    case 'indigo':
+      return 'bg-indigo-100/90 text-indigo-900 border border-indigo-300/80 font-bold shadow-2xs backdrop-blur-xs';
     case 'emerald':
       return 'bg-emerald-100/90 text-emerald-900 border border-emerald-300/80 font-bold shadow-2xs backdrop-blur-xs';
     default:
@@ -52,7 +54,7 @@ export interface LeadSourceBadgeInfo {
   label: string;
   badgeClass: string;
   tooltip: string;
-  category: 'storm_promo' | 'estimator' | 'landing' | 'contact' | 'website' | 'manual';
+  category: 'ai_panther' | 'storm_promo' | 'estimator' | 'landing' | 'contact' | 'website' | 'manual';
 }
 
 export function getLeadSourceBadgeInfo(dealOrLead: {
@@ -69,6 +71,18 @@ export function getLeadSourceBadgeInfo(dealOrLead: {
   const detail = (dealOrLead.leadSourceDetail || dealOrLead.lead_source_detail || '').trim();
   const detailLower = detail.toLowerCase();
   const form = (dealOrLead.formType || dealOrLead.form_type || '').toLowerCase();
+
+  // 0. RiseUp Panther v1.0 AI Chat & Vision
+  if (src.includes('panther') || form === 'ai_panther' || detailLower.includes('panther')) {
+    const hasVision = detailLower.includes('vision');
+    return {
+      category: 'ai_panther',
+      label: hasVision ? '🐾 Panther Vision' : '🐾 Panther AI',
+      badgeClass:
+        'bg-pink-100 dark:bg-pink-950/70 text-pink-800 dark:text-pink-300 border border-pink-300 dark:border-pink-700/60 font-black shadow-xs',
+      tooltip: detail || '🐾 Captured via RiseUp Panther v1.0',
+    };
+  }
 
   // 1. Storm Promo / $1,000 Off Voucher
   if (

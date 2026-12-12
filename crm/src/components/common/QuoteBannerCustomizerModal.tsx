@@ -187,4 +187,4 @@ export function QuoteBannerCustomizerModal({
   );
 }
 
-export default QuoteBannerCustomizerModal;
+

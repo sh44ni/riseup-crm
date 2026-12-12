@@ -1,23 +1,32 @@
-from app.core.logger import get_logger
 import json
 import re
-from datetime import datetime, timezone, timedelta
-from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Request, Depends, HTTPException, Query, status
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
-from app.core.database import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.audit import record_audit_log
-from app.core.permissions import build_scope_filter, check_resource_access, AuthUser
-from app.middlewares.auth import require_auth, require_permission, require_any_permission
-from app.services.sla import evaluate_lead_sla
+from app.core.database import get_db
+from app.core.logger import get_logger
+from app.core.permissions import build_scope_filter, check_resource_access
+from app.middlewares.auth import require_any_permission, require_auth, require_permission
 from app.services.reminders import schedule_follow_up_reminder
+from app.services.sla import evaluate_lead_sla
+from app.services.sync import (
+    parse_address_components,
+    recalculate_client_stats,
+    sync_customer_entity_graph,
+)
+from app.utils.formatting import format_person_name
+
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/admin/pipeline", tags=["Pipeline"])
 
-STAGE_DISPLAY_NAMES: Dict[str, str] = {
+STAGE_DISPLAY_NAMES: dict[str, str] = {
     "cold_lead": "Cold Lead",
     "new_leads": "New Lead",
     "initial_call": "Contacted / Initial Call",
@@ -91,7 +100,7 @@ STAGE_TO_MACRO = {
     "closed_lost": "stage_1_lead_gen",
 }
 
-STAGE_PROGRESSION_RANK: Dict[str, int] = {
+STAGE_PROGRESSION_RANK: dict[str, int] = {
     # Step 1: Lead Gen / Cold
     "cold_lead": 1,
     "stage_1_lead_gen": 1,
@@ -148,12 +157,19 @@ ALL_VALID_STAGES = set(
        "contract_sent", "estimate_scheduled"]
 )
 
-def classify_to_granular_stage(row: Dict[str, Any]) -> str:
+def classify_to_granular_stage(row: dict[str, Any]) -> str:
     status = (row.get("status") or "").lower()
     st = row.get("pipeline_stage") or "stage_1_lead_gen"
+    client_status = (row.get("client_status") or "").lower()
+    client_category = (row.get("client_category") or "").lower()
 
-    # 1. Closed lost takes precedence if lead is marked lost
-    if status in ("lost", "closed_lost") or st == "closed_lost":
+    # 1. Closed lost takes precedence if lead or linked client is marked lost
+    if (
+        status in ("lost", "closed_lost")
+        or st in ("lost", "closed_lost")
+        or client_status in ("lost", "closed_lost")
+        or client_category == "lost_lead"
+    ):
         return "closed_lost"
 
     # 2. Production & Completion stages (deals already advanced beyond contract signing)
@@ -197,9 +213,9 @@ def classify_to_granular_stage(row: Dict[str, Any]) -> str:
 
     if st == "stage_1_lead_gen":
         return "cold_lead"
-    elif st == "stage_2_initial_contact":
+    if st == "stage_2_initial_contact":
         return "initial_call"
-    elif st == "stage_3_site_visit_estimate":
+    if st == "stage_3_site_visit_estimate":
         if proposal_sent_at:
             return "estimate_sent"
         if status in ("estimate_drafting", "estimate_building"):
@@ -207,16 +223,16 @@ def classify_to_granular_stage(row: Dict[str, Any]) -> str:
         if site_visit_completed_at or status == "inspected":
             return "inspection_completed"
         return "inspection_scheduled"
-    elif st == "stage_4_closing":
+    if st == "stage_4_closing":
         if raw_contract_status in ("sent", "out_for_signature") or row.get("contract_id"):
             return "contract_sent"
         return "follow_up"
-    elif st == "stage_5_completion_followup":
+    if st == "stage_5_completion_followup":
         return "active_jobs"
 
     return "cold_lead"
 
-def map_service_color(service: Optional[str]) -> str:
+def map_service_color(service: str | None) -> str:
     s = (service or "").lower()
     if "tile" in s:
         return "amber"
@@ -235,18 +251,18 @@ def map_service_color(service: Optional[str]) -> str:
 class FollowUpPayload(BaseModel):
     method: str = "call"  # "call", "sms", "email", "in_person"
     notes: str = ""
-    outcome: Optional[str] = "spoke_with_client"
+    outcome: str | None = "spoke_with_client"
 
 @router.get("", dependencies=[Depends(require_any_permission(["leads:view", "jobs:view"]))])
 async def get_sales_pipeline(
-    search: Optional[str] = None,
-    assigned_to: Optional[str] = None,
-    source: Optional[str] = None,
+    search: str | None = None,
+    assigned_to: str | None = None,
+    source: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user = Depends(require_auth)
 ):
-    conditions = ["l.status != 'purged'"]
-    params: Dict[str, Any] = {}
+    conditions = ["l.status != 'purged'", "COALESCE(l.ai_review_status, '') <> 'needs_review'"]
+    params: dict[str, Any] = {}
 
     # Enforce Pipeline RBAC Data Scope
     scope = build_scope_filter(
@@ -314,7 +330,8 @@ async def get_sales_pipeline(
             COALESCE(c.zip, l.zip) as zip,
             l.service_type,
             l.lead_source, l.lead_source_detail, COALESCE(l.lead_score, 0) as lead_score,
-            COALESCE(l.priority, 'cool') as priority, l.status, COALESCE(c.notes, l.notes) as notes, c.notes as client_notes,
+            COALESCE(l.priority, 'cool') as priority, l.status, COALESCE(NULLIF(l.notes, ''), c.notes) as notes, c.notes as client_notes,
+            c.status as client_status, c.client_category,
             COALESCE(l.pipeline_stage, 'stage_1_lead_gen') as pipeline_stage,
             COALESCE(l.stage_entered_at, l.created_at) as stage_entered_at,
             l.initial_contacted_at, l.site_visit_scheduled_at, l.site_visit_completed_at,
@@ -409,8 +426,8 @@ async def get_sales_pipeline(
         FROM lead_stage_checklists
         WHERE completed = true
     """))).mappings().all()
-    checklist_map: Dict[str, int] = {}
-    lead_checklist_keys: Dict[int, List[str]] = {}
+    checklist_map: dict[str, int] = {}
+    lead_checklist_keys: dict[int, list[str]] = {}
     for c in checklist_rows:
         lid = int(c["lead_id"])
         stage_k = f"{lid}_{c['stage']}"
@@ -420,8 +437,8 @@ async def get_sales_pipeline(
         lead_checklist_keys[lid].append(str(c["item_key"]))
 
 
-    stages: Dict[str, List[Dict[str, Any]]] = {s: [] for s in MACRO_STAGES}
-    granular_stages: Dict[str, List[Dict[str, Any]]] = {s: [] for s in GRANULAR_STAGES}
+    stages: dict[str, list[dict[str, Any]]] = {s: [] for s in MACRO_STAGES}
+    granular_stages: dict[str, list[dict[str, Any]]] = {s: [] for s in GRANULAR_STAGES}
 
     total_pipeline_value = 0.0
     unassigned_count = 0
@@ -431,7 +448,7 @@ async def get_sales_pipeline(
     won_count = 0
     lost_count = 0
 
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
 
     for r in rows:
         row = dict(r)
@@ -468,14 +485,14 @@ async def get_sales_pipeline(
             deadline = row.get("follow_up_at")
             if deadline:
                 if deadline.tzinfo is None:
-                    deadline = deadline.replace(tzinfo=timezone.utc)
+                    deadline = deadline.replace(tzinfo=UTC)
                 hours_remaining = (deadline - now_utc).total_seconds() / 3600.0
                 hours_until_auto_move = max(0, int(hours_remaining))
             else:
                 ref_sent = row.get("proposal_sent_at") or row.get("stage_entered_at")
                 if ref_sent:
                     if ref_sent.tzinfo is None:
-                        ref_sent = ref_sent.replace(tzinfo=timezone.utc)
+                        ref_sent = ref_sent.replace(tzinfo=UTC)
                     hours_since_sent = (now_utc - ref_sent).total_seconds() / 3600.0
                     hours_until_auto_move = max(0, int(24.0 - hours_since_sent))
                 else:
@@ -486,7 +503,7 @@ async def get_sales_pipeline(
             ref_contact = row.get("last_contact_at") or row.get("stage_entered_at") or row.get("created_at")
             if ref_contact:
                 if ref_contact.tzinfo is None:
-                    ref_contact = ref_contact.replace(tzinfo=timezone.utc)
+                    ref_contact = ref_contact.replace(tzinfo=UTC)
                 hours_since_contact = (now_utc - ref_contact).total_seconds() / 3600.0
                 days_since_contact = max(0, int(hours_since_contact // 24))
             else:
@@ -497,7 +514,7 @@ async def get_sales_pipeline(
             deadline = row.get("follow_up_at")
             if deadline:
                 if deadline.tzinfo is None:
-                    deadline = deadline.replace(tzinfo=timezone.utc)
+                    deadline = deadline.replace(tzinfo=UTC)
                 hours_remaining = (deadline - now_utc).total_seconds() / 3600.0
             else:
                 hours_remaining = 48.0 - hours_since_contact
@@ -563,22 +580,42 @@ async def get_sales_pipeline(
 
         # Deal value follows the strict hierarchy:
         # 1. Contract signed -> contract_value
-        # 2. Pre-estimate stages with roof_sqf -> sqft-derived estimated_value
-        # 3. Uploaded estimate -> stays unknown (0.0)
-        # 4. Formal CRM estimate -> estimate_total
-        # 5. Sq ft estimate -> estimated_value
-        if row.get("contract_signed_at") and effective_contract_value > 0:
+        # 2. Pre-estimate stages -> estimated_value (or sqft fallback)
+        # 3. Formal CRM estimate sent -> estimate_total
+        # 4. Direct deal value (estimated_value) -> estimated_value
+        # 5. Uploaded estimate without deal value -> stays unknown (0.0)
+        # 6. Sq ft fallback -> roof_sqf * 6.5
+        raw_ev = float(row.get("estimated_value") or 0.0)
+        raw_sqf = float(row.get("roof_sqf") or 0.0)
+        is_signed_contract = bool(
+            row.get("contract_signed_at")
+            or row.get("contract_counter_signed_at")
+            or row.get("contract_client_signed_at")
+            or (row.get("raw_contract_status") or "").lower() in ("signed", "client_signed", "fully_executed")
+            or row.get("status") in ("won", "closed_won", "completed")
+            or granular_st in ("contract_signed", "active_jobs", "closed_won")
+        )
+        if is_signed_contract and effective_contract_value > 0:
             deal_value = effective_contract_value
-        elif granular_st in ("cold_lead", "initial_call", "estimate_scheduled", "inspection_scheduled", "inspection_completed", "estimate_building") and row.get("roof_sqf") and float(row.get("roof_sqf")) > 0:
-            deal_value = float(row.get("estimated_value") or (float(row.get("roof_sqf")) * 6.5))
+        elif is_signed_contract and raw_ev > 0:
+            deal_value = raw_ev
+        elif granular_st in ("cold_lead", "initial_call", "estimate_scheduled", "inspection_scheduled", "inspection_completed", "estimate_building"):
+            if raw_ev > 0:
+                deal_value = raw_ev
+            elif raw_sqf > 0:
+                deal_value = raw_sqf * 6.5
+            else:
+                deal_value = 0.0
+        elif row.get("proposal_sent_at") and effective_estimate_total and effective_estimate_total > 0 and not is_uploaded_estimate:
+            deal_value = effective_estimate_total
+        elif raw_ev > 0:
+            deal_value = raw_ev
         elif row.get("proposal_sent_at") and is_uploaded_estimate:
             deal_value = 0.0
-        elif row.get("proposal_sent_at") and effective_estimate_total and effective_estimate_total > 0:
-            deal_value = effective_estimate_total
-        elif row.get("roof_sqf") and float(row.get("roof_sqf")) > 0:
-            deal_value = float(row.get("estimated_value") or (float(row.get("roof_sqf")) * 6.5))
+        elif raw_sqf > 0:
+            deal_value = raw_sqf * 6.5
         else:
-            deal_value = float(effective_contract_value or (effective_estimate_total or 0.0) or (float(row.get("estimated_value") or 0.0) if row.get("roof_sqf") else 0.0) or 0.0)
+            deal_value = float(effective_contract_value or (effective_estimate_total or 0.0) or raw_ev or 0.0)
 
         is_deal_lost = row.get("status") in ("lost", "closed_lost") or granular_st == "closed_lost"
         is_deal_completed = (
@@ -622,11 +659,17 @@ async def get_sales_pipeline(
         if row.get("stage_entered_at"):
             dt = row["stage_entered_at"]
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
             days_in_stage = max(0, int((now_utc - dt).total_seconds() // 86400))
 
+        parsed_addr = parse_address_components(row.get("address"), row.get("city"), row.get("zip"), row.get("state"))
         lead_item = {
             **row,
+            "full_name": format_person_name(row.get("full_name")) or row.get("full_name") or "Homeowner",
+            "address": parsed_addr["address"],
+            "city": parsed_addr["city"] or row.get("city") or "Oceanside",
+            "state": parsed_addr["state"] or "CA",
+            "zip": parsed_addr["zip"] or row.get("zip"),
             "pipeline_stage": macro_st,
             "granular_stage": granular_st,
             # collapsed value (for backward compat) — frontend should prefer the raw fields below
@@ -826,7 +869,7 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
     stage_title = STAGE_DISPLAY_NAMES.get(new_stage, new_stage.replace('_', ' ').title())
 
     updates = ["pipeline_stage = CAST(:stage AS TEXT)", "stage_entered_at = NOW()", "updated_at = NOW()"]
-    params: Dict[str, Any] = {"stage": str(new_stage), "id": int(lead_id)}
+    params: dict[str, Any] = {"stage": str(new_stage), "id": int(lead_id)}
 
     if new_stage in ("cold_lead", "stage_1_lead_gen", "new_leads"):
         updates.append("status = 'new'")
@@ -913,24 +956,70 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
             """), {"lid": int(lead_id)})).mappings().first()
 
             if lead_data:
-                # Generate next job number
-                max_num_row = (await db.execute(text(
-                    "SELECT COALESCE(MAX(CAST(SUBSTRING(job_number FROM 10) AS INTEGER)), 0) FROM jobs WHERE job_number LIKE 'JOB-%%'"
-                ))).scalar()
-                next_num = (max_num_row or 0) + 1
-                from datetime import datetime as _dt
-                job_number = f"JOB-{_dt.now().year}-{next_num:04d}"
+                from app.core.uow import UnitOfWork
+                from app.shared.numbering import next_document_number
+                job_number = await next_document_number(UnitOfWork(db), "job")
+
+                resolved_cid = lead_data.get("client_id")
+                resolved_est_id = None
+                resolved_val = 0.0
+
+                # 1. Try signed/active contract price first
+                c_row = (await db.execute(text("""
+                    SELECT contract_data, estimate_id FROM contracts
+                    WHERE (lead_id = :lid OR client_id = CAST(:cid AS BIGINT))
+                      AND is_archived = false
+                    ORDER BY CASE WHEN status = 'signed' THEN 1 WHEN status = 'client_signed' THEN 2 ELSE 3 END, id DESC
+                    LIMIT 1
+                """), {"lid": int(lead_id), "cid": resolved_cid})).mappings().first()
+                if c_row:
+                    resolved_est_id = c_row.get("estimate_id")
+                    cdata = c_row.get("contract_data")
+                    if isinstance(cdata, str):
+                        try:
+                            cdata = json.loads(cdata)
+                        except ValueError:
+                            cdata = {}
+                    if isinstance(cdata, dict):
+                        for pk in ("contract_price", "contract_amount", "total_price", "total"):
+                            raw_p = cdata.get(pk)
+                            if raw_p is not None and str(raw_p).strip() != "":
+                                try:
+                                    cleaned_p = str(raw_p).replace("$", "").replace(",", "").strip()
+                                    val_p = float(cleaned_p)
+                                    if val_p > 0:
+                                        resolved_val = val_p
+                                        break
+                                except (ValueError, TypeError):
+                                    pass
+
+                # 2. Fallback to accepted/latest estimate total
+                e_row = (await db.execute(text("""
+                    SELECT id, total FROM estimates
+                    WHERE (lead_id = :lid OR client_id = CAST(:cid AS BIGINT))
+                    ORDER BY CASE WHEN status = 'accepted' THEN 1 ELSE 2 END, id DESC
+                    LIMIT 1
+                """), {"lid": int(lead_id), "cid": resolved_cid})).mappings().first()
+                if e_row:
+                    if not resolved_est_id:
+                        resolved_est_id = e_row.get("id")
+                    if resolved_val <= 0 and float(e_row.get("total") or 0) > 0:
+                        resolved_val = float(e_row["total"])
+
+                # 3. Fallback to lead estimated_value
+                if resolved_val <= 0:
+                    resolved_val = float(lead_data.get("estimated_value") or 0)
 
                 await db.execute(text("""
                     INSERT INTO jobs (
-                        job_number, lead_id, client_id, customer_name,
+                        job_number, lead_id, client_id, estimate_id, customer_name,
                         customer_phone, customer_email,
                         address, city, zip,
                         service_type, contract_value,
                         status, milestones,
                         created_at, updated_at
                     ) VALUES (
-                        :job_number, :lead_id, :client_id, :customer_name,
+                        :job_number, :lead_id, :client_id, :estimate_id, :customer_name,
                         :customer_phone, :customer_email,
                         :address, :city, :zip,
                         :service_type, :contract_value,
@@ -940,7 +1029,8 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
                 """), {
                     "job_number": job_number,
                     "lead_id": int(lead_id),
-                    "client_id": lead_data.get("client_id"),
+                    "client_id": resolved_cid,
+                    "estimate_id": resolved_est_id,
                     "customer_name": lead_data.get("full_name") or "Unknown",
                     "customer_phone": lead_data.get("phone"),
                     "customer_email": lead_data.get("email"),
@@ -948,7 +1038,7 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
                     "city": lead_data.get("city") or "",
                     "zip": lead_data.get("zip") or "",
                     "service_type": lead_data.get("service_type") or "Residential Roofing",
-                    "contract_value": float(lead_data.get("estimated_value") or 0),
+                    "contract_value": resolved_val,
                 })
                 logger.critical(f"Auto-provisioned job {job_number} for lead {lead_id}")
 
@@ -981,6 +1071,9 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
         updates.append("status = 'won'")
     elif new_stage == "closed_lost":
         updates.append("status = 'lost'")
+        updates.append("site_visit_scheduled_at = NULL")
+        updates.append("follow_up_at = NULL")
+        updates.append("lost_at = COALESCE(lost_at, NOW())")
         if loss_reason:
             updates.append("lost_reason = CAST(:loss_reason AS TEXT)")
             params["loss_reason"] = str(loss_reason)
@@ -1040,22 +1133,51 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
         except Exception as e:
             logger.error(f"Linked job completion update note: {e}")
 
-    # If moving to closed_lost, also sync linked client record
-    if new_stage == "closed_lost" and res.get("client_id"):
+    # If moving to closed_lost, also sync linked client record and clear calendar schedules/reminders
+    if new_stage == "closed_lost":
+        cid_val = int(res["client_id"]) if res.get("client_id") else None
         try:
-            await db.execute(text("""
-                UPDATE clients
-                SET client_category = 'lost_lead',
-                    status = 'closed_lost',
-                    lost_reason = COALESCE(:reason, lost_reason),
-                    updated_at = NOW()
-                WHERE id = :cid
-            """), {
-                "reason": str(loss_reason) if loss_reason else "Lost Opportunity",
-                "cid": int(res["client_id"])
-            })
+            if cid_val:
+                await db.execute(text("""
+                    UPDATE clients
+                    SET client_category = 'lost_lead',
+                        status = 'closed_lost',
+                        lost_reason = COALESCE(:reason, lost_reason),
+                        updated_at = NOW()
+                    WHERE id = :cid
+                """), {
+                    "reason": str(loss_reason) if loss_reason else "Lost Opportunity",
+                    "cid": cid_val
+                })
+                await db.execute(text("""
+                    UPDATE leads
+                    SET status = 'lost',
+                        pipeline_stage = 'closed_lost',
+                        site_visit_scheduled_at = NULL,
+                        follow_up_at = NULL,
+                        lost_at = COALESCE(lost_at, NOW()),
+                        updated_at = NOW()
+                    WHERE client_id = :cid AND id != :lid
+                """), {"cid": cid_val, "lid": int(lead_id)})
+                await db.execute(text("""
+                    DELETE FROM tasks
+                    WHERE client_id = :cid
+                       OR (entity_type = 'client' AND entity_id = :cid)
+                       OR (entity_type = 'lead' AND entity_id = :lid)
+                """), {"cid": cid_val, "lid": int(lead_id)})
+            else:
+                await db.execute(text("""
+                    DELETE FROM tasks
+                    WHERE entity_type = 'lead' AND entity_id = :lid
+                """), {"lid": int(lead_id)})
         except Exception as e:
             logger.error(f"Linked client closed_lost update note: {e}")
+
+    if res.get("client_id"):
+        try:
+            await recalculate_client_stats(db, int(res["client_id"]))
+        except Exception as e:
+            logger.error(f"recalculate_client_stats note in _process_stage_update: {e}")
 
     # Insert into activities table (Permanent historical timeline)
     try:
@@ -1082,10 +1204,11 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
             act_meta = {"lead_name": res.get("full_name"), "stage": new_stage}
 
         await db.execute(text("""
-            INSERT INTO activities (entity_type, entity_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
-            VALUES ('lead', :lead_id, :atype, :title, :desc, :perf_by, :uid, :uname, CAST(:meta AS jsonb), NOW())
+            INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
+            VALUES ('lead', :lead_id, :cid, :atype, :title, :desc, :perf_by, :uid, :uname, CAST(:meta AS jsonb), NOW())
         """), {
             "lead_id": int(lead_id),
+            "cid": res.get("client_id"),
             "atype": act_type,
             "title": act_title,
             "desc": act_desc,
@@ -1099,11 +1222,12 @@ async def _process_stage_update(lead_id: int, request: Request, db: AsyncSession
 
     await record_audit_log(
         db, "pipeline.stage_changed", "lead", lead_id, user.id, user.email, user.role,
-        {"newStage": new_stage, "notes": notes, "moveNote": cleaned_note_text}, request
+        {"newStage": new_stage, "notes": notes, "moveNote": cleaned_note_text}, request=request
     )
+    await db.commit()
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
     return {"ok": True, "lead": dict(res)}
@@ -1146,7 +1270,7 @@ async def log_lead_follow_up(
     if not check_resource_access(user, "pipeline.view", creator_id=lead.get("created_by_user_id"), assigned_id=lead.get("assigned_to_user_id")):
         raise HTTPException(status_code=403, detail="Forbidden: You do not have permission to access this deal")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     next_deadline_dt = now + timedelta(hours=48)
     next_deadline = next_deadline_dt.isoformat()
 
@@ -1191,10 +1315,11 @@ async def log_lead_follow_up(
 
     try:
         await db.execute(text("""
-            INSERT INTO activities (entity_type, entity_id, activity_type, title, description, user_id, user_name, created_at)
-            VALUES ('lead', :lid, 'communication', :title, :desc, :uid, :uname, NOW())
+            INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, user_id, user_name, created_at)
+            VALUES ('lead', :lid, :cid, 'communication', :title, :desc, :uid, :uname, NOW())
         """), {
             "lid": lead_id,
+            "cid": lead.get("client_id"),
             "title": f"Follow-Up Logged: {method_label}",
             "desc": payload.notes or f"Follow-up contact logged via {method_label}. 48-hour timer reset.",
             "uid": user.id if user else None,
@@ -1211,8 +1336,8 @@ async def log_lead_follow_up(
     )
 
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
     return {
@@ -1231,7 +1356,7 @@ async def claim_pipeline_lead(
     user = Depends(require_auth)
 ):
     check_lead = (await db.execute(text("""
-        SELECT l.id, l.full_name, l.assigned_to_user_id, u.name as prev_user_name, u.email as prev_user_email
+        SELECT l.id, l.client_id, l.full_name, l.assigned_to_user_id, u.name as prev_user_name, u.email as prev_user_email
         FROM leads l
         LEFT JOIN users u ON l.assigned_to_user_id = u.id
         WHERE l.id = :id
@@ -1256,7 +1381,7 @@ async def claim_pipeline_lead(
                 assigned_at = NOW(),
                 updated_at = NOW()
             WHERE id = :id
-            RETURNING id, full_name, assigned_to_user_id
+            RETURNING id, client_id, full_name, assigned_to_user_id
         """)
         res = (await db.execute(sql, {"uid": user.id, "id": lead_id})).mappings().first()
         if not res:
@@ -1268,7 +1393,7 @@ async def claim_pipeline_lead(
                 assigned_at = NOW(),
                 updated_at = NOW()
             WHERE id = :id AND (assigned_to_user_id IS NULL OR assigned_to_user_id = :uid)
-            RETURNING id, full_name, assigned_to_user_id
+            RETURNING id, client_id, full_name, assigned_to_user_id
         """)
         res = (await db.execute(sql, {"uid": user.id, "id": lead_id})).mappings().first()
         if not res:
@@ -1278,6 +1403,18 @@ async def claim_pipeline_lead(
             )
 
     user_name = getattr(user, "name", None) or (user.email.split("@")[0] if getattr(user, "email", None) else "Staff")
+    try:
+        async with db.begin_nested():
+            await sync_customer_entity_graph(
+                db,
+                client_id=res.get("client_id"),
+                lead_id=lead_id,
+                changes={"assigned_to_user_id": user.id, "assigned_to": user_name},
+                source="pipeline_claim",
+            )
+    except Exception as sync_ex:
+        logger.warning(f"sync_customer_entity_graph notice in claim_pipeline_lead: {sync_ex}")
+
     author_role = getattr(user, "role", "Staff")
     if author_role:
         author_role = str(author_role).replace("_", " ").title()
@@ -1285,7 +1422,7 @@ async def claim_pipeline_lead(
     lead_name = res["full_name"] if res and res.get("full_name") else f"Lead #{lead_id}"
     
     prev_name = check_lead.get("prev_user_name") or (f"User #{current_assignee_id}" if current_assignee_id else "Unassigned")
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     meta_dict = {
         "lead_id": lead_id,
         "lead_name": lead_name,
@@ -1304,10 +1441,11 @@ async def claim_pipeline_lead(
         desc = (f"{user_name} claimed lead {lead_name} (previously assigned to {prev_name})"
                 if current_assignee_id else f"{user_name} claimed lead {lead_name}")
         await db.execute(text("""
-            INSERT INTO activities (entity_type, entity_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
-            VALUES ('lead', :lid, :act_type, :title, :desc, :pby, :uid, :uname, CAST(:meta AS jsonb), NOW())
+            INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
+            VALUES ('lead', :lid, :cid, :act_type, :title, :desc, :pby, :uid, :uname, CAST(:meta AS jsonb), NOW())
         """), {
             "lid": int(lead_id),
+            "cid": res.get("client_id"),
             "act_type": activity_type,
             "title": title,
             "desc": desc,
@@ -1330,15 +1468,15 @@ async def claim_pipeline_lead(
     await db.commit()
 
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
     return {"ok": True, "lead": dict(res)}
 
 class ReassignLeadPayload(BaseModel):
     new_user_id: int
-    notes: Optional[str] = None
+    notes: str | None = None
 
 @router.post("/{lead_id}/reassign", dependencies=[Depends(require_any_permission(["leads.reassign", "leads.manage", "pipeline.view"]))])
 async def reassign_pipeline_lead(
@@ -1349,7 +1487,7 @@ async def reassign_pipeline_lead(
     user = Depends(require_auth)
 ):
     check_lead = (await db.execute(text("""
-        SELECT l.id, l.full_name, l.assigned_to_user_id, u.name as prev_user_name, u.email as prev_user_email
+        SELECT l.id, l.client_id, l.full_name, l.assigned_to_user_id, u.name as prev_user_name, u.email as prev_user_email
         FROM leads l
         LEFT JOIN users u ON l.assigned_to_user_id = u.id
         WHERE l.id = :id
@@ -1371,7 +1509,7 @@ async def reassign_pipeline_lead(
             assigned_at = NOW(),
             updated_at = NOW()
         WHERE id = :id
-        RETURNING id, full_name, assigned_to_user_id
+        RETURNING id, client_id, full_name, assigned_to_user_id
     """)
     res = (await db.execute(sql, {"uid": payload.new_user_id, "id": lead_id})).mappings().first()
     if not res:
@@ -1387,7 +1525,19 @@ async def reassign_pipeline_lead(
     current_assignee_id = check_lead.get("assigned_to_user_id")
     prev_name = check_lead.get("prev_user_name") or (f"User #{current_assignee_id}" if current_assignee_id else "Unassigned")
     new_assignee_name = target_user.get("name") or target_user.get("email") or f"User #{payload.new_user_id}"
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
+
+    try:
+        async with db.begin_nested():
+            await sync_customer_entity_graph(
+                db,
+                client_id=res.get("client_id"),
+                lead_id=lead_id,
+                changes={"assigned_to_user_id": payload.new_user_id, "assigned_to": new_assignee_name},
+                source="pipeline_reassign",
+            )
+    except Exception as sync_ex:
+        logger.warning(f"sync_customer_entity_graph notice in reassign_pipeline_lead: {sync_ex}")
 
     if payload.notes and payload.notes.strip():
         now_dt = datetime.now()
@@ -1415,10 +1565,11 @@ async def reassign_pipeline_lead(
     import json
     try:
         await db.execute(text("""
-            INSERT INTO activities (entity_type, entity_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
-            VALUES ('lead', :lid, 'lead_reassigned', 'Lead Reassigned', :desc, :pby, :uid, :uname, CAST(:meta AS jsonb), NOW())
+            INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
+            VALUES ('lead', :lid, :cid, 'lead_reassigned', 'Lead Reassigned', :desc, :pby, :uid, :uname, CAST(:meta AS jsonb), NOW())
         """), {
             "lid": int(lead_id),
+            "cid": res.get("client_id"),
             "desc": f"{user_name} reassigned {lead_name} from {prev_name} to {new_assignee_name}",
             "pby": perf_by,
             "uid": user.id if getattr(user, "id", None) else None,
@@ -1439,16 +1590,17 @@ async def reassign_pipeline_lead(
     await db.commit()
 
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
     return {"ok": True, "lead": dict(res)}
 
+
 class ChecklistItemPayload(BaseModel):
     completed: bool
-    stage: Optional[str] = "stage_1_lead_gen"
-    notes: Optional[str] = None
+    stage: str | None = "stage_1_lead_gen"
+    notes: str | None = None
 
 @router.put("/{lead_id}/checklist/{item_key}", dependencies=[Depends(require_permission("pipeline.view"))])
 async def update_pipeline_checklist_item(
@@ -1469,7 +1621,7 @@ async def update_pipeline_checklist_item(
     if not check_resource_access(user, "pipeline.view", creator_id=lead.get("created_by_user_id"), assigned_id=lead.get("assigned_to_user_id")):
         raise HTTPException(status_code=403, detail="Forbidden: You do not have permission to access this deal")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     stage = payload.stage or "stage_1_lead_gen"
     user_id = getattr(user, "id", None)
 

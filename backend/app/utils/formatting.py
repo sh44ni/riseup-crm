@@ -1,5 +1,4 @@
 import re
-from typing import Optional, Dict, Tuple, List, Any
 
 # Common surname particles that should remain lowercase in the middle of a name
 NAME_LOWERCASE_PARTICLES = {
@@ -57,6 +56,66 @@ PREFIX_MAP = {
     "rev.": "Rev.",
     "st": "St.",
     "st.": "St.",
+}
+
+# Business & entity acronyms that should remain uppercase in names
+UPPERCASE_ACRONYMS = {
+    "llc", "llp", "inc", "hoa", "poa", "usa", "diy", "vip", "e2e", "ceo", "cfo"
+}
+
+# US State names and 2-letter postal codes
+US_STATE_MAP = {
+    "al": "AL", "alabama": "AL",
+    "ak": "AK", "alaska": "AK",
+    "az": "AZ", "arizona": "AZ",
+    "ar": "AR", "arkansas": "AR",
+    "ca": "CA", "california": "CA", "calif": "CA",
+    "co": "CO", "colorado": "CO",
+    "ct": "CT", "connecticut": "CT",
+    "de": "DE", "delaware": "DE",
+    "dc": "DC", "district of columbia": "DC",
+    "fl": "FL", "florida": "FL",
+    "ga": "GA", "georgia": "GA",
+    "hi": "HI", "hawaii": "HI",
+    "id": "ID", "idaho": "ID",
+    "il": "IL", "illinois": "IL",
+    "in": "IN", "indiana": "IN",
+    "ia": "IA", "iowa": "IA",
+    "ks": "KS", "kansas": "KS",
+    "ky": "KY", "kentucky": "KY",
+    "la": "LA", "louisiana": "LA",
+    "me": "ME", "maine": "ME",
+    "md": "MD", "maryland": "MD",
+    "ma": "MA", "massachusetts": "MA",
+    "mi": "MI", "michigan": "MI",
+    "mn": "MN", "minnesota": "MN",
+    "ms": "MS", "mississippi": "MS",
+    "mo": "MO", "missouri": "MO",
+    "mt": "MT", "montana": "MT",
+    "ne": "NE", "nebraska": "NE",
+    "nv": "NV", "nevada": "NV",
+    "nh": "NH", "new hampshire": "NH",
+    "nj": "NJ", "new jersey": "NJ",
+    "nm": "NM", "new mexico": "NM",
+    "ny": "NY", "new york": "NY",
+    "nc": "NC", "north carolina": "NC",
+    "nd": "ND", "north dakota": "ND",
+    "oh": "OH", "ohio": "OH",
+    "ok": "OK", "oklahoma": "OK",
+    "or": "OR", "oregon": "OR",
+    "pa": "PA", "pennsylvania": "PA",
+    "ri": "RI", "rhode island": "RI",
+    "sc": "SC", "south carolina": "SC",
+    "sd": "SD", "south dakota": "SD",
+    "tn": "TN", "tennessee": "TN",
+    "tx": "TX", "texas": "TX",
+    "ut": "UT", "utah": "UT",
+    "vt": "VT", "vermont": "VT",
+    "va": "VA", "virginia": "VA",
+    "wa": "WA", "washington": "WA",
+    "wv": "WV", "west virginia": "WV",
+    "wi": "WI", "wisconsin": "WI",
+    "wy": "WY", "wyoming": "WY",
 }
 
 # Well-known Celtic 'Mac' surnames where the 4th letter is capitalized
@@ -119,7 +178,7 @@ UNIT_DESIGNATORS = {
     "#": "#",
 }
 
-def clean_whitespace(val: Optional[str]) -> str:
+def clean_whitespace(val: str | None) -> str:
     """Collapses consecutive whitespace characters and strips ends."""
     if not val:
         return ""
@@ -127,7 +186,7 @@ def clean_whitespace(val: Optional[str]) -> str:
     return re.sub(r"\s+", " ", str(val)).strip()
 
 
-def format_person_name(raw_name: Optional[str]) -> str:
+def format_person_name(raw_name: str | None) -> str:
     """
     Capitalizes first, middle, and last names appropriately.
     - Strips extra whitespace.
@@ -148,7 +207,7 @@ def format_person_name(raw_name: Optional[str]) -> str:
 
     # Split into space-separated tokens
     tokens = clean.split(" ")
-    formatted_tokens: List[str] = []
+    formatted_tokens: list[str] = []
 
     for i, token in enumerate(tokens):
         # Strip trailing commas if e.g. "Smith, Jr."
@@ -202,12 +261,15 @@ def format_person_name(raw_name: Optional[str]) -> str:
         def _format_word(w: str) -> str:
             if not w:
                 return ""
-            
+
+            w_lower = w.lower()
+            # Preserve or uppercase alphanumeric tokens (e.g. E2E, 3M, A1) and business acronyms (LLC, HOA, etc.)
+            if w_lower in UPPERCASE_ACRONYMS or (any(c.isdigit() for c in w) and any(c.isalpha() for c in w)):
+                return w.upper()
+
             # If word is already mixed case and input wasn't uniform case, preserve it
             if not is_uniform_case and not w.islower() and not w.isupper() and any(c.isupper() for c in w[1:]):
                 return w
-
-            w_lower = w.lower()
 
             # Celtic 'Mc' prefix (e.g. McDonald, McKinley)
             if w_lower.startswith("mc") and len(w) > 2:
@@ -244,7 +306,7 @@ def format_person_name(raw_name: Optional[str]) -> str:
     return result
 
 
-def format_street_address(raw_address: Optional[str]) -> Optional[str]:
+def format_street_address(raw_address: str | None) -> str | None:
     """
     Standardizes address capitalization, spacing, directionals, unit designators, and suffixes.
     - Preserves unit numbers and alphanumeric designations ('Apt 4B', 'Unit 2A', '#3C').
@@ -265,12 +327,33 @@ def format_street_address(raw_address: Optional[str]) -> Optional[str]:
 
     # Split address tokens by comma to separate main address from secondary/unit if present
     comma_segments = [seg.strip() for seg in clean.split(",") if seg.strip()]
-    formatted_segments: List[str] = []
+    formatted_segments: list[str] = []
 
     for seg_idx, segment in enumerate(comma_segments):
         tokens = segment.split(" ")
-        formatted_tokens: List[str] = []
+        formatted_tokens: list[str] = []
         skip_next = False
+
+        unit_start_idx = len(tokens)
+        for j, t in enumerate(tokens):
+            lower_c = t.rstrip(".").lower()
+            if (
+                lower_c in UNIT_DESIGNATORS
+                or re.match(r"^#([a-zA-Z0-9\-]+)$", t)
+                or re.match(r"^(apt|ste|unit)\.?([a-zA-Z0-9\-]+)$", t, flags=re.IGNORECASE)
+            ):
+                unit_start_idx = j
+                break
+
+        street_end_idx = unit_start_idx - 1
+        suffix_idx = -1
+        if street_end_idx >= 1:
+            end_core = tokens[street_end_idx].rstrip(".").lower()
+            prev_core = tokens[street_end_idx - 1].rstrip(".").lower() if street_end_idx >= 2 else ""
+            if end_core in DIRECTIONALS and prev_core and prev_core in STREET_SUFFIX_MAP:
+                suffix_idx = street_end_idx - 1
+            elif end_core in STREET_SUFFIX_MAP:
+                suffix_idx = street_end_idx
 
         for i, token in enumerate(tokens):
             if skip_next:
@@ -281,8 +364,13 @@ def format_street_address(raw_address: Optional[str]) -> Optional[str]:
             lower_token = token.lower()
             lower_core = core_token.lower()
 
-            # 1. Directionals: N, S, E, W, NE, NW, SE, SW
-            if lower_core in DIRECTIONALS:
+            # State code in trailing comma segment (e.g. "123 Main St, Oceanside, CA")
+            if seg_idx > 0 and len(core_token) == 2 and lower_core in US_STATE_MAP:
+                formatted_tokens.append(US_STATE_MAP[lower_core])
+                continue
+
+            # 1. Directionals: N, S, E, W, NE, NW, SE, SW (do not abbreviate if it is the street name immediately before the suffix)
+            if lower_core in DIRECTIONALS and i != suffix_idx - 1:
                 formatted_tokens.append(DIRECTIONALS[lower_core])
                 continue
 
@@ -300,9 +388,8 @@ def format_street_address(raw_address: Optional[str]) -> Optional[str]:
                         formatted_tokens.append(f"{desig} {formatted_unit}")
                     skip_next = True
                     continue
-                else:
-                    formatted_tokens.append(desig)
-                    continue
+                formatted_tokens.append(desig)
+                continue
 
             # Unit indicator with attached unit code (e.g. '#4b' -> '#4B', 'Apt.4B' -> 'Apt 4B')
             hash_match = re.match(r"^#([a-zA-Z0-9\-]+)$", token)
@@ -318,9 +405,9 @@ def format_street_address(raw_address: Optional[str]) -> Optional[str]:
                 formatted_tokens.append(f"{desig} {code}")
                 continue
 
-            # 3. Street Suffixes: St, Ave, Rd, Dr, Blvd, etc.
-            if lower_token in STREET_SUFFIX_MAP:
-                formatted_tokens.append(STREET_SUFFIX_MAP[lower_token])
+            # 3. Street Suffixes: St, Ave, Rd, Dr, Blvd, etc. (only at the suffix position)
+            if i == suffix_idx and (lower_token in STREET_SUFFIX_MAP or lower_core in STREET_SUFFIX_MAP):
+                formatted_tokens.append(STREET_SUFFIX_MAP.get(lower_token) or STREET_SUFFIX_MAP[lower_core])
                 continue
 
             # 4. Ordinal numbers: 1st, 2nd, 3rd, 4th, 10th, 42nd
@@ -344,7 +431,9 @@ def format_street_address(raw_address: Optional[str]) -> Optional[str]:
             else:
                 formatted_tokens.append(token.capitalize())
 
-        formatted_segments.append(" ".join(formatted_tokens))
+        seg_result = " ".join(formatted_tokens)
+        if not formatted_segments or formatted_segments[-1].lower() != seg_result.lower():
+            formatted_segments.append(seg_result)
 
     result = ", ".join(formatted_segments)
     # Final cleanup of multiple spaces or spaces before commas
@@ -353,50 +442,51 @@ def format_street_address(raw_address: Optional[str]) -> Optional[str]:
     return result if result else None
 
 
-def format_city_name(raw_city: Optional[str]) -> Optional[str]:
-    """
-    Standardizes city name capitalization and spacing.
-    - Handles multi-word cities ('san diego' -> 'San Diego', 'la jolla' -> 'La Jolla').
-    - Handles special particles ('al khoud' -> 'Al Khoud', 'rancho santa fe' -> 'Rancho Santa Fe').
-    """
+def format_city_name(raw_city: str | None) -> str | None:
+    """Standardizes city name capitalization and spacing, stripping accidental trailing state/zip segments."""
     clean = clean_whitespace(raw_city)
     if not clean:
         return None
-
-    words = clean.split(" ")
-    formatted_words: List[str] = []
-
-    for i, w in enumerate(words):
+    if "," in clean:
+        parts = [p.strip() for p in clean.split(",") if p.strip()]
+        clean = parts[0] if parts else ""
+    clean = re.sub(r"\s+\b(?:CA|California)\b(?:\s+\d{5}(?:-\d{4})?)?$", "", clean, flags=re.IGNORECASE).strip()
+    if not clean:
+        return None
+    formatted_words: list[str] = []
+    for i, w in enumerate(clean.split(" ")):
         w_lower = w.lower()
-        # Keep particles like 'de' lowercase if in middle, e.g. "Rancho de la Luna"
         if w_lower in {"de", "del"} and i > 0:
             formatted_words.append(w_lower)
-        elif w_lower in {"al", "el", "la", "las", "los", "san", "santa"}:
-            formatted_words.append(w_lower.capitalize())
         else:
-            formatted_words.append(w.capitalize())
-
+            formatted_words.append(w_lower.capitalize() if w_lower in {"al", "el", "la", "las", "los", "san", "santa"} else w.capitalize())
     return " ".join(formatted_words)
 
 
-def format_zip_code(raw_zip: Optional[str]) -> Optional[str]:
-    """
-    Standardizes 5-digit and 9-digit (ZIP+4) US zip codes.
-    Returns cleaned zip or None if invalid.
-    """
+def format_state_code(raw_state: str | None) -> str | None:
+    """Standardizes US state names and 2-letter postal abbreviations (e.g. 'california' -> 'CA', 'ca' -> 'CA')."""
+    clean = clean_whitespace(raw_state).rstrip(".")
+    if not clean:
+        return None
+    lower = clean.lower()
+    if lower in US_STATE_MAP:
+        return US_STATE_MAP[lower]
+    if re.match(r"^[a-zA-Z]{2}$", clean):
+        return clean.upper()
+    return clean.capitalize()
+
+
+def format_zip_code(raw_zip: str | None) -> str | None:
+    """Standardizes 5-digit and 9-digit (ZIP+4) US zip codes."""
     clean = clean_whitespace(raw_zip)
     if not clean:
         return None
-
     match = re.search(r"\b(\d{5}(?:-\d{4})?)\b", clean)
     if match:
         return match.group(1)
-
-    # If only digits provided
     digits = re.sub(r"\D", "", clean)
     if len(digits) == 5:
         return digits
-    elif len(digits) == 9:
+    if len(digits) == 9:
         return f"{digits[:5]}-{digits[5:]}"
-
     return clean if clean else None

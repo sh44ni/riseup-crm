@@ -5,7 +5,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { Section } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
-import { COMPANY_NAME, LICENSE_NUMBER, PHONE_HREF, PHONE_NUMBER } from '@/lib/utils';
+import { COMPANY_NAME, COMPANY_ADDRESS, LICENSE_NUMBER, PHONE_HREF, PHONE_NUMBER } from '@/lib/utils';
 import { getReviewStats } from '@/lib/reviews-server';
 
 export const revalidate = 3600;
@@ -65,14 +65,14 @@ export default async function AboutPage() {
       <div className="max-w-4xl mx-auto mb-16">
         <div className="glass-card-hero rounded-3xl p-8 sm:p-10 lg:p-12 border border-slate-200/80 shadow-md">
           <div className="inline-flex items-center gap-2 glass-chip px-3.5 py-1 rounded-full mb-4 text-xs font-bold uppercase tracking-wider text-brand-blue">
-            <span>Established 2000 • San Diego County</span>
+            <span>25+ Years of Roofing Experience • San Diego County</span>
           </div>
           <h3 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] mb-6">
             Built on Honest Relationships &amp; Master Craftsmanship
           </h3>
           <div className="space-y-4 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
-              Rise Up Roofing &amp; Construction was founded with a clear mission: every homeowner deserves honest, professional roofing service at a fair price. What started as a dedicated local crew has grown into one of San Diego County&apos;s most reputable roofing and construction companies.
+              Backed by 25+ years of roofing experience, Rise Up Roofing &amp; Construction operates with a clear mission: every homeowner deserves honest, professional roofing service at a fair price. What started as a dedicated local crew has grown into one of San Diego County&apos;s most reputable roofing and construction companies.
             </p>
             <p>
               With California Contractor&apos;s License #{LICENSE_NUMBER}, we are fully licensed, bonded, and insured. As an Owens Corning Preferred Contractor, we install industry-leading roofing systems engineered to withstand coastal weather, marine salt mist, and inland heat.
@@ -83,9 +83,15 @@ export default async function AboutPage() {
           </div>
 
           <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
-              <Icon name="check-circle" className="w-4 h-4 text-emerald-600" />
-              <span>CA License #{LICENSE_NUMBER} • Fully Bonded</span>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs font-semibold text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-2">
+                <Icon name="check-circle" className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>CA License #{LICENSE_NUMBER} • Fully Bonded</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="map-pin" className="w-4 h-4 text-brand-blue shrink-0" />
+                <span>{COMPANY_ADDRESS}</span>
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <Link href="/contact">

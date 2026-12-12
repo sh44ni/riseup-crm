@@ -18,9 +18,18 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { cleanseAuthor, serializeProfileNote } from '@/lib/noteUtils';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 import { CrmSelect } from '@/components/common/CrmSelect';
 import {
   CreateLeadFormSchema,
@@ -50,6 +59,7 @@ export function CreateLeadModal({
   onSubmitLead,
 }: CreateLeadModalProps) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const clean = cleanseAuthor(user?.name, user?.role);
   const authorName = clean.name;
   const authorRole = clean.role || 'Owner';
@@ -72,21 +82,26 @@ export function CreateLeadModal({
       phone: '',
       email: '',
       service: 'Residential Roofing',
+      dealValue: '',
       sqf: '',
       roofType: 'Concrete Tile',
       stories: '1 Story',
       address: '',
+      city: 'Oceanside',
+      state: 'CA',
       zipCode: '92025',
       notes: '',
     },
   });
 
-  const sqfValue = watch('sqf');
+  const dealValueStr = watch('dealValue') || '';
+  const sqfValue = watch('sqf') || '';
   const serviceValue = watch('service');
   const phoneValue = watch('phone');
   const roofTypeValue = watch('roofType');
   const storiesValue = watch('stories');
 
+  const parsedDealValue = dealValueStr ? Math.round(Number(dealValueStr)) : 0;
   const liveQuote = calculateLiveQuote(sqfValue, serviceValue);
 
   useEffect(() => {
@@ -96,10 +111,13 @@ export function CreateLeadModal({
         phone: '',
         email: '',
         service: 'Residential Roofing',
+        dealValue: '',
         sqf: '',
         roofType: 'Concrete Tile',
         stories: '1 Story',
         address: '',
+        city: 'Oceanside',
+        state: 'CA',
         zipCode: '92025',
         notes: '',
       });
@@ -142,39 +160,56 @@ export function CreateLeadModal({
     setServerError(null);
 
     try {
-      const addressParts = data.address.split(',');
-      const city = addressParts.length > 1 ? addressParts[1].trim() : 'Oceanside, CA';
+      const cleanName = formatPersonName(data.name);
+      const cleanAddress = formatStreetAddress(data.address);
+      const cleanCity = formatCityName(data.city) || 'Oceanside';
+      const cleanState = formatStateCode(data.state) || 'CA';
+      const cleanZip = formatZipCode(data.zipCode);
       const stampedNotes = data.notes.trim()
         ? serializeProfileNote(data.notes.trim(), authorName, authorRole)
         : '';
 
+      const submittedDealValue = data.dealValue ? Math.round(Number(data.dealValue)) : 0;
+
       const payload: CreateLeadPayload = {
         ...data,
+        name: cleanName,
+        address: cleanAddress,
+        city: cleanCity,
+        state: cleanState,
+        zipCode: cleanZip,
+        dealValue: data.dealValue || '',
+        sqf: data.sqf || '',
         notes: stampedNotes,
         serviceColor: getServiceColor(data.service),
-        city: city.includes('CA') ? city : `${city}, CA`,
         stageId: initialStageId,
       };
 
       await api.createLead({
-        name: data.name,
-        fullName: data.name,
-        full_name: data.name,
+        name: cleanName,
+        fullName: cleanName,
+        full_name: cleanName,
         phone: data.phone,
-        email: data.email,
-        address: data.address,
-        city: payload.city,
-        zip: data.zipCode,
+        email: data.email.trim(),
+        address: cleanAddress,
+        city: cleanCity,
+        state: cleanState,
+        zip: cleanZip,
         service: data.service,
         serviceType: data.service,
         service_type: data.service,
-        ...(liveQuote.sqft
+        ...(submittedDealValue > 0
           ? {
-              roof_sqf: liveQuote.sqft,
-              roofSqf: liveQuote.sqft,
-              estimated_value: liveQuote.midpoint ?? undefined,
+              estimated_value: submittedDealValue,
+              estimatedValue: submittedDealValue,
             }
-          : {}),
+          : liveQuote.sqft
+            ? {
+                roof_sqf: liveQuote.sqft,
+                roofSqf: liveQuote.sqft,
+                estimated_value: liveQuote.midpoint ?? undefined,
+              }
+            : {}),
         leadSource: 'manual',
         status: initialStageId || 'new_lead',
         notes: stampedNotes || undefined,
@@ -182,6 +217,8 @@ export function CreateLeadModal({
         roof_type: data.roofType,
         stories: data.stories,
       });
+
+      invalidateCrmGraph(queryClient, 'lead');
 
       setSuccessNotice(true);
       if (onSubmitLead) onSubmitLead(payload);
@@ -197,10 +234,22 @@ export function CreateLeadModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md modal-backdrop-enter"
+    >
+      {/* Ambient Caustic Light Orbs */}
+      <div className="fixed top-1/4 left-1/3 w-96 h-96 bg-sky-400/20 rounded-full blur-[110px] pointer-events-none" />
+      <div className="fixed bottom-1/4 right-1/3 w-80 h-80 bg-indigo-400/15 rounded-full blur-[100px] pointer-events-none" />
+
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-xl modal-glass-shell modal-spring-enter rounded-3xl overflow-hidden"
+      >
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/80 dark:via-white/20 to-transparent pointer-events-none" />
+
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between bg-slate-50/60 dark:bg-white/[0.02]">
+        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between bg-gradient-to-r from-sky-50/60 via-slate-50/40 to-white/30 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-slate-900/30">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-sky-500 text-white flex items-center justify-center shadow-xs">
               <Plus size={18} className="stroke-[2.5]" />
@@ -215,7 +264,7 @@ export function CreateLeadModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -251,7 +300,9 @@ export function CreateLeadModal({
                 <User size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  {...register('name')}
+                  {...register('name', {
+                    onBlur: (e) => setValue('name', formatPersonName(e.target.value), { shouldValidate: true }),
+                  })}
                   placeholder="e.g. Robert Johnson"
                   className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
@@ -316,16 +367,19 @@ export function CreateLeadModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Roof Size (Sq Ft)
+                  Deal Value ($)
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="50"
-                  {...register('sqf')}
-                  placeholder="e.g. 2500"
-                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                />
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    {...register('dealValue')}
+                    placeholder="e.g. 12500"
+                    className="w-full pl-6 pr-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                  />
+                </div>
               </div>
 
               <div>
@@ -353,7 +407,7 @@ export function CreateLeadModal({
               </div>
             </div>
 
-            <LiveQuoteCard quote={liveQuote} />
+            <LiveQuoteCard quote={liveQuote} dealValue={parsedDealValue} />
           </div>
 
           {/* Section 3: Location & Notes */}
@@ -362,20 +416,51 @@ export function CreateLeadModal({
               Location & Notes
             </span>
 
+            <div>
+              <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Property Address
+              </label>
+              <div className="relative">
+                <MapPin size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  {...register('address', {
+                    onBlur: (e) => setValue('address', formatStreetAddress(e.target.value)),
+                  })}
+                  placeholder="1234 Main St"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
+              <div>
                 <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Property Address
+                  City
                 </label>
-                <div className="relative">
-                  <MapPin size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    {...register('address')}
-                    placeholder="1234 Main St, Oceanside, CA"
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                  />
-                </div>
+                <input
+                  type="text"
+                  {...register('city', {
+                    onBlur: (e) => setValue('city', formatCityName(e.target.value)),
+                  })}
+                  placeholder="Oceanside"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  State
+                </label>
+                <input
+                  type="text"
+                  {...register('state', {
+                    onBlur: (e) => setValue('state', formatStateCode(e.target.value) || 'CA'),
+                  })}
+                  placeholder="CA"
+                  maxLength={20}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                />
               </div>
 
               <div>
@@ -384,7 +469,9 @@ export function CreateLeadModal({
                 </label>
                 <input
                   type="text"
-                  {...register('zipCode')}
+                  {...register('zipCode', {
+                    onBlur: (e) => setValue('zipCode', formatZipCode(e.target.value)),
+                  })}
                   placeholder="92025"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
@@ -416,7 +503,7 @@ export function CreateLeadModal({
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-alive-sheen px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Creating Lead...' : 'Create Lead'}
             </button>

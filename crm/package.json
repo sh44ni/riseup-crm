@@ -14,8 +14,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\"",
-    "knip": "knip",
-    "api:generate": "openapi-typescript openapi.json -o src/shared/api/generated/schema.ts"
+    "knip": "knip"
   },
   "lint-staged": {
     "src/**/*.{ts,tsx}": [
@@ -26,13 +25,11 @@
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.67.1",
-    "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.89.0",
     "react-router-dom": "^7.2.0",
-    "tailwind-merge": "^3.0.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -59,8 +56,6 @@
     "knip": "^6.39.0",
     "lint-staged": "^16.4.0",
     "msw": "^2.15.0",
-    "openapi-fetch": "^0.17.0",
-    "openapi-typescript": "^7.13.0",
     "prettier": "^3.9.9",
     "tailwindcss": "^4.0.6",
     "typescript": "^5.7.3",

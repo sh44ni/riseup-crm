@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/queryKeys';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import {
   createClient,
   createExistingClient,
@@ -7,11 +7,13 @@ import {
   archiveClient,
   addClientActivity,
   markClientLostApi,
+  reactivateClientApi,
   uploadClientMedia,
   deleteClientMedia,
   type CreateClientPayload,
   type CreateExistingClientPayload,
   type ClientActivityPayload,
+  type ReactivateClientOptions,
 } from '@/api/clientsApi';
 
 export function useCreateClientMutation() {
@@ -20,8 +22,7 @@ export function useCreateClientMutation() {
   return useMutation({
     mutationFn: (payload: CreateClientPayload) => createClient(payload),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'client');
     },
   });
 }
@@ -32,11 +33,7 @@ export function useCreateExistingClientMutation() {
   return useMutation({
     mutationFn: (payload: CreateExistingClientPayload) => createExistingClient(payload),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all() });
+      invalidateCrmGraph(queryClient, 'client');
     },
   });
 }
@@ -48,24 +45,18 @@ export function useUpdateClientMutation() {
     mutationFn: ({ clientId, payload }: { clientId: number | string; payload: Record<string, unknown> }) =>
       updateClient(clientId, payload),
     onSettled: (_data, _err, { clientId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.detail(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.profile360(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'client', { clientId });
     },
   });
 }
 
-export function useArchiveClientMutation() {
+function useArchiveClientMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (clientId: number | string) => archiveClient(clientId),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    onSettled: (_data, _err, clientId) => {
+      invalidateCrmGraph(queryClient, 'client', { clientId });
     },
   });
 }
@@ -82,9 +73,7 @@ export function useAddClientActivityMutation() {
       payload: ClientActivityPayload;
     }) => addClientActivity(clientId, payload),
     onSettled: (_data, _err, { clientId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.detail(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.profile360(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'client', { clientId });
     },
   });
 }
@@ -103,12 +92,24 @@ export function useMarkClientLostMutation() {
       lostNotes?: string;
     }) => markClientLostApi(clientId, lostReason, lostNotes),
     onSettled: (_data, _err, { clientId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.detail(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.profile360(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'client', { clientId });
+    },
+  });
+}
+
+export function useReactivateClientMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      clientId,
+      options,
+    }: {
+      clientId: number | string;
+      options?: ReactivateClientOptions;
+    }) => reactivateClientApi(clientId, options),
+    onSettled: (_data, _err, { clientId }) => {
+      invalidateCrmGraph(queryClient, 'client', { clientId });
     },
   });
 }
@@ -125,8 +126,7 @@ export function useUploadClientMediaMutation() {
       files: File[];
     }) => uploadClientMedia(clientId, files),
     onSettled: (_data, _err, { clientId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.detail(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.profile360(clientId) });
+      invalidateCrmGraph(queryClient, 'client', { clientId });
     },
   });
 }
@@ -143,8 +143,7 @@ export function useDeleteClientMediaMutation() {
       mediaId: number | string;
     }) => deleteClientMedia(clientId, mediaId),
     onSettled: (_data, _err, { clientId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.detail(clientId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.profile360(clientId) });
+      invalidateCrmGraph(queryClient, 'client', { clientId });
     },
   });
 }

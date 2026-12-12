@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { leadsApi, type CreateLeadInput, type Lead } from '@/api/leadsApi';
 import type { BackendLead } from '@/types/backendTypes';
 
@@ -9,9 +10,7 @@ export function useCreateLeadMutation() {
   return useMutation({
     mutationFn: (payload: CreateLeadInput) => leadsApi.createLead(payload),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead');
     },
   });
 }
@@ -23,11 +22,7 @@ export function useUpdateLeadMutation() {
     mutationFn: ({ id, patch }: { id: number | string; patch: Partial<BackendLead> }) =>
       leadsApi.updateLead(id, patch),
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
@@ -70,15 +65,12 @@ export function useUpdateLeadStageMutation() {
     },
 
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
 
-export function useClaimLeadMutation() {
+function useClaimLeadMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -115,15 +107,12 @@ export function useClaimLeadMutation() {
     },
 
     onSettled: (_data, _err, id) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
 
-export function useReassignLeadMutation() {
+function useReassignLeadMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -137,10 +126,7 @@ export function useReassignLeadMutation() {
       notes?: string;
     }) => leadsApi.reassignLead(id, newUserId, notes),
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
@@ -161,10 +147,7 @@ export function useMarkLeadAsLostMutation() {
       authorInfo?: { authorName?: string; authorRole?: string };
     }) => leadsApi.markLeadAsLost(id, reason, lossNotes, authorInfo),
     onSettled: (_data, _err, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
@@ -175,23 +158,18 @@ export function useReactivateLeadMutation() {
   return useMutation({
     mutationFn: (id: number | string) => leadsApi.reactivateLead(id),
     onSettled: (_data, _err, id) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
 
-export function useDeleteLeadMutation() {
+function useDeleteLeadMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number | string) => leadsApi.deleteLead(id),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    onSettled: (_data, _err, id) => {
+      invalidateCrmGraph(queryClient, 'lead', { leadId: id });
     },
   });
 }
@@ -214,9 +192,7 @@ export function useAddLeadActivityMutation() {
       authorInfo?: { authorName?: string; authorRole?: string };
     }) => leadsApi.addActivity(leadId, title, description, activityType, authorInfo),
     onSettled: (_data, _err, { leadId }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.activities(leadId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(leadId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+      invalidateCrmGraph(queryClient, 'lead', { leadId });
     },
   });
 }

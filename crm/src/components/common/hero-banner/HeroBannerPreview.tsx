@@ -49,7 +49,7 @@ export function HeroBannerPreview({
         onMouseDown={onMouseDown}
         className={`relative w-full h-36 sm:h-44 rounded-2xl overflow-hidden border transition-shadow ${
           isDragging
-            ? 'border-[#1878B8] dark:border-sky-400 cursor-grabbing'
+            ? 'border-[#087CAE] dark:border-sky-400 cursor-grabbing'
             : 'border-slate-300 dark:border-white/20 cursor-grab'
         } shadow-[inset_0_2px_12px_rgba(0,0,0,0.3)] dark:shadow-[inset_0_2px_12px_rgba(0,0,0,0.6)] select-none bg-slate-900`}
         title="Click and drag to pan image"
@@ -82,8 +82,8 @@ export function HeroBannerPreview({
         <div className="absolute inset-0 p-4 lg:p-5 flex flex-col justify-end pointer-events-none z-10">
           <div className="max-w-md">
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#1878B8] shadow-[0_0_6px_#55C4F5]" />
-              <span className="text-[9px] tracking-[0.2em] font-extrabold uppercase text-[#1878B8] truncate drop-shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#087CAE] shadow-[0_0_6px_#5BC3EF]" />
+              <span className="text-[9px] tracking-[0.2em] font-extrabold uppercase text-[#087CAE] truncate drop-shadow-xs">
                 {eyebrow || defaultText.eyebrow}
               </span>
             </div>

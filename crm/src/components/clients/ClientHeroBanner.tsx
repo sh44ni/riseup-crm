@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ExternalLink, RotateCcw, AlertTriangle, ShieldCheck, Calendar, DollarSign, UserCheck, Flame, ArrowUpRight } from 'lucide-react';
 import { Client360Record } from '@/types/client360Types';
 
 interface ClientHeroBannerProps {
   client: Client360Record;
+  canViewFinances?: boolean;
+  onUpdateDealValue?: (amount: number) => Promise<void>;
   onManageJob?: () => void;
   onReactivate?: () => void;
   onOpenWinBack?: () => void;
@@ -11,11 +13,30 @@ interface ClientHeroBannerProps {
 
 export function ClientHeroBanner({
   client,
+  canViewFinances = true,
+  onUpdateDealValue,
   onManageJob,
   onReactivate,
   onOpenWinBack,
 }: ClientHeroBannerProps) {
   const { status, activeJob, lossPostMortem, completedJob } = client;
+  const [valueEditOpen, setValueEditOpen] = useState(false);
+  const [valueInput, setValueInput] = useState('');
+  const [isSavingValue, setIsSavingValue] = useState(false);
+
+  const handleValueSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateDealValue) return;
+    const parsed = parseFloat(valueInput.replace(/[$,\s]/g, ''));
+    if (isNaN(parsed) || parsed <= 0) return;
+    setIsSavingValue(true);
+    try {
+      await onUpdateDealValue(Math.round(parsed));
+      setValueEditOpen(false);
+    } finally {
+      setIsSavingValue(false);
+    }
+  };
 
   // 1. ACTIVE ROOFING PROJECT UNDERWAY (Matching the mockup)
   if (status === 'active_job' && activeJob) {
@@ -57,10 +78,55 @@ export function ClientHeroBanner({
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Contract Value</div>
+            <div className="flex items-center gap-2">
+              <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Deal Value</div>
+              {canViewFinances && onUpdateDealValue && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setValueInput(activeJob.contractValue > 0 ? String(activeJob.contractValue) : '');
+                    setValueEditOpen((v) => !v);
+                  }}
+                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 transition-colors cursor-pointer"
+                >
+                  {activeJob.contractValue > 0 ? 'Edit' : '+ Add'}
+                </button>
+              )}
+            </div>
             <div className="text-sm md:text-base font-bold text-white mt-1">
               ${activeJob.contractValue.toLocaleString()}
             </div>
+            {valueEditOpen && canViewFinances && onUpdateDealValue && (
+              <form onSubmit={handleValueSubmit} className="flex items-center gap-1 mt-1.5">
+                <div className="relative flex-1 min-w-[85px] max-w-[130px]">
+                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">$</span>
+                  <input
+                    type="number"
+                    min={1}
+                    step="any"
+                    value={valueInput}
+                    onChange={(e) => setValueInput(e.target.value)}
+                    placeholder="15000"
+                    className="w-full text-xs pl-4 pr-1.5 py-1 rounded-lg border border-white/20 bg-white/10 text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-sky-400"
+                    autoFocus
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSavingValue}
+                  className="text-[10px] font-bold px-2 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-white transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingValue ? '...' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setValueEditOpen(false)}
+                  className="text-[10px] font-bold px-1.5 py-1 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 transition-colors cursor-pointer"
+                >
+                  ✕
+                </button>
+              </form>
+            )}
           </div>
 
           <div>

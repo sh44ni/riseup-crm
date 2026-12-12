@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Icon } from '@/components/shared/Icon';
-import { getServiceAreaBySlug, getAllServiceAreaSlugs, getNearbyServiceAreas } from '@/lib/data/serviceAreas';
+import { getServiceAreaBySlug, getAllServiceAreaSlugs, getNearbyServiceAreas, SERVED_CITY_COUNT } from '@/lib/data/serviceAreas';
 import { services } from '@/lib/data/services';
-import { buildMetadata, buildFAQJsonLd } from '@/lib/seo/metadata';
+import { buildMetadata, buildFAQJsonLd, buildOrganizationRef, serializeJsonLd } from '@/lib/seo/metadata';
 import { Section } from '@/components/shared/Container';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { FAQAccordion } from '@/components/shared/FAQAccordion';
@@ -48,56 +48,15 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const faqJsonLd = faqs.length > 0 ? buildFAQJsonLd(faqs) : null;
   const cityJsonLd = {
     '@context': 'https://schema.org',
-    '@type': ['RoofingContractor', 'GeneralContractor'],
-    name: COMPANY_NAME,
+    '@type': 'Service',
+    '@id': `https://riseuprac.com/service-area/${area.slug}#service`,
+    name: `Roofing & Construction Services in ${area.name}, CA`,
     url: `https://riseuprac.com/service-area/${area.slug}`,
-    telephone: '+17606221230',
-    priceRange: '$$',
-    openingHours: 'Mo-Su 00:00-24:00',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '2182 S El Camino Real',
-      addressLocality: 'Oceanside',
-      addressRegion: 'CA',
-      postalCode: '92054',
-      addressCountry: 'US',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: 33.1812,
-      longitude: -117.3395,
-    },
-    ...(stats && stats.totalCount > 0
-      ? {
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: stats.averageRating.toFixed(1),
-            reviewCount: stats.totalCount,
-            bestRating: 5,
-            worstRating: 1,
-          },
-        }
-      : {}),
+    provider: buildOrganizationRef(stats),
     areaServed: {
-      '@type': 'City',
+      '@type': area.isCountyHub ? 'AdministrativeArea' : 'City',
       name: area.name,
-      containedInPlace: {
-        '@type': 'State',
-        name: 'California',
-      },
-    },
-    hasOfferCatalog: {
-      '@type': 'OfferCatalog',
-      name: `Roofing & Construction Services in ${area.name}`,
-      itemListElement: services.map((s) => ({
-        '@type': 'Offer',
-        itemOffered: {
-          '@type': 'Service',
-          name: s.name,
-          url: `https://riseuprac.com/services/${s.slug}`,
-          description: s.shortDescription,
-        },
-      })),
+      containedInPlace: { '@type': 'State', name: 'California' },
     },
   };
 
@@ -105,12 +64,12 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(cityJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(cityJsonLd) }}
       />
       {faqJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
         />
       )}
 
@@ -131,7 +90,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 border border-amber-500/20 text-amber-900">
               <Icon name="star" className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
               <span>
-                {stats?.averageRating ? stats.averageRating.toFixed(1) : '5.0'}/5.0 Google Rating ({stats?.totalCount || 9} Verified Reviews)
+                {(stats?.googleRating || 5.0).toFixed(1)}/5.0 Google Rating ({stats?.totalCount || 9} Verified Reviews)
               </span>
             </div>
           </div>
@@ -144,7 +103,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             {area.intro || (
               <>
                 {COMPANY_NAME} is proud to serve homeowners and commercial property managers in {area.name}, {area.county} County. 
-                Whether you need a complete roof replacement, tile relay with 2-ply underlayment, emergency leak detection, or general construction repairs, our licensed team delivers master craftsmanship backed by 50-year manufacturer warranties.
+                Whether you need a complete roof replacement, tile relay with 2-ply underlayment, emergency leak detection, or general construction repairs, our licensed team delivers master craftsmanship backed by 25-year manufacturer warranties.
               </>
             )}
           </p>
@@ -200,7 +159,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             </h2>
             <div className="space-y-4 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
               <p>
-                As a local San Diego County contractor with over 25 years of combined experience, we understand the specific environmental factors affecting {area.name} properties — including coastal salt fog, morning moisture, UV exposure, and Santa Ana winds.
+                As a local {area.county} County contractor with over 25 years of combined experience, we understand the specific environmental factors affecting {area.name} properties — including coastal salt fog, morning moisture, UV exposure, and Santa Ana winds.
               </p>
               <p>
                 With California Contractor&apos;s License #{LICENSE_NUMBER}, we are fully licensed, bonded, and insured for both roofing (C-39) and general construction (B). As an Owens Corning Preferred Contractor, we install roofing systems to exact manufacturer specifications, ensuring full warranty protection and peerless build quality.
@@ -220,13 +179,13 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-brand-blue">Local Proof</span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)]">
-                  Verified Client Reviews in {area.name} &amp; San Diego County
+                  Verified Client Reviews in {area.name}{area.isCountyHub ? '' : ` & ${area.county} County`}
                 </h2>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-900 text-xs font-bold w-fit">
                 <Icon name="star" className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                 <span>
-                  {stats?.averageRating ? stats.averageRating.toFixed(1) : '5.0'} / 5.0 Star Rated ({stats?.totalCount || 9} Verified Reviews)
+                  {(stats?.googleRating || 5.0).toFixed(1)} / 5.0 Star Rated ({stats?.totalCount || 9} Verified Reviews)
                 </span>
               </div>
             </div>
@@ -298,7 +257,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                   href="/service-area"
                   className="text-xs font-bold text-brand-blue hover:text-[#1C88DD] transition-colors inline-flex items-center gap-1"
                 >
-                  <span>All 30+ Service Areas</span>
+                  <span>All {SERVED_CITY_COUNT} Service Areas</span>
                   <Icon name="arrow-right" className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -340,7 +299,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               Get a Free Roofing Estimate in {area.name}
             </h3>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
-              Contact our licensed San Diego specialists today for an itemized, no-obligation roof proposal.
+              Contact our licensed {area.county} County specialists today for an itemized, no-obligation roof proposal.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link href="/contact">

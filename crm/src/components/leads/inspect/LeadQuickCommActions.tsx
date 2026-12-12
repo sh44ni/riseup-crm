@@ -22,7 +22,7 @@ export function LeadQuickCommActions({
       {phone ? (
         <a
           href={getTelUrl(phone)}
-          className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-200/80 dark:border-sky-800/60 text-[#1878B8] dark:text-sky-400 flex items-center justify-center gap-2 font-bold transition-colors text-center"
+          className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-200/80 dark:border-sky-800/60 text-[#087CAE] dark:text-sky-400 flex items-center justify-center gap-2 font-bold transition-colors text-center"
           title={`Call ${phone}`}
         >
           <Phone size={14} />

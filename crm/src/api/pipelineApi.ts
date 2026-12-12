@@ -5,8 +5,16 @@
 import type { ColumnData, DealCard, PipelineDealItem, PipelineStageId } from '../components/pipeline/pipelineTypes';
 import { httpClient } from '@/shared/api/client';
 import type { BackendLead } from '@/types/backendTypes';
+import { resolveDisplayValue } from '@/utils/dealValue';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 
-export type { PipelineDealItem, PipelineStageId };
+export type { PipelineDealItem };
 import {
   serviceToColor,
   relativeTime,
@@ -17,7 +25,7 @@ import {
   normalizeSlaStatus
 } from '../utils/pipelineUtils';
 
-export type { BackendLead as BackendLeadRaw };
+type BackendLeadRaw = BackendLead;
 
 export interface PipelineSummary {
   totalLeads: number;
@@ -29,7 +37,7 @@ export interface PipelineSummary {
   lostCount?: number;
 }
 
-export interface PipelineApiSummary {
+interface PipelineApiSummary {
   total_leads?: number;
   total_pipeline_value?: number;
   unassigned_count?: number;
@@ -39,7 +47,7 @@ export interface PipelineApiSummary {
   lost_count?: number;
 }
 
-export interface PipelineApiResponse {
+interface PipelineApiResponse {
   ok?: boolean;
   granular_stages?: Record<string, BackendLead[]>;
   stages?: Record<string, BackendLead[]>;
@@ -80,30 +88,59 @@ export async function fetchPipelineForDashboard(): Promise<{ columns: ColumnData
           lead.contract_status === 'fully_executed' ||
           lead.status === 'won'
         );
+        const contractValue = lead.contract_value ? Number(lead.contract_value) : null;
+        const estimateTotal = lead.estimate_total ? Number(lead.estimate_total) : null;
+        const estimatedValue = lead.raw_estimated_value ? Number(lead.raw_estimated_value) : (lead.estimated_value ? Number(lead.estimated_value) : null);
+        const roofSqf = lead.roof_sqf ? Number(lead.roof_sqf) : null;
+        const isUploadedEstimate = Boolean(lead.is_uploaded_estimate || lead.estimate_template_key === 'uploaded');
+        const estimateTemplateKey = lead.estimate_template_key || null;
+        const proposalSentAt = lead.proposal_sent_at || null;
+        const resolved = resolveDisplayValue({
+          contractValue,
+          estimateTotal,
+          estimatedValue,
+          roofSqf,
+          stageId: lead.granular_stage || lead.pipeline_stage || colId,
+          isUploadedEstimate,
+          estimateTemplateKey,
+          proposalSentAt,
+          isContractSigned: isSigned,
+        });
+        const cleanName = formatPersonName(lead.full_name) || 'Homeowner';
+        const cleanCity = formatCityName(lead.city);
+        const cleanState = formatStateCode(lead.state) || 'CA';
+        let cleanAddr = lead.address ? formatStreetAddress(lead.address) : '';
+        if (cleanAddr && cleanCity && cleanAddr.toLowerCase() === cleanCity.toLowerCase()) {
+          cleanAddr = '';
+        } else if (cleanAddr && cleanAddr.toLowerCase() === `${(cleanCity || 'oceanside').toLowerCase()}, ${cleanState.toLowerCase()}`) {
+          cleanAddr = '';
+        }
+        const location = cleanAddr
+          ? `${cleanAddr}${cleanCity && !cleanAddr.toLowerCase().includes(cleanCity.toLowerCase()) ? `, ${cleanCity}` : ''}`
+          : (cleanCity ? `${cleanCity}, ${cleanState}` : 'No address provided');
+
         buckets[colId].push({
           id: String(lead.id),
           clientId: lead.client_id ?? null,
-          name: lead.full_name,
-          location: lead.address
-            ? `${lead.address}${lead.city ? `, ${lead.city}` : ''}`
-            : (lead.city ? `${lead.city}, CA` : 'No address provided'),
-          address: lead.address || undefined,
-          city: lead.city || undefined,
-          zip: lead.zip || undefined,
+          name: cleanName,
+          location,
+          address: cleanAddr || undefined,
+          city: cleanCity || undefined,
+          zip: lead.zip ? formatZipCode(lead.zip) : undefined,
           service: lead.service_type || 'Roofing',
           serviceColor: serviceToColor(lead.service_type || ''),
           time: relativeTime(lead.created_at),
           phone: lead.phone || undefined,
           email: lead.email || undefined,
-          value: Number(lead.contract_value || lead.estimate_total || lead.estimated_value || 0),
+          value: resolved?.amount != null ? resolved.amount : Number(lead.contract_value || lead.estimate_total || lead.estimated_value || 0),
           // Raw value fields for hierarchy resolution
-          contractValue: lead.contract_value ? Number(lead.contract_value) : null,
-          estimateTotal: lead.estimate_total ? Number(lead.estimate_total) : null,
-          estimatedValue: lead.raw_estimated_value ? Number(lead.raw_estimated_value) : (lead.estimated_value ? Number(lead.estimated_value) : null),
-          roofSqf: lead.roof_sqf ? Number(lead.roof_sqf) : null,
-          proposalSentAt: lead.proposal_sent_at || null,
-          isUploadedEstimate: Boolean(lead.is_uploaded_estimate || lead.estimate_template_key === 'uploaded'),
-          estimateTemplateKey: lead.estimate_template_key || null,
+          contractValue,
+          estimateTotal,
+          estimatedValue,
+          roofSqf,
+          proposalSentAt,
+          isUploadedEstimate,
+          estimateTemplateKey,
           notes: lead.notes || undefined,
           isFollowupOverdue: Boolean(lead.is_followup_overdue),
           hoursUntilAutoMove: lead.hours_until_auto_move ?? null,
@@ -178,7 +215,21 @@ export async function fetchPipelineDeals(): Promise<{
   }
   const uniqueLeads = Array.from(map.values());
 
-  const deals: PipelineDealItem[] = uniqueLeads.map((l) => {
+  const activeLeads = uniqueLeads.filter((l) => {
+    const st = (l.status || '').toLowerCase();
+    const gs = (l.granular_stage || '').toLowerCase();
+    const ps = (l.pipeline_stage || '').toLowerCase();
+    return (
+      st !== 'lost' &&
+      st !== 'closed_lost' &&
+      gs !== 'closed_lost' &&
+      gs !== 'lost' &&
+      ps !== 'closed_lost' &&
+      ps !== 'lost'
+    );
+  });
+
+  const deals: PipelineDealItem[] = activeLeads.map((l) => {
     let stageId = normalizeStageId(l.granular_stage || l.pipeline_stage || undefined);
     const isSigned = Boolean(
       l.contract_signed_at ||
@@ -193,7 +244,25 @@ export async function fetchPipelineDeals(): Promise<{
       stageId = 'contract_signed';
     }
     const serviceName = l.service_type || 'Residential Roofing';
-    const val = Number(l.contract_value || l.estimate_total || l.estimated_value || 0);
+    const contractValue = l.contract_value ? Number(l.contract_value) : null;
+    const estimateTotal = l.estimate_total ? Number(l.estimate_total) : null;
+    const estimatedValue = l.raw_estimated_value ? Number(l.raw_estimated_value) : (l.estimated_value ? Number(l.estimated_value) : null);
+    const roofSqf = l.roof_sqf ? Number(l.roof_sqf) : null;
+    const isUploadedEstimate = Boolean(l.is_uploaded_estimate || l.estimate_template_key === 'uploaded');
+    const estimateTemplateKey = l.estimate_template_key || null;
+    const proposalSentAt = l.proposal_sent_at || null;
+    const resolved = resolveDisplayValue({
+      contractValue,
+      estimateTotal,
+      estimatedValue,
+      roofSqf,
+      stageId,
+      isUploadedEstimate,
+      estimateTemplateKey,
+      proposalSentAt,
+      isContractSigned: isSigned,
+    });
+    const val = resolved?.amount != null ? resolved.amount : Number(l.contract_value || l.estimate_total || l.estimated_value || 0);
 
     const checklist = l.checklist || [];
 
@@ -206,26 +275,35 @@ export async function fetchPipelineDeals(): Promise<{
     const estimatorName: string = (l.assigned_to_name && l.assigned_to_name.trim() !== '' && l.assigned_to_name !== 'Unassigned') ? l.assigned_to_name : 'Unassigned';
     const estimatorRole: string = l.assigned_to_role || (hasAssignee ? 'Estimator' : 'Unclaimed');
 
+    const cleanName = formatPersonName(l.full_name) || 'Homeowner';
+    const cleanCity = formatCityName(l.city) || 'Oceanside';
+    let cleanAddr = l.address && l.address.trim().toLowerCase() !== 'address pending'
+      ? formatStreetAddress(l.address)
+      : '';
+    if (cleanAddr && (cleanAddr.toLowerCase() === cleanCity.toLowerCase() || cleanAddr.toLowerCase() === `${cleanCity.toLowerCase()}, ca`)) {
+      cleanAddr = '';
+    }
+
     return {
       id: String(l.id),
-      name: l.full_name,
+      name: cleanName,
       phone: l.phone || 'No phone provided',
       email: l.email || 'No email provided',
-      address: l.address || 'Address pending',
-      city: l.city || 'Oceanside',
+      address: cleanAddr || 'Address pending',
+      city: cleanCity,
       service: serviceName,
       serviceColor: serviceToColor(serviceName),
       value: val,
       // Raw value fields for hierarchy resolution
-      contractValue: l.contract_value ? Number(l.contract_value) : null,
-      estimateTotal: l.estimate_total ? Number(l.estimate_total) : null,
-      estimatedValue: l.raw_estimated_value ? Number(l.raw_estimated_value) : (l.estimated_value ? Number(l.estimated_value) : null),
-      roofSqf: l.roof_sqf ? Number(l.roof_sqf) : null,
-      roof_sqf: l.roof_sqf ? Number(l.roof_sqf) : null,
+      contractValue,
+      estimateTotal,
+      estimatedValue,
+      roofSqf,
+      roof_sqf: roofSqf,
       proposalSentDate: l.proposal_sent_at || undefined,
-      proposalSentAt: l.proposal_sent_at || null,
-      isUploadedEstimate: Boolean(l.is_uploaded_estimate || l.estimate_template_key === 'uploaded'),
-      estimateTemplateKey: l.estimate_template_key || null,
+      proposalSentAt,
+      isUploadedEstimate,
+      estimateTemplateKey,
       isContractSigned: isSigned,
       contractSignedAt: l.contract_signed_at || null,
       contractStatus: l.contract_status || null,

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,13 +30,13 @@ _ACTOR_SQL = text(
 @dataclass(frozen=True)
 class ActorContext:
     actor_type: str  # 'user' | 'api_key'
-    user_id: Optional[int]
+    user_id: int | None
     email: str
     name: str
     role: str
     ip: str
 
-    def params(self) -> Dict[str, str]:
+    def params(self) -> dict[str, str]:
         return {
             "t": self.actor_type,
             "uid": "" if self.user_id is None else str(self.user_id),
@@ -47,7 +47,7 @@ class ActorContext:
         }
 
 
-_current_actor: ContextVar[Optional[ActorContext]] = ContextVar("current_actor", default=None)
+_current_actor: ContextVar[ActorContext | None] = ContextVar("current_actor", default=None)
 
 
 def actor_from_user(user: Any, ip: str = "") -> ActorContext:
@@ -62,11 +62,11 @@ def actor_from_user(user: Any, ip: str = "") -> ActorContext:
     )
 
 
-def set_actor(actor: Optional[ActorContext]) -> None:
+def set_actor(actor: ActorContext | None) -> None:
     _current_actor.set(actor)
 
 
-def get_actor() -> Optional[ActorContext]:
+def get_actor() -> ActorContext | None:
     return _current_actor.get()
 
 

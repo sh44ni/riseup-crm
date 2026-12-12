@@ -1,8 +1,8 @@
 /**
  * Single place that handles "a new deployment replaced the chunk files" failures.
  *
- * Used by `lazyWithRetry`, the `ErrorBoundary`, and the global `vite:preloadError` handler, so
- * all three share one sessionStorage key and one cool-down (no reload loops).
+ * Used by `lazyWithRetry` and `ErrorBoundary` for actual route failures. Speculative
+ * hover imports never trigger reloads. Recovery shares one key and cool-down.
  */
 
 const STORAGE_KEY = 'chunk_reload_at';
@@ -35,8 +35,8 @@ export function reloadOnceForNewDeploy(now: number = Date.now()): boolean {
 }
 
 export function installPreloadErrorHandler(): void {
-  window.addEventListener('vite:preloadError', (event) => {
-    console.warn('[Vite] Preload error detected (stale deployment chunk). Reloading...', event);
-    reloadOnceForNewDeploy();
-  });
+  // Hover preloads are speculative. A global reload here discarded the first
+  // click while the browser was still on Dashboard. Recovery belongs to the
+  // route's lazyWithRetry. Do not preventDefault either: Vite must reject the
+  // import so that lazyWithRetry can detect and recover a stale module.
 }

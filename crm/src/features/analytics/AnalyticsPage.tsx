@@ -4,6 +4,7 @@ import { CrmPageHero } from '@/components/common/CrmPageHero';
 import { PermissionRoute } from '@/components/auth/PermissionRoute';
 import { useAuth } from '@/context/AuthContext';
 import { ANALYTICS_TABS, findTab, isLive, visibleTabs } from './registry';
+import { ContentLoadingFallback } from '@/components/layout/PageLoadingFallback';
 
 const pillBase =
   'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap';
@@ -11,10 +12,11 @@ const pillBase =
 /** Shell for every analytics tab: hero, pill tab bar (live + greyed "Soon"), active tab body. */
 export default function AnalyticsPage() {
   const { tab: tabId } = useParams<{ tab?: string }>();
-  const { hasPermission, isOwner } = useAuth();
+  const { hasPermission, isOwner, isLoading, isHydrating } = useAuth();
   const can = (permission: string) => isOwner || hasPermission(permission);
   const tabs = visibleTabs(can);
   const active = findTab(tabId);
+  if (isLoading || isHydrating) return <ContentLoadingFallback />;
 
   if (!tabId) {
     const first = tabs.find(isLive) ?? ANALYTICS_TABS[0];
@@ -46,7 +48,7 @@ export default function AnalyticsPage() {
               className={({ isActive }) =>
                 `${pillBase} ${
                   isActive
-                    ? 'bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] text-white shadow-md'
+                    ? 'bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] text-white shadow-md'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-white/10'
                 }`
               }

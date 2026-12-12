@@ -79,7 +79,7 @@ export function QuoteBannerWidget({ className = '' }: QuoteBannerWidgetProps) {
               e.stopPropagation();
               setIsModalOpen(true);
             }}
-            className="absolute inset-0 z-10 flex items-center justify-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1878B8] dark:hover:text-sky-300 cursor-pointer"
+            className="absolute inset-0 z-10 flex items-center justify-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#087CAE] dark:hover:text-sky-300 cursor-pointer"
           >
             Add banner image
           </button>

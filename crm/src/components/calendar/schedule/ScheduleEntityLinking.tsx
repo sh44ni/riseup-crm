@@ -1,5 +1,5 @@
-import React from 'react';
-import { Briefcase, Search } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Briefcase, Check, Search } from 'lucide-react';
 import { PipelineLeadItem, RealJobItem } from './types';
 
 interface ScheduleEntityLinkingProps {
@@ -21,11 +21,43 @@ export function ScheduleEntityLinking({
   onEntitySearchChange,
   onSelectEntityId,
 }: ScheduleEntityLinkingProps) {
+  const [dropdownOpen, setDropdownOpen] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (entityType !== 'none') {
+      setDropdownOpen(true);
+    }
+  }, [entityType]);
+
+  useEffect(() => {
+    if (!dropdownOpen || entityType === 'none') return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc, true);
+    };
+  }, [dropdownOpen, entityType]);
+
   return (
-    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 space-y-2.5">
+    <div className="modal-inner-tile p-3.5 rounded-2xl space-y-2.5">
       <div className="flex items-center justify-between">
         <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-          <Briefcase size={13} className="text-[#0284c7] dark:text-sky-400" />
+          <Briefcase size={13} className="text-brand-600 dark:text-sky-400" />
           <span>Link to CRM Pipeline (Optional)</span>
         </label>
 
@@ -46,7 +78,7 @@ export function ScheduleEntityLinking({
             onClick={() => onEntityTypeChange('lead')}
             className={`px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
               entityType === 'lead'
-                ? 'bg-[#0284c7] text-white'
+                ? 'bg-brand-600 text-white'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -67,54 +99,67 @@ export function ScheduleEntityLinking({
       </div>
 
       {entityType !== 'none' && (
-        <div className="space-y-2 pt-1">
+        <div ref={containerRef} className="relative pt-1">
           <div className="relative">
             <input
               type="text"
               value={entitySearch}
-              onChange={(e) => onEntitySearchChange(e.target.value)}
+              onFocus={() => setDropdownOpen(true)}
+              onChange={(e) => {
+                onEntitySearchChange(e.target.value);
+                setDropdownOpen(true);
+              }}
               placeholder={`Search ${
                 entityType === 'lead'
                   ? 'leads by client name or city'
                   : 'jobs by customer or job #'
               }`}
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs focus:outline-none focus:border-sky-500"
+              className="recessed-glass-input w-full pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs focus:outline-none focus:border-sky-500"
             />
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           </div>
 
-          <div className="max-h-36 overflow-y-auto space-y-1 pr-1">
-            {filteredEntities.slice(0, 8).map((entity) => {
-              const idStr = String(entity.id);
-              const isSelected = selectedEntityId === idStr;
-              const leadItem = entity as PipelineLeadItem;
-              const jobItem = entity as RealJobItem;
-              const displayName = leadItem.full_name || jobItem.customer_name || 'Client';
-              const displaySub = leadItem.city
-                ? `${leadItem.city} • ${leadItem.service_type || 'Roofing'}`
-                : jobItem.job_number || '';
+          {dropdownOpen && filteredEntities.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1.5 z-50 glass-popover-menu rounded-2xl p-1.5 max-h-44 overflow-y-auto space-y-1 animate-in fade-in zoom-in-95 duration-150">
+              {filteredEntities.slice(0, 8).map((entity) => {
+                const idStr = String(entity.id);
+                const isSelected = selectedEntityId === idStr;
+                const leadItem = entity as PipelineLeadItem;
+                const jobItem = entity as RealJobItem;
+                const displayName = leadItem.full_name || jobItem.customer_name || 'Client';
+                const displaySub = leadItem.city
+                  ? `${leadItem.city} • ${leadItem.service_type || 'Roofing'}`
+                  : jobItem.job_number || '';
 
-              return (
-                <button
-                  key={idStr}
-                  type="button"
-                  onClick={() => onSelectEntityId(idStr)}
-                  className={`w-full text-left p-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-between cursor-pointer ${
-                    isSelected
-                      ? 'bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-300 border-sky-300 dark:border-sky-700'
-                      : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'
-                  }`}
-                >
-                  <span className="truncate">{displayName}</span>
-                  <span className="text-[10.5px] font-normal text-slate-500 dark:text-slate-400 shrink-0 ml-2">
-                    {displaySub}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                return (
+                  <button
+                    key={idStr}
+                    type="button"
+                    onClick={() => {
+                      onSelectEntityId(idStr);
+                      setDropdownOpen(false);
+                    }}
+                    className={`w-full text-left p-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-between cursor-pointer ${
+                      isSelected
+                        ? 'bg-sky-50 dark:bg-sky-950/50 text-brand-600 dark:text-sky-300 border-sky-300 dark:border-sky-700'
+                        : 'bg-transparent text-slate-700 dark:text-slate-200 border-transparent hover:bg-slate-100/80 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="truncate flex items-center gap-1.5">
+                      {isSelected && <Check size={12} className="text-brand-600 dark:text-sky-400 shrink-0" />}
+                      <span className="truncate">{displayName}</span>
+                    </span>
+                    <span className="text-[10.5px] font-normal text-slate-500 dark:text-slate-400 shrink-0 ml-2">
+                      {displaySub}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
+

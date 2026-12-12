@@ -1,22 +1,36 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, desc, case
-from typing import Dict, Any, List
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import case, delete, desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import require_auth_user
+from app.core.permissions import has_permission, require_auth_user
 from app.models.crm_user_task import UserPersonalTask
 from app.schemas.crm_user_task import (
     PersonalTaskCreate,
-    PersonalTaskUpdate,
     PersonalTaskListResponse,
-    PersonalTaskSingleResponse,
     PersonalTaskResponse,
+    PersonalTaskSingleResponse,
+    PersonalTaskUpdate,
 )
 
 router = APIRouter(prefix="/users/me/tasks", tags=["User Personal Sticky Notes"])
+
+
+class PersonalTaskBulkDeletePayload(BaseModel):
+    ids: list[str] = Field(..., min_length=1, max_length=200)
+
+
+def _require_sticky_delete_permission(user: Any) -> None:
+    if not has_permission(user, "tasks.delete"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Missing tasks.delete permission",
+        )
 
 def resolve_effective_user_id(user: Any) -> int:
     if hasattr(user, "id"):
@@ -100,6 +114,46 @@ async def create_personal_task(
     )
 
 
+@router.post("/bulk-delete")
+async def bulk_delete_personal_tasks(
+    payload: PersonalTaskBulkDeletePayload,
+    user: Any = Depends(require_auth_user()),
+    db: AsyncSession = Depends(get_db),
+):
+    _require_sticky_delete_permission(user)
+    clean_ids = list(
+        dict.fromkeys(stripped for raw_id in payload.ids if (stripped := raw_id.strip()))
+    )
+    if not clean_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No valid task IDs provided",
+        )
+
+    user_id = resolve_effective_user_id(user)
+    stmt = select(UserPersonalTask.id).where(
+        UserPersonalTask.user_id == user_id,
+        UserPersonalTask.id.in_(clean_ids),
+    )
+    result = await db.execute(stmt)
+    deleted_ids = list(result.scalars().all())
+
+    if deleted_ids:
+        await db.execute(
+            delete(UserPersonalTask).where(
+                UserPersonalTask.user_id == user_id,
+                UserPersonalTask.id.in_(deleted_ids),
+            )
+        )
+        await db.commit()
+
+    return {
+        "success": True,
+        "data": {"deletedIds": deleted_ids, "deletedCount": len(deleted_ids)},
+        "message": "Sticky notes deleted",
+    }
+
+
 @router.put("/{task_id}", response_model=PersonalTaskSingleResponse, response_model_by_alias=True)
 async def update_personal_task(
     task_id: str,
@@ -123,7 +177,7 @@ async def update_personal_task(
         if value is not None:
             setattr(task, key, value)
 
-    task.updated_at = datetime.now(timezone.utc)
+    task.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(task)
 
@@ -140,6 +194,7 @@ async def delete_personal_task(
     user: Any = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db),
 ):
+    _require_sticky_delete_permission(user)
     user_id = resolve_effective_user_id(user)
     stmt = select(UserPersonalTask).where(
         UserPersonalTask.id == task_id,

@@ -4,6 +4,7 @@ import contextvars
 import logging
 import sys
 from typing import Any, cast
+
 import structlog
 
 # Context variables for tracing across async execution flows

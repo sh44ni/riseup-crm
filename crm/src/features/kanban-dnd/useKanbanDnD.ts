@@ -54,6 +54,7 @@ export function useKanbanDnD({
   const handleDragOver = useCallback((e: React.DragEvent, colId: string) => {
     if (!canAdvanceStage) return;
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
     setDragOverColId(colId);
   }, [canAdvanceStage]);
 
@@ -126,6 +127,7 @@ export function useKanbanDnD({
         email: card.email,
         value: card.value,
         currentStageName: fromCol.shortTitle || fromCol.title,
+        targetStage: targetColId,
       });
       return;
     }

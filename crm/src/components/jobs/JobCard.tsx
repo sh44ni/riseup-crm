@@ -26,7 +26,7 @@ export function JobCard({ job, onClick }: JobCardProps) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-[#1878B8]/15 text-[#0284C7] dark:text-sky-400 border border-[#1878B8]/25 shadow-2xs font-mono">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-[#087CAE]/15 text-[#0284C7] dark:text-sky-400 border border-[#087CAE]/25 shadow-2xs font-mono">
               {job.job_number}
             </span>
             <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
@@ -61,7 +61,7 @@ export function JobCard({ job, onClick }: JobCardProps) {
               className={`h-full rounded-full transition-all duration-300 ${
                 progress === 100
                   ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                  : 'bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5]'
+                  : 'bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF]'
               }`}
               style={{ width: `${progress}%` }}
             />

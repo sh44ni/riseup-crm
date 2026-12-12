@@ -1,8 +1,8 @@
 import time
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Any
 
-DEFAULT_STAGE_SLA_HOURS: Dict[str, int] = {
+DEFAULT_STAGE_SLA_HOURS: dict[str, int] = {
     "stage_1_lead_gen": 24,
     "stage_2_initial_contact": 48,
     "stage_3_site_visit_estimate": 72,
@@ -12,12 +12,12 @@ DEFAULT_STAGE_SLA_HOURS: Dict[str, int] = {
 
 def evaluate_lead_sla(
     stage: str,
-    stage_entered_at: Optional[datetime],
-    initial_contacted_at: Optional[datetime] = None,
-    proposal_sent_at: Optional[datetime] = None,
-    contract_signed_at: Optional[datetime] = None,
-    hours_threshold: Optional[int] = None
-) -> Dict[str, Any]:
+    stage_entered_at: datetime | None,
+    initial_contacted_at: datetime | None = None,
+    proposal_sent_at: datetime | None = None,
+    contract_signed_at: datetime | None = None,
+    hours_threshold: int | None = None
+) -> dict[str, Any]:
     now_ts = time.time()
     entered_ts = stage_entered_at.timestamp() if stage_entered_at else now_ts
     hours_in_stage = max(0, round((now_ts - entered_ts) / 3600))
@@ -87,7 +87,7 @@ def evaluate_lead_sla(
                 "isStale": True,
                 "badgeLabel": f"Closing Stalled: {overdue}h past SLA",
                 "badgeTone": "rose",
-                "alertMessage": f"Follow-up required: proposal sent over 48h ago without signed contract",
+                "alertMessage": "Follow-up required: proposal sent over 48h ago without signed contract",
             }
 
     # General Stage Fallback

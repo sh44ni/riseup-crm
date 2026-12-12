@@ -1,0 +1,6 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or 'Inspection & existing conditions',document.title,'%02d'|format(page_number)) }}</div>
+<main class="inspection-layout">
+{% if page.layout.id == 'inspection.featured' %}{{ p.photo(page_images[0].src,page_images[0].caption,'angled',350,page_images[0]) }}{% endif %}
+{% if view.findings %}{{ c.inspection('Documented project conditions',view.findings,'',view.findings|selectattr('confirmed','equalto',false)|list|length == 0) }}{% endif %}
+{% if page.layout.id != 'inspection.featured' %}{{ c.gallery(page_images,2,180) }}{% endif %}
+</main>{{ p.footer(document.company,page_number) }}</div>

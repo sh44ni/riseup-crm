@@ -53,7 +53,7 @@ export function WeatherImageTab({
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder={locationPlaceholder}
-            className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#1878B8] dark:focus:border-sky-400 focus:outline-none text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium"
+            className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#087CAE] dark:focus:border-sky-400 focus:outline-none text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium"
           />
           <div className="flex flex-wrap gap-1.5">
             {presetLocations.map((loc) => (
@@ -63,7 +63,7 @@ export function WeatherImageTab({
                 onClick={() => setLocation(loc)}
                 className={`px-3 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                   location === loc
-                    ? 'bg-sky-500/20 border-sky-400 text-[#1878B8] dark:text-sky-300'
+                    ? 'bg-sky-500/20 border-sky-400 text-[#087CAE] dark:text-sky-300'
                     : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
                 }`}
               >

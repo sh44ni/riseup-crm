@@ -1,18 +1,20 @@
-from app.core.logger import get_logger
-import os
-import sys
 import asyncio
-from typing import Dict, Any, Optional
-from datetime import datetime
-from jinja2 import Environment, FileSystemLoader
-from concurrent.futures import ThreadPoolExecutor
-from playwright.sync_api import sync_playwright
+import os
 import re
-from app.utils.formatting import format_person_name, format_street_address, format_city_name
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from typing import Any
+
+from jinja2 import Environment, FileSystemLoader
+from playwright.sync_api import sync_playwright
+
+from app.core.logger import get_logger
+from app.utils.formatting import format_city_name, format_person_name, format_street_address
 
 logger = get_logger(__name__)
 
-_PDF_SEMAPHORE: Optional[asyncio.Semaphore] = None
+_PDF_SEMAPHORE: asyncio.Semaphore | None = None
 _PDF_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="pdf_worker")
 
 def _get_pdf_semaphore() -> asyncio.Semaphore:
@@ -29,7 +31,7 @@ os.makedirs(STATIC_UPLOADS_CONTRACTS_DIR, exist_ok=True)
 
 contract_jinja_env = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True)
 
-DEFAULT_CONTRACT_DATA: Dict[str, Any] = {
+DEFAULT_CONTRACT_DATA: dict[str, Any] = {
     "contract_number": "",
     "project_address": "",
     "client_name": "",
@@ -144,7 +146,7 @@ DEFAULT_CONTRACT_DATA: Dict[str, Any] = {
 }
 
 
-def merge_contract_defaults(user_data: Dict[str, Any]) -> Dict[str, Any]:
+def merge_contract_defaults(user_data: dict[str, Any]) -> dict[str, Any]:
     """Merge user-supplied contract data over the defaults, handling nested dicts and camelCase mapping."""
     merged = dict(DEFAULT_CONTRACT_DATA)
     if not user_data:
@@ -269,7 +271,7 @@ def _clean_address_string(addr: str) -> str:
     return ", ".join(deduped)
 
 
-def _render_contract_html(contract_data: Dict[str, Any]) -> str:
+def _render_contract_html(contract_data: dict[str, Any]) -> str:
     """Render the contract Jinja2 template to an HTML string."""
     merged = merge_contract_defaults(contract_data)
     if not merged.get("project_address") or not str(merged["project_address"]).strip():
@@ -341,7 +343,7 @@ def _sync_generate_contract_pdf_worker(html_content: str) -> bytes:
         try:
             page.wait_for_load_state("networkidle", timeout=10000)
             page.wait_for_function("document.fonts.ready.then(() => true)", timeout=10000)
-        except Exception:
+        except (RuntimeError, TimeoutError, ValueError):
             pass
         page.wait_for_timeout(350)
         import time
@@ -357,17 +359,8 @@ def _sync_generate_contract_pdf_worker(html_content: str) -> bytes:
         return pdf_bytes
 
 
-async def generate_contract_pdf(contract_data: Dict[str, Any]) -> bytes:
-    """
-    Async entry-point: renders the contract template and generates a PDF via Playwright.
-    Runs the blocking Playwright call in a worker thread for Windows event-loop compatibility.
-
-    Args:
-        contract_data: Dict of template variables (merged over DEFAULT_CONTRACT_DATA).
-
-    Returns:
-        PDF bytes.
-    """
+async def generate_contract_pdf(contract_data: dict[str, Any]) -> bytes:
+    """Async entry-point: renders the contract template and generates a PDF via Playwright."""
     html_content = _render_contract_html(contract_data)
     sem = _get_pdf_semaphore()
     async with sem:
@@ -379,28 +372,17 @@ async def generate_contract_pdf(contract_data: Dict[str, Any]) -> bytes:
 
 
 async def save_contract_pdf(
-    contract_data: Dict[str, Any],
+    contract_data: dict[str, Any],
     contract_id: int,
-    pdf_bytes: Optional[bytes] = None
+    pdf_bytes: bytes | None = None
 ) -> str:
-    """
-    Generates the contract PDF (if not provided) and persists it to the static uploads directory.
-
-    Args:
-        contract_data: Template variable dict.
-        contract_id: DB contract ID, used in the filename.
-        pdf_bytes: Pre-generated PDF bytes to avoid redundant Chromium rendering.
-
-    Returns:
-        Public-facing relative URL, e.g. ``/static/uploads/contracts/Contract_123_20260922_141500.pdf``.
-    """
+    """Generates the contract PDF (if not provided) and persists it to the static uploads directory."""
     if pdf_bytes is None:
         pdf_bytes = await generate_contract_pdf(contract_data)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     contract_number = contract_data.get("contract_number", str(contract_id))
     clean_num = str(contract_number).replace("/", "_").replace("\\", "_").replace(" ", "_")
-    is_signed = bool(contract_data.get("is_signed", False))
-    suffix = "signed" if is_signed else "unsigned"
+    suffix = "signed" if bool(contract_data.get("is_signed", False)) else "unsigned"
     filename = f"Contract_{clean_num}_{suffix}_{timestamp}.pdf"
     file_path = os.path.join(STATIC_UPLOADS_CONTRACTS_DIR, filename)
     with open(file_path, "wb") as f:

@@ -1,0 +1,37 @@
+{% macro heading(title, eyebrow='', number='') -%}
+<div class="section-title">{% if number %}<span class="section-number">{{ number }}</span>{% endif %}<div>{% if eyebrow %}<div class="eyebrow">{{ eyebrow }}</div>{% endif %}<h2>{{ title }}</h2></div></div>
+{%- endmacro %}
+
+{% macro photo(src, caption='', treatment='plain', height=180, crop={}) -%}
+{% if src %}<figure class="photo-frame {{ treatment }}"{% if crop.get('id') %} data-placement-id="{{ crop.get('id') }}"{% endif %} style="--photo-height:{{ height }}px"><div class="photo-window"><img src="{{ src }}" alt="{{ caption }}" style="object-position:{{ crop.get('x',0.5)*100 }}% {{ crop.get('y',0.5)*100 }}%;object-fit:{{ crop.get('fit','cover') }};transform:scale({{ crop.get('zoom',1) }})"></div>{% if caption %}<figcaption>{{ caption }}</figcaption>{% endif %}</figure>{% endif %}
+{%- endmacro %}
+
+{% macro customer_details(customer, property) -%}
+<dl class="client-details"><div><dt>PREPARED FOR</dt><dd>{{ customer.name or 'Customer details needed' }}</dd></div><div><dt>PROJECT PROPERTY</dt><dd>{{ property.address or 'Property details needed' }}{% if property.city %}<span>{{ property.city }}{% if property.postalCode %}, {{ property.postalCode }}{% endif %}</span>{% endif %}</dd></div>{% if customer.email %}<div><dt>EMAIL</dt><dd>{{ customer.email }}</dd></div>{% endif %}{% if customer.phone %}<div><dt>PHONE</dt><dd>{{ customer.phone }}</dd></div>{% endif %}</dl>
+{%- endmacro %}
+
+{% macro checklist(items, kind='check') -%}
+<ul class="scope-list {{ kind }}">{% for item in items %}<li><span class="check-symbol" aria-hidden="true">{{ '–' if kind == 'neutral' else '✓' }}</span><span>{{ item.text if item.text is defined else item }}</span></li>{% endfor %}</ul>
+{%- endmacro %}
+
+{% macro price(amount, label='INVESTMENT', original=none, detail='') -%}
+<div class="investment"><div class="eyebrow">{{ label }}</div><div class="investment-value">{{ amount|money }}</div>{% if detail %}<div class="price-detail">{{ detail }}</div>{% endif %}{% if original is not none and amount is not none and original > amount %}<div class="price-adjustment"><span class="original-price">{{ original|money }}</span><strong>SAVE {{ (original-amount)|money }}</strong></div>{% endif %}</div>
+{%- endmacro %}
+
+{% macro warranty(policy) -%}
+{% set duration = policy.durationMonths|duration %}<div class="warranty-seal"><svg viewBox="0 0 180 196" aria-hidden="true"><path d="M90 8C62 28 32 31 12 34V108C12 150 52 177 90 190C128 177 168 150 168 108V34C148 31 118 28 90 8Z" fill="#1f1f1f" stroke="#5bc3ef" stroke-width="3"/><path d="M90 21C65 38 43 42 25 45V108C25 140 57 164 90 177C123 164 155 140 155 108V45C137 42 115 38 90 21Z" fill="none" stroke="#fff" stroke-opacity=".35"/></svg><div class="seal-copy"><strong>{{ duration[0] }}</strong><span>{{ duration[1] }}</span></div></div>
+{%- endmacro %}
+
+{% macro milestone(number, title, amount=none, trigger='') -%}
+<div class="milestone"><div class="milestone-number">{{ number }}</div><h3>{{ title }}</h3>{% if amount is not none %}<strong class="milestone-price">{{ amount|money }}</strong>{% endif %}{% if trigger %}<p>{{ trigger }}</p>{% endif %}</div>
+{%- endmacro %}
+
+{% macro legend(items) -%}<ul class="map-legend">{% for item in items %}<li><span style="background:{{ item.color }}"></span>{{ item.label }}</li>{% endfor %}</ul>{%- endmacro %}
+
+{% macro credentials(company) -%}
+{% if company.approved and (company.licenseNumbers or company.credentials) %}<div class="credential-strip">{% for value in company.licenseNumbers %}<span><strong>LICENSE</strong>{{ value }}</span>{% endfor %}{% for value in company.credentials %}<span>{{ value }}</span>{% endfor %}</div>{% endif %}
+{%- endmacro %}
+
+{% macro footer(company, number, title='PROJECT PROPOSAL') -%}
+<footer class="doc-footer"><div><div class="footer-line"></div>{{ company.name }}{% if company.phone %}<br>{{ company.phone }}{% endif %}</div><div class="page-number">{{ title }} &nbsp; / &nbsp; {{ '%02d'|format(number) }}</div></footer>
+{%- endmacro %}

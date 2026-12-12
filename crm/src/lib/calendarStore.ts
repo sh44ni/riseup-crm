@@ -20,7 +20,7 @@ import {
   useToggleCalendarTaskMutation,
 } from '@/entities/calendar/mutations';
 
-export const CATEGORY_DOT_COLORS: Record<CalendarEventCategory, string> = {
+const CATEGORY_DOT_COLORS: Record<CalendarEventCategory, string> = {
   team_task: 'bg-sky-500',
   client_meeting: 'bg-purple-500',
   client_visit: 'bg-purple-500',
@@ -51,6 +51,26 @@ export const CATEGORY_ACCENT_COLORS: Record<CalendarEventCategory, string> = {
   roof_inspection: '#7c3aed',
   manual_task: '#0284c7',
 };
+
+export function doesEventMatchDate(
+  evt: TeamOperationEvent,
+  dayNumber: number,
+  month?: number,
+  year?: number
+): boolean {
+  if (month !== undefined && year !== undefined) {
+    const targetDateStr = `${year}-${String(month).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+    if (evt.date && evt.date.length >= 10) {
+      return evt.date.slice(0, 10) === targetDateStr;
+    }
+    return (
+      evt.dayNumber === dayNumber &&
+      (evt.month === undefined || evt.month === month) &&
+      (evt.year === undefined || evt.year === year)
+    );
+  }
+  return evt.dayNumber === dayNumber;
+}
 
 /**
  * Modernized React hook for unified calendar state across pages and sidebar
@@ -100,15 +120,15 @@ export function useCalendarEvents() {
   }, [refetch]);
 
   const getEventsForDay = useCallback(
-    (dayNumber: number) => {
-      return events.filter((e) => e.dayNumber === dayNumber);
+    (dayNumber: number, month?: number, year?: number) => {
+      return events.filter((e) => doesEventMatchDate(e, dayNumber, month, year));
     },
     [events]
   );
 
   const getDotsForDay = useCallback(
-    (dayNumber: number) => {
-      const dayEvts = events.filter((e) => e.dayNumber === dayNumber);
+    (dayNumber: number, month?: number, year?: number) => {
+      const dayEvts = events.filter((e) => doesEventMatchDate(e, dayNumber, month, year));
       if (dayEvts.length === 0) return [];
       const categories = Array.from(new Set(dayEvts.map((e) => e.category)));
       return categories.slice(0, 3).map((cat) => CATEGORY_DOT_COLORS[cat] || 'bg-sky-500');

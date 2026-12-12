@@ -1,8 +1,10 @@
-from app.core.logger import get_logger
+from typing import Any
+
 import httpx
 import orjson
-from typing import Dict, Any
+
 from app.core.config import settings
+from app.core.logger import get_logger
 from app.core.redis import cache_get, cache_set
 
 logger = get_logger(__name__)
@@ -60,7 +62,7 @@ def normalize_condition_key(text: str, is_day: int = 1) -> str:
         return "cloudy"
     return "sunny" if is_day else "clear_night"
 
-async def get_weather_forecast(*args, **kwargs) -> Dict[str, Any]:
+async def get_weather_forecast(*args, **kwargs) -> dict[str, Any]:
     location = kwargs.get("location") or (args[1] if len(args) >= 2 and isinstance(args[1], str) else (args[0] if len(args) >= 1 and isinstance(args[0], str) else "Oceanside, CA"))
     
     cache_key = f"weather_forecast:{location.lower().replace(' ', '_')}"

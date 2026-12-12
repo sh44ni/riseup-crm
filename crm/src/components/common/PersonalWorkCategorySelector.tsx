@@ -36,6 +36,20 @@ export function PersonalWorkCategorySelector({
     }
   }, [isAdding]);
 
+  useEffect(() => {
+    if (!isAdding) return;
+    const handleCaptureEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        setIsAdding(false);
+      }
+    };
+    window.addEventListener('keydown', handleCaptureEsc, true);
+    return () => window.removeEventListener('keydown', handleCaptureEsc, true);
+  }, [isAdding]);
+
   const handleSaveCategory = () => {
     const trimmed = newLabel.trim();
     if (!trimmed) {
@@ -68,6 +82,7 @@ export function PersonalWorkCategorySelector({
       handleSaveCategory();
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       setIsAdding(false);
     }
   };
@@ -137,7 +152,7 @@ export function PersonalWorkCategorySelector({
               return (
                 <div
                   key="adding-slot"
-                  className="p-1.5 px-2 rounded-xl border border-[#1878B8] bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-400/25 shadow-xs flex items-center gap-1"
+                  className="p-1.5 px-2 rounded-xl border border-brand-600 bg-sky-50/90 dark:bg-sky-950/40 ring-2 ring-sky-400/25 shadow-xs flex items-center gap-1"
                 >
                   <input
                     ref={inputRef}
@@ -156,7 +171,7 @@ export function PersonalWorkCategorySelector({
                     <button
                       type="button"
                       onClick={handleSaveCategory}
-                      className="w-5 h-5 rounded-md bg-[#1878B8] hover:bg-sky-500 text-white flex items-center justify-center shadow-2xs cursor-pointer transition-all"
+                      className="w-5 h-5 rounded-md bg-brand-600 hover:bg-sky-500 text-white flex items-center justify-center shadow-2xs cursor-pointer transition-all"
                       title="Save category"
                       aria-label="Save category"
                     >
@@ -181,7 +196,7 @@ export function PersonalWorkCategorySelector({
                 key="add-slot"
                 type="button"
                 onClick={() => setIsAdding(true)}
-                className="p-2.5 rounded-xl border border-dashed border-sky-300 dark:border-sky-800/80 bg-sky-50/50 hover:bg-sky-100/60 dark:bg-sky-950/20 dark:hover:bg-sky-950/40 text-[#0284c7] dark:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer font-bold shadow-2xs hover:scale-[1.01]"
+                className="p-2.5 rounded-xl border border-dashed border-sky-300 dark:border-sky-800/80 bg-sky-50/50 hover:bg-sky-100/60 dark:bg-sky-950/20 dark:hover:bg-sky-950/40 text-brand-600 dark:text-sky-400 flex items-center justify-center gap-1.5 transition-all cursor-pointer font-bold shadow-2xs hover:scale-[1.01]"
               >
                 <Plus size={13} className="stroke-[3]" />
                 <span className="text-xs">Add Label</span>
@@ -228,7 +243,7 @@ export function PersonalWorkCategorySelector({
                   onSelectCategory(selectedCategory);
                 }
               }}
-              className="shrink-0 ml-2 font-bold text-[#0284c7] hover:underline cursor-pointer"
+              className="shrink-0 ml-2 font-bold text-brand-600 hover:underline cursor-pointer"
             >
               + Save as custom
             </button>

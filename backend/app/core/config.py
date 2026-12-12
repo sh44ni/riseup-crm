@@ -1,10 +1,8 @@
 import hashlib
-from typing import List, Union
-from pydantic import AnyHttpUrl, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
 import os
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_LIKE_ENVIRONMENTS = frozenset({"development", "dev", "local", "test", "testing"})
 MIN_SECRET_LENGTH = 32
@@ -45,7 +43,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     PORT: int = 8000
     HOST: str = "0.0.0.0"
-    CORS_ORIGINS: Union[List[str], str] = [
+    CORS_ORIGINS: list[str] | str = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "https://riseuprac.com",
@@ -104,21 +102,32 @@ class Settings(BaseSettings):
 
     WEATHER_API_KEY: str = ""
 
+    # Proposal assistant: server-side only; never returned in settings APIs.
+    OPENAI_API_KEY: SecretStr = SecretStr("")
+    OPENAI_PROPOSAL_MODEL: str = "gpt-6.2-sol"
+    OPENAI_PROPOSAL_TIMEOUT_SECONDS: float = Field(default=45, ge=5, le=120)
+    OPENAI_PROPOSAL_MAX_STEPS: int = Field(default=16, ge=1, le=20)
+    PROPOSAL_STUDIO_ENABLED: bool = False
+    PROPOSAL_PRIVATE_STORAGE_ROOT: str = "private/proposals"
+    PROPOSAL_STORAGE_BACKEND: str = "local"
+    PROPOSAL_PRIVATE_S3_BUCKET: str = ""
+
     # Resend Transactional Email Service
     RESEND_API_KEY: str = ""
     RESEND_FROM_EMAIL: str = "Rise Up Roofing <estimates@riseuprac.com>"
     RESEND_VERIFICATION_EMAIL: str = "Rise Up Roofing <verification@riseuprac.com>"
     CRM_FRONTEND_URL: str = "https://crm.riseuprac.com"
+    PUBLIC_WEBSITE_URL: str = "https://riseuprac.com"
 
     # Cloudflare Turnstile Spam Defense
     CLOUDFLARE_TURNSTILE_SECRET_KEY: str = ""
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
-    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+    def assemble_cors_origins(cls, v: str | list[str]) -> list[str]:
         if isinstance(v, str) and not v.startswith("["):
             return [i.strip() for i in v.split(",")]
-        elif isinstance(v, list):
+        if isinstance(v, list):
             return v
         return ["http://localhost:3000", "http://127.0.0.1:3000"]
 

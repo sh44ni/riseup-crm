@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { cn } from '../lib/cn';
 
 // Ref-counted body scroll lock to support nested modals without leaking overflow state
 let openModalsCount = 0;
@@ -24,7 +23,7 @@ function unlockScroll(): void {
   }
 }
 
-export interface ModalBadge {
+interface ModalBadge {
   label: string;
   variant?: 'brand' | 'emerald' | 'amber' | 'purple' | 'rose' | 'slate';
 }
@@ -156,7 +155,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4"
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
       aria-modal="true"
@@ -164,7 +163,7 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-200"
+        className="fixed inset-0 bg-slate-950/65 backdrop-blur-md modal-backdrop-enter transition-opacity duration-200"
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
@@ -173,11 +172,11 @@ export function Modal({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className={cn(
-          'relative w-full rounded-2xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200/80 dark:border-slate-800 transition-all duration-200 flex flex-col max-h-[90vh] overflow-hidden focus:outline-none',
+        className={[
+          'relative w-full rounded-2xl modal-glass-shell modal-spring-enter transition-all duration-200 flex flex-col max-h-[90vh] overflow-hidden focus:outline-none',
           maxWidthClass,
-          className
-        )}
+          className,
+        ].filter(Boolean).join(' ')}
       >
         {/* Header */}
         <div className="flex items-start justify-between p-5 pb-4 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
@@ -194,10 +193,10 @@ export function Modal({
                 </h2>
                 {badgeObj && (
                   <span
-                    className={cn(
+                    className={[
                       'text-xs font-semibold px-2 py-0.5 rounded-full border',
-                      badgeClass
-                    )}
+                      badgeClass,
+                    ].filter(Boolean).join(' ')}
                   >
                     {badgeObj.label}
                   </span>
@@ -235,4 +234,4 @@ export function Modal({
   );
 }
 
-export default Modal;
+

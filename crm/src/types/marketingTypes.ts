@@ -32,7 +32,7 @@ export interface ReferrerCountItem {
   count: number;
 }
 
-export interface LocationCountItem {
+interface LocationCountItem {
   country?: string;
   city?: string;
   count: number;
@@ -43,13 +43,13 @@ export interface HourlyCountItem {
   count: number;
 }
 
-export interface WeekdayCountItem {
+interface WeekdayCountItem {
   dow: number;
   label: string;
   count: number;
 }
 
-export interface EventTypeCountItem {
+interface EventTypeCountItem {
   event_type: string;
   count: number;
 }
@@ -87,6 +87,15 @@ export interface CallsByPageItem {
   count: number;
 }
 
+export interface AiChatAnalytics {
+  sessionsOpened: number;
+  messagesSent: number;
+  visionPhotosAnalyzed: number;
+  ballparksQuoted: number;
+  leadsCaptured: number;
+  chatConversionRate: number;
+}
+
 export interface MarketingAnalyticsData {
   dailyPageviews: TimelineDataPoint[];
   timeline: TimelineDataPoint[];
@@ -116,6 +125,7 @@ export interface MarketingAnalyticsData {
   uniqueVisitors: number;
   websiteLeadsCount: number;
   allLeadsCount: number;
+  aiChat?: AiChatAnalytics;
 }
 
 export interface MarketingFilterParams {
@@ -171,5 +181,33 @@ export interface SpamShieldData {
   formTypeBreakdown: SpamFormTypeItem[];
   topIps: SpamTopIpItem[];
   recentAttempts: SpamAttemptItem[];
+}
+
+export type AttributionTouchMode = 'last' | 'first';
+
+export interface AttributionFunnelTotals {
+  sessions: number;
+  leads: number;
+  wonJobs: number;
+  revenue: number;
+}
+
+export interface AttributionChannelRow extends AttributionFunnelTotals {
+  channel: string;
+  conversionRatePct: number;
+  winRatePct: number;
+}
+
+export interface AttributionCampaignRow extends AttributionFunnelTotals {
+  campaign: string;
+  channel: string;
+}
+
+export interface AttributionFunnelResponse {
+  days: number;
+  touch: AttributionTouchMode;
+  channels: AttributionChannelRow[];
+  topCampaigns: AttributionCampaignRow[];
+  totals: AttributionFunnelTotals;
 }
 

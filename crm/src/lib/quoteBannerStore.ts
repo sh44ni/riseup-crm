@@ -33,7 +33,7 @@ export const EMPTY_QUOTE_BANNER_CONFIG: QuoteBannerConfig = {
   linkUrl: '',
 };
 
-export const QUOTE_SLOT = 'quote_banner';
+const QUOTE_SLOT = 'quote_banner';
 
 interface StoredQuote {
   mode?: 'single' | 'slideshow';
@@ -88,7 +88,7 @@ export function toStored(config: QuoteBannerConfig): Record<string, unknown> {
 }
 
 /** The image the card should show right now ('' = nothing uploaded). */
-export function activeQuoteImage(config: QuoteBannerConfig, slideIndex: number): string {
+function activeQuoteImage(config: QuoteBannerConfig, slideIndex: number): string {
   if (config.mode === 'slideshow') {
     const slide = config.slides[slideIndex] || config.slides[0];
     return slide?.imageUrl || '';

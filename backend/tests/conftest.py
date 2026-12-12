@@ -31,7 +31,14 @@ from tests.factories import make_user, login_as
 # ── Database Fixtures ─────────────────────────────────────────────────────────
 
 def _get_test_database_url() -> str:
+    import socket
     url = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL") or settings.DATABASE_URL
+    if "localhost:5434" in url:
+        try:
+            with socket.create_connection(("127.0.0.1", 5434), timeout=0.2):
+                pass
+        except OSError:
+            url = "postgresql+asyncpg://postgres:postgres@localhost:5432/riseup_db"
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql+asyncpg://", 1)
     elif url.startswith("postgresql://") and "+asyncpg" not in url:
@@ -42,12 +49,34 @@ def _get_test_database_url() -> str:
 @pytest.fixture(scope="session", autouse=True)
 def setup_sequences():
     async def _init():
-        engine = create_async_engine(_get_test_database_url(), poolclass=NullPool)
+        url = _get_test_database_url()
+        if "localhost:5432/riseup_db" in url:
+            import asyncpg
+            c = await asyncpg.connect(host="localhost", port=5432, user="postgres", password="postgres", database="postgres")
+            exists = await c.fetchval("SELECT 1 FROM pg_database WHERE datname = 'riseup_db'")
+            if not exists:
+                await c.execute("CREATE DATABASE riseup_db")
+            await c.close()
+
+        from app.models import Base
+        from app.core.rbac_seed import seed_system_rbac
+
+        engine = create_async_engine(url, poolclass=NullPool)
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
         async with engine.connect() as conn:
-            for seq in ["estimate_number_seq", "job_number_seq", "contract_number_seq", "invoice_number_seq"]:
+            for seq in ["estimate_number_seq", "job_number_seq", "contract_number_seq", "invoice_number_seq", "inspection_number_seq", "warranty_number_seq"]:
                 await conn.execute(text(f"CREATE SEQUENCE IF NOT EXISTS {seq}"))
             for ddl in [
-                "ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS id BIGSERIAL",
+                "CREATE TABLE IF NOT EXISTS document_sequences (kind VARCHAR(32) PRIMARY KEY, year INTEGER NOT NULL, last_value INTEGER NOT NULL DEFAULT 0)",
+                "CREATE TABLE IF NOT EXISTS invitations (id SERIAL PRIMARY KEY, email VARCHAR(255) NOT NULL, invited_role_ids INTEGER[] DEFAULT '{}', token VARCHAR(128) UNIQUE NOT NULL, status VARCHAR(32) DEFAULT 'pending', expires_at TIMESTAMPTZ, accepted_at TIMESTAMPTZ, created_by_user_id INTEGER, created_at TIMESTAMPTZ DEFAULT NOW())",
+                "CREATE TABLE IF NOT EXISTS company_signature_versions (id BIGSERIAL PRIMARY KEY, version INTEGER NOT NULL, action TEXT NOT NULL, signer_name TEXT, signer_title TEXT, signature_type TEXT, signature_data TEXT, reason TEXT, changed_fields TEXT[] DEFAULT '{}', changed_by_user_id BIGINT, changed_by_name TEXT, changed_by_email TEXT, ip_address TEXT, created_at TIMESTAMPTZ DEFAULT NOW())",
+                "ALTER TABLE company_signature_versions ADD COLUMN IF NOT EXISTS ip_address TEXT",
+                "ALTER TABLE roles ADD COLUMN IF NOT EXISTS signature_access VARCHAR(16) NOT NULL DEFAULT 'none'",
+                "CREATE SEQUENCE IF NOT EXISTS admin_sessions_id_seq",
+                "ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS id BIGINT DEFAULT nextval('admin_sessions_id_seq')",
+                "ALTER TABLE admin_sessions ALTER COLUMN id SET DEFAULT nextval('admin_sessions_id_seq')",
+                "UPDATE admin_sessions SET id = nextval('admin_sessions_id_seq') WHERE id IS NULL",
                 "ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS ip_address TEXT",
                 "ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS user_agent TEXT",
                 "ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ DEFAULT NOW()",
@@ -57,7 +86,44 @@ def setup_sequences():
                 "ALTER TABLE activities ADD COLUMN IF NOT EXISTS actor_id VARCHAR(64)",
             ]:
                 await conn.execute(text(ddl))
+            import importlib.util
+            spec04 = importlib.util.spec_from_file_location(
+                "m0004", os.path.join(os.path.dirname(__file__), "..", "alembic", "versions", "0004_staff_activity_log.py")
+            )
+            m0004 = importlib.util.module_from_spec(spec04)
+            spec04.loader.exec_module(m0004)
+            await conn.execute(text(m0004.CREATE_TABLE))
+            for idx_sql in m0004.INDEXES:
+                await conn.execute(text(idx_sql))
+            for fn_sql in (m0004.SCRUB_FN, m0004.OMIT_FN, m0004.CATEGORIES_FN, m0004.CAPTURE_FN, m0004.MIRROR_FN, m0004.BLOCK_FN):
+                await conn.execute(text(fn_sql))
+            for tbl in ("staff_activity_log", "audit_logs", "company_signature_versions"):
+                await conn.execute(text(f"DROP TRIGGER IF EXISTS trg_{tbl}_immutable_row ON {tbl}"))
+                await conn.execute(text(f"CREATE TRIGGER trg_{tbl}_immutable_row BEFORE UPDATE OR DELETE ON {tbl} FOR EACH ROW EXECUTE FUNCTION activity_block_mutation()"))
+                await conn.execute(text(f"DROP TRIGGER IF EXISTS trg_{tbl}_immutable_truncate ON {tbl}"))
+                await conn.execute(text(f"CREATE TRIGGER trg_{tbl}_immutable_truncate BEFORE TRUNCATE ON {tbl} FOR EACH STATEMENT EXECUTE FUNCTION activity_block_mutation()"))
+            await conn.execute(text("DROP TRIGGER IF EXISTS trg_audit_logs_mirror ON audit_logs"))
+            await conn.execute(text("CREATE TRIGGER trg_audit_logs_mirror AFTER INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION activity_mirror_security()"))
+            for tbl, labels, client_col, omit in m0004.AUDITED_TABLES:
+                await conn.execute(text(f"DROP TRIGGER IF EXISTS trg_activity_{tbl} ON {tbl}"))
+                await conn.execute(text(f"CREATE TRIGGER trg_activity_{tbl} AFTER INSERT OR UPDATE OR DELETE ON {tbl} FOR EACH ROW EXECUTE FUNCTION activity_capture('{labels}', '{client_col}', '{omit}')"))
+            await conn.execute(text("INSERT INTO audit_logs (action, resource_type) SELECT 'seed', 'system' WHERE NOT EXISTS (SELECT 1 FROM audit_logs)"))
             await conn.commit()
+        async with AsyncSession(engine, expire_on_commit=False) as sess:
+            await seed_system_rbac(sess)
+            await sess.execute(text("""
+                INSERT INTO roles (id, name, description, is_protected, signature_access, created_at, updated_at)
+                VALUES (4, 'Sales Rep', 'Field sales representative', false, 'none', NOW(), NOW())
+                ON CONFLICT (name) DO NOTHING
+            """))
+            await sess.execute(text("""
+                INSERT INTO users (id, name, email, password_hash, salt, role, status, created_at, updated_at)
+                VALUES (1, 'System Owner', 'owner_seed@riseuproofing.com', 'seeded_hash', 'seeded_salt', 'owner', 'active', NOW(), NOW())
+                ON CONFLICT (id) DO NOTHING
+            """))
+            await sess.execute(text("SELECT setval('users_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM users), 1))"))
+            await sess.execute(text("SELECT setval('roles_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM roles), 4))"))
+            await sess.commit()
         await engine.dispose()
     asyncio.run(_init())
 
@@ -97,10 +163,16 @@ async def db() -> AsyncGenerator[AsyncSession, None]:
                 if req_session.is_active:
                     await req_session.commit()
             except Exception:
-                if req_session.is_active:
+                try:
                     await req_session.rollback()
+                except Exception:
+                    pass
                 raise
             finally:
+                try:
+                    await req_session.rollback()
+                except Exception:
+                    pass
                 await req_session.close()
 
     app.dependency_overrides[get_db] = _override_get_db
@@ -109,6 +181,10 @@ async def db() -> AsyncGenerator[AsyncSession, None]:
         yield session
     finally:
         app.dependency_overrides.pop(get_db, None)
+        try:
+            await session.rollback()
+        except Exception:
+            pass
         await session.close()
         if trans.is_active:
             await trans.rollback()
@@ -148,8 +224,11 @@ async def client(db) -> AsyncGenerator[httpx.AsyncClient, None]:
     Exercises full middleware and routing stack.
     """
     transport = ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
-        yield c
+    with patch("app.main._check_database", new=AsyncMock(return_value=True)), patch(
+        "app.main._check_redis", new=AsyncMock(return_value=True)
+    ):
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+            yield c
 
 
 # ── External Service Stubs ───────────────────────────────────────────────────

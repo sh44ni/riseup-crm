@@ -2,11 +2,12 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchDashboardStats, type DashboardStats } from '../api/dashboardApi';
+import { queryKeys } from './queryKeys';
 
 export function useDashboardStats() {
   const queryClient = useQueryClient();
   const { data: stats = null, isLoading, refetch } = useQuery<DashboardStats | null>({
-    queryKey: ['dashboard-stats'],
+    queryKey: queryKeys.dashboard.stats(),
     queryFn: () => fetchDashboardStats(),
     staleTime: 30_000,
     refetchInterval: 60_000,
@@ -17,7 +18,7 @@ export function useDashboardStats() {
   }, [refetch]);
 
   const setStats = useCallback((newStats: DashboardStats | null | ((prev: DashboardStats | null) => DashboardStats | null)) => {
-    queryClient.setQueryData<DashboardStats | null>(['dashboard-stats'], (old) => {
+    queryClient.setQueryData<DashboardStats | null>(queryKeys.dashboard.stats(), (old) => {
       if (typeof newStats === 'function') {
         return newStats(old ?? null);
       }

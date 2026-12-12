@@ -1,24 +1,39 @@
 import re
-from fastapi import APIRouter, Request, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
 
 router = APIRouter(tags=["Customer Portals"])
 
 @router.get("/api/inspection/{identifier}")
 async def get_inspection_portal(identifier: str, db: AsyncSession = Depends(get_db)):
-    if re.match(r"^\d+$", identifier):
+    clean_token = identifier.strip()
+    if len(clean_token) < 16 or re.match(r"^(?:\d+|INSP-\d{4}-\d+)$", clean_token, re.IGNORECASE):
         raise HTTPException(status_code=404, detail="Inspection not found")
 
     sql = text("""
-        SELECT i.*, l.full_name as customer_name, l.address, l.city, l.zip
+        SELECT i.*,
+               l.full_name as customer_name,
+               l.phone as customer_phone,
+               l.email as customer_email,
+               l.address,
+               l.city,
+               l.zip,
+               l.service_type,
+               l.roof_type,
+               l.roof_sqf,
+               l.stories,
+               j.job_number
         FROM inspections i
         LEFT JOIN leads l ON i.lead_id = l.id
-        WHERE i.inspection_number = :id OR i.access_token = :id
+        LEFT JOIN jobs j ON j.lead_id = i.lead_id
+        WHERE i.access_token = :id
         LIMIT 1
     """)
-    res = (await db.execute(sql, {"id": identifier})).mappings().first()
+    res = (await db.execute(sql, {"id": clean_token})).mappings().first()
     if not res:
         raise HTTPException(status_code=404, detail="Inspection report not found or link has expired")
 
@@ -26,17 +41,34 @@ async def get_inspection_portal(identifier: str, db: AsyncSession = Depends(get_
 
 @router.get("/api/warranty/{identifier}")
 async def get_warranty_portal(identifier: str, db: AsyncSession = Depends(get_db)):
-    if re.match(r"^\d+$", identifier):
+    clean_token = identifier.strip()
+    if len(clean_token) < 16 or re.match(r"^(?:\d+|WAR-\d{4}-\d+)$", clean_token, re.IGNORECASE):
         raise HTTPException(status_code=404, detail="Warranty not found")
 
     sql = text("""
-        SELECT w.*, j.customer_name, j.address, j.city, j.zip, j.service_type
+        SELECT w.*,
+               j.job_number,
+               j.customer_name,
+               j.address,
+               j.city,
+               j.zip,
+               j.service_type,
+               e.material_type,
+               e.roof_squares,
+               e.roof_pitch
         FROM warranties w
         LEFT JOIN jobs j ON w.job_id = j.id
-        WHERE w.warranty_number = :id OR w.access_token = :id
+        LEFT JOIN LATERAL (
+            SELECT material_type, roof_squares, roof_pitch
+            FROM estimates
+            WHERE id = j.estimate_id OR lead_id = w.lead_id OR client_id = w.client_id
+            ORDER BY id DESC
+            LIMIT 1
+        ) e ON true
+        WHERE w.access_token = :id
         LIMIT 1
     """)
-    res = (await db.execute(sql, {"id": identifier})).mappings().first()
+    res = (await db.execute(sql, {"id": clean_token})).mappings().first()
     if not res:
         raise HTTPException(status_code=404, detail="Warranty certificate not found or link has expired")
 
@@ -78,4 +110,5 @@ async def submit_review_feedback(token: str, request: Request, db: AsyncSession 
     if not res:
         raise HTTPException(status_code=404, detail="Review not found")
 
+    await db.commit()
     return {"ok": True, "message": "Thank you for your review!"}

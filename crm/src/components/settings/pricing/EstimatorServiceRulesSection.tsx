@@ -14,6 +14,17 @@ interface EstimatorServiceRulesSectionProps {
   ) => void;
 }
 
+const RULE_INPUT_FIELDS: Array<{
+  field: 'price_per_sqft_low' | 'price_per_sqft_high' | 'base_fee_low' | 'base_fee_high';
+  label: string;
+  step: string;
+}> = [
+  { field: 'price_per_sqft_low', label: 'Price Low ($ / sq ft)', step: '0.05' },
+  { field: 'price_per_sqft_high', label: 'Price High ($ / sq ft)', step: '0.05' },
+  { field: 'base_fee_low', label: 'Base Setup Fee Low ($)', step: '50' },
+  { field: 'base_fee_high', label: 'Base Setup Fee High ($)', step: '50' },
+];
+
 export function EstimatorServiceRulesSection({
   rules,
   pitchMultipliers,
@@ -79,14 +90,11 @@ export function EstimatorServiceRulesSection({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-brand-600 dark:text-sky-300 border border-sky-200 dark:border-sky-800/50 text-xs font-bold">
-            {rules.length} Production Services
-          </span>
-        </div>
+        <span className="px-3 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-brand-600 dark:text-sky-300 border border-sky-200 dark:border-sky-800/50 text-xs font-bold self-start sm:self-auto">
+          {rules.length} Production Services
+        </span>
       </div>
 
-      {/* Service Rule Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {rules.map((rule) => (
           <div
@@ -114,93 +122,25 @@ export function EstimatorServiceRulesSection({
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-white/10 space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Price Low ($ / sq ft)
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold text-slate-500 dark:text-slate-400">$</span>
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={rule.price_per_sqft_low}
-                    onChange={(e) =>
-                      onUpdatePricingRule(
-                        rule.service_id,
-                        'price_per_sqft_low',
-                        parseFloat(e.target.value) || 0
-                      )
-                    }
-                    className="w-full bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 font-bold text-right text-slate-900 dark:text-white outline-none text-xs"
-                  />
+              {RULE_INPUT_FIELDS.map(({ field, label, step }) => (
+                <div key={field} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-white/10 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                    {label}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="font-bold text-slate-500 dark:text-slate-400">$</span>
+                    <input
+                      type="number"
+                      step={step}
+                      value={rule[field]}
+                      onChange={(e) =>
+                        onUpdatePricingRule(rule.service_id, field, parseFloat(e.target.value) || 0)
+                      }
+                      className="w-full bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 font-bold text-right text-slate-900 dark:text-white outline-none text-xs"
+                    />
+                  </div>
                 </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-white/10 space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Price High ($ / sq ft)
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold text-slate-500 dark:text-slate-400">$</span>
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={rule.price_per_sqft_high}
-                    onChange={(e) =>
-                      onUpdatePricingRule(
-                        rule.service_id,
-                        'price_per_sqft_high',
-                        parseFloat(e.target.value) || 0
-                      )
-                    }
-                    className="w-full bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 font-bold text-right text-slate-900 dark:text-white outline-none text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-white/10 space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Base Setup Fee Low ($)
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold text-slate-500 dark:text-slate-400">$</span>
-                  <input
-                    type="number"
-                    step="50"
-                    value={rule.base_fee_low}
-                    onChange={(e) =>
-                      onUpdatePricingRule(
-                        rule.service_id,
-                        'base_fee_low',
-                        parseFloat(e.target.value) || 0
-                      )
-                    }
-                    className="w-full bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 font-bold text-right text-slate-900 dark:text-white outline-none text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-white/10 space-y-1">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Base Setup Fee High ($)
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold text-slate-500 dark:text-slate-400">$</span>
-                  <input
-                    type="number"
-                    step="50"
-                    value={rule.base_fee_high}
-                    onChange={(e) =>
-                      onUpdatePricingRule(
-                        rule.service_id,
-                        'base_fee_high',
-                        parseFloat(e.target.value) || 0
-                      )
-                    }
-                    className="w-full bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 font-bold text-right text-slate-900 dark:text-white outline-none text-xs"
-                  />
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-white/5">
@@ -215,7 +155,6 @@ export function EstimatorServiceRulesSection({
         ))}
       </div>
 
-      {/* Test Bench Simulator */}
       <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white border border-sky-500/20 shadow-lg space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-white/10">
           <div className="flex items-center gap-2">
@@ -239,12 +178,8 @@ export function EstimatorServiceRulesSection({
             <CrmSelect
               value={simService}
               onChange={setSimService}
-              options={rules.map((r) => ({
-                value: r.slug,
-                label: r.name,
-              }))}
+              options={rules.map((r) => ({ value: r.slug, label: r.name }))}
               triggerClassName="bg-slate-800/90 border-slate-700 text-white font-bold text-xs py-2 hover:bg-slate-800"
-              menuClassName="bg-slate-900 border-slate-700 text-white"
             />
           </div>
 
@@ -267,7 +202,7 @@ export function EstimatorServiceRulesSection({
             </label>
             <CrmSelect
               value={simPitch}
-              onChange={(val) => setSimPitch(val as any)}
+              onChange={(val) => setSimPitch(val as keyof PricingConfig['pitchMultipliers'])}
               options={[
                 { value: 'flatTo3_12', label: `0/12–3/12 Flat (${pitchMultipliers.flatTo3_12 || 1.0}x)` },
                 { value: 'fourTo6_12', label: `4/12–6/12 Standard (${pitchMultipliers.fourTo6_12 || 1.0}x)` },
@@ -275,7 +210,6 @@ export function EstimatorServiceRulesSection({
                 { value: 'tenPlus_12', label: `10/12+ Steep (${pitchMultipliers.tenPlus_12 || 1.3}x)` },
               ]}
               triggerClassName="bg-slate-800/90 border-slate-700 text-white font-bold text-xs py-2 hover:bg-slate-800"
-              menuClassName="bg-slate-900 border-slate-700 text-white"
             />
           </div>
 
@@ -285,14 +219,13 @@ export function EstimatorServiceRulesSection({
             </label>
             <CrmSelect
               value={simStory}
-              onChange={(val) => setSimStory(val as any)}
+              onChange={(val) => setSimStory(val as keyof PricingConfig['storyMultipliers'])}
               options={[
                 { value: 'oneStory', label: `1-Story (${storyMultipliers.oneStory || 1.0}x)` },
                 { value: 'twoStory', label: `2-Story (${storyMultipliers.twoStory || 1.08}x)` },
                 { value: 'threeStoryCoastal', label: `3-Story / Coastal (${storyMultipliers.threeStoryCoastal || 1.22}x)` },
               ]}
               triggerClassName="bg-slate-800/90 border-slate-700 text-white font-bold text-xs py-2 hover:bg-slate-800"
-              menuClassName="bg-slate-900 border-slate-700 text-white"
             />
           </div>
         </div>

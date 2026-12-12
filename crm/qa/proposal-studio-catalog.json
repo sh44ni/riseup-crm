@@ -1,0 +1,215 @@
+[
+  {
+    "id": "two-options",
+    "label": "2 Options Estimate",
+    "status": "active",
+    "pageCount": 2,
+    "description": "Two plan options, add-ons and special lock-in pricing.",
+    "templateKey": "two_options_estimate",
+    "version": 1,
+    "schemaVersion": 1,
+    "pages": [
+      {
+        "number": 1,
+        "role": "cover",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 2,
+        "role": "options",
+        "widthPt": 612,
+        "heightPt": 792
+      }
+    ],
+    "steps": [
+      {
+        "id": "template",
+        "label": "Choose Template",
+        "previewPage": 1
+      },
+      {
+        "id": "details",
+        "label": "Client & Details",
+        "previewPage": 1
+      },
+      {
+        "id": "photo2",
+        "label": "Page 2 Photo",
+        "previewPage": 2
+      },
+      {
+        "id": "plans",
+        "label": "Plan Options",
+        "previewPage": 2
+      },
+      {
+        "id": "addons",
+        "label": "Add-Ons",
+        "previewPage": 2
+      },
+      {
+        "id": "pricing",
+        "label": "Special Pricing",
+        "previewPage": 2
+      },
+      {
+        "id": "review",
+        "label": "Review & Send",
+        "previewPage": 2
+      }
+    ]
+  },
+  {
+    "id": "concrete-tile-leak-repair",
+    "label": "Concrete Tile Leak Repair",
+    "description": "Repair scope, waterproofing, warranty and payment options.",
+    "templateKey": "concrete_tile_leak_repair",
+    "status": "soon",
+    "version": 1,
+    "schemaVersion": 1,
+    "pageCount": 3,
+    "pages": [
+      {
+        "number": 1,
+        "role": "cover",
+        "widthPt": 827.25,
+        "heightPt": 1069.5
+      },
+      {
+        "number": 2,
+        "role": "repair-scope",
+        "widthPt": 827.25,
+        "heightPt": 1069.5
+      },
+      {
+        "number": 3,
+        "role": "warranty-payments",
+        "widthPt": 827.25,
+        "heightPt": 1069.5
+      }
+    ],
+    "sourceFile": "418DCBD4-6F96-4AC8-B34C-AD38ABD37510.pdf",
+    "steps": []
+  },
+  {
+    "id": "gutters-fascia-maintenance",
+    "label": "Gutters, Fascia & Maintenance",
+    "description": "Four service options, eight inspection photographs and warranty details.",
+    "templateKey": "gutters_fascia_maintenance",
+    "status": "soon",
+    "version": 1,
+    "schemaVersion": 1,
+    "pageCount": 4,
+    "pages": [
+      {
+        "number": 1,
+        "role": "cover",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 2,
+        "role": "four-options",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 3,
+        "role": "conditions-eight",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 4,
+        "role": "warranty-payments",
+        "widthPt": 612,
+        "heightPt": 792
+      }
+    ],
+    "sourceFile": "69B6CDCC-ABEA-4088-BBD3-43226FB277A6.pdf",
+    "steps": []
+  },
+  {
+    "id": "solar-tile-repair-maintenance",
+    "label": "Solar R&R & Tile Repair",
+    "description": "Roof conditions, three services, warranty and an aerial appendix.",
+    "templateKey": "solar_tile_repair_maintenance",
+    "status": "soon",
+    "version": 1,
+    "schemaVersion": 1,
+    "pageCount": 5,
+    "pages": [
+      {
+        "number": 1,
+        "role": "cover",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 2,
+        "role": "conditions-diagram",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 3,
+        "role": "three-services",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 4,
+        "role": "warranty-payments",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 5,
+        "role": "aerial-appendix",
+        "widthPt": 612,
+        "heightPt": 792
+      }
+    ],
+    "sourceFile": "F7FEB147-290C-4E64-A303-5E8EA93D6E57.pdf",
+    "steps": []
+  },
+  {
+    "id": "roof-conversion-exterior",
+    "label": "Roof Conversion & Exterior Upgrade",
+    "description": "Three service scopes, inspection gallery, roof diagram and warranty.",
+    "templateKey": "roof_conversion_exterior",
+    "status": "soon",
+    "version": 1,
+    "schemaVersion": 1,
+    "pageCount": 4,
+    "pages": [
+      {
+        "number": 1,
+        "role": "cover",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 2,
+        "role": "three-services",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 3,
+        "role": "conditions-diagram",
+        "widthPt": 612,
+        "heightPt": 792
+      },
+      {
+        "number": 4,
+        "role": "warranty-payments",
+        "widthPt": 612,
+        "heightPt": 792
+      }
+    ],
+    "sourceFile": "FEF7456C-983F-404C-9059-991A0B804551.pdf",
+    "steps": []
+  }
+]

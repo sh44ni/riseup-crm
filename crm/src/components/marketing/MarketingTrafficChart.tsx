@@ -146,7 +146,7 @@ export const MarketingTrafficChart: React.FC<MarketingTrafficChartProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 relative z-10">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center text-white shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] flex items-center justify-center text-white shadow-xs">
               <BarChart3 size={16} className="stroke-[2.5]" />
             </div>
             <div>
@@ -607,7 +607,7 @@ export const MarketingTrafficChart: React.FC<MarketingTrafficChartProps> = ({
           <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-white/10 px-3 py-1 rounded-xl">
             <Sparkles size={13} className="text-amber-500" />
             <span className="font-bold">Peak Traffic Spike:</span>
-            <span className="font-black text-[#1878B8] dark:text-sky-400 font-mono">
+            <span className="font-black text-[#087CAE] dark:text-sky-400 font-mono">
               {peakPoint.pageviews.toLocaleString()} views
             </span>
             <span className="text-slate-400 dark:text-slate-500">on {peakPoint.label}</span>

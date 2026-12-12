@@ -215,14 +215,14 @@ export function CompanySignatureEditorModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter select-none"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="company-signature-editor-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white dark:bg-[#0B1320] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 overflow-hidden flex flex-col max-h-[90vh] my-auto animate-in zoom-in-95 duration-200"
+        className="w-full max-w-lg modal-glass-shell modal-spring-enter rounded-2xl overflow-hidden flex flex-col max-h-[90vh] my-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-slate-900/60 shrink-0">
@@ -308,7 +308,7 @@ export function CompanySignatureEditorModal({
             {signMode === 'typed' && (
               <div className="space-y-2">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">Preview:</span>
-                <div className="bg-slate-50 dark:bg-slate-800/80 rounded-xl p-4 border border-slate-200 dark:border-white/10 text-center">
+                <div className="modal-inner-tile rounded-xl p-4 text-center">
                   <div className="text-4xl text-sky-950 dark:text-sky-200 select-none py-2 font-semibold tracking-wide italic font-serif">
                     {trimmedName || 'Signature'}
                   </div>
@@ -407,7 +407,7 @@ export function CompanySignatureEditorModal({
               <button
                 type="submit"
                 disabled={!canSave}
-                className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-alive-sheen px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSaving ? (
                   <>

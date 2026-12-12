@@ -1,0 +1,3 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or 'Payment milestones & terms',document.title,'%02d'|format(page_number)) }}</div><main class="commercial-layout">
+{% if view.payments %}{{ c.payment_schedule(view.payments,evaluation.paymentAmountsCents) }}{% else %}<div class="draft-missing">Add the confirmed payment milestones.</div>{% endif %}{{ c.financing(view.financing) }}
+</main>{{ p.footer(document.company,page_number) }}</div>

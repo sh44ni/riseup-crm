@@ -17,6 +17,8 @@ import {
   claimLead,
 } from '@/api/pipelineApi';
 import { api } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { useDragAutoScroll } from '@/hooks/useDragAutoScroll';
 import { useDashboardStats } from '@/lib/dashboardStatsStore';
 import { usePipelineData } from '@/hooks/usePipelineData';
@@ -30,8 +32,10 @@ import { PipelineBoardView } from '@/features/kanban-dnd/PipelineBoardView';
 import { ScheduleAppointmentModal } from '@/features/kanban-dnd/ScheduleAppointmentModal';
 import { exportPipelineCSV } from '@/features/kanban-dnd/exportPipelineCsv';
 import { KanbanCard, KanbanColumn } from '@/features/kanban-dnd/types';
+import { useModuleViewMode } from '@/utils/viewModePreferenceUtils';
 
 export function PipelinePage() {
+  const queryClient = useQueryClient();
   const { user, can, isOwner, getScope } = useAuth();
   const canViewFinances = can('finances.view');
   const canAdvanceStage = can('pipeline.advance_stage');
@@ -51,7 +55,12 @@ export function PipelinePage() {
   const stageParam = searchParams.get('stage') as PipelineStageId | null;
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'kanban' | 'timeline' | 'table' | 'calendar'>('kanban');
+  const [viewMode, setViewMode] = useModuleViewMode<'kanban' | 'timeline' | 'table' | 'calendar'>(
+    'pipeline',
+    'kanban',
+    user?.id,
+    ['kanban', 'timeline', 'table', 'calendar']
+  );
   const [highlightedStage, setHighlightedStage] = useState<PipelineStageId | null>(stageParam || null);
 
   const [selectedEstimator, setSelectedEstimator] = useState<string>('all');
@@ -70,38 +79,11 @@ export function PipelinePage() {
   const [isSchedulingPipeline, setIsSchedulingPipeline] = useState(false);
 
   const kanbanScrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const [visibleRange, setVisibleRange] = useState<[number, number]>([1, 5]);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useHotkey('k', () => searchInputRef.current?.focus(), { metaOrCtrl: true });
 
-  const handleKanbanScroll = () => {
-    if (!kanbanScrollRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = kanbanScrollRef.current;
-    setCanScrollLeft(scrollLeft > 25);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 25);
-    const maxScroll = scrollWidth - clientWidth;
-    setScrollProgress(maxScroll > 0 ? scrollLeft / maxScroll : 0);
-    const colWidth = 315;
-    const firstVisible = Math.min(8, Math.max(1, Math.floor(scrollLeft / colWidth) + 1));
-    const countVisible = Math.min(8, Math.ceil(clientWidth / colWidth));
-    const lastVisible = Math.min(8, firstVisible + countVisible - 1);
-    setVisibleRange([firstVisible, lastVisible]);
-  };
-
-  useEffect(() => {
-    handleKanbanScroll();
-  }, [deals]);
-
-  const scrollBoard = (direction: 'left' | 'right') => {
-    if (kanbanScrollRef.current) {
-      const scrollDelta = direction === 'left' ? -620 : 620;
-      kanbanScrollRef.current.scrollBy({ left: scrollDelta, behavior: 'smooth' });
-    }
-  };
+  const handleKanbanScroll = () => {};
 
   const scrollToStage = (stageId: PipelineStageId) => {
     const targetStage = PIPELINE_STAGES.find((s) => s.id === stageId);
@@ -224,6 +206,11 @@ export function PipelinePage() {
       return;
     }
 
+    if (nextStage === 'estimate_sent' || nextStage === 'contract_sent') {
+      dnd.executeDropIntent(dealId, nextStage);
+      return;
+    }
+
     try {
       await updateStageMutation.mutateAsync({
         leadId: dealId,
@@ -259,6 +246,7 @@ export function PipelinePage() {
         await api.updateLead(deal.id, {
           site_visit_scheduled_at: new Date(pipelineScheduleDateTime).toISOString(),
         } as unknown as Parameters<typeof api.updateLead>[1]);
+        await invalidateCrmGraph(queryClient, 'pipeline', { leadId: deal.id });
       }
       toast.success(`Advanced to Estimate Scheduled${!skipDate && pipelineScheduleDateTime ? ' — appointment set' : ''}`);
     } catch {
@@ -270,7 +258,10 @@ export function PipelinePage() {
     }
   };
 
-  const totalPipelineVal = summary?.totalPipelineValue ?? deals.filter((d) => d.stageId !== 'closed_lost').reduce((sum, d) => sum + d.value, 0);
+  const totalPipelineVal =
+    deals.length > 0
+      ? deals.filter((d) => d.stageId !== 'closed_lost').reduce((sum, d) => sum + (d.value || 0), 0)
+      : (summary?.totalPipelineValue ?? 0);
 
   const weightedForecastVal = Math.round(
     deals.reduce((sum, d) => {
@@ -282,7 +273,7 @@ export function PipelinePage() {
   );
 
   return (
-    <div className="space-y-3 w-full select-none pb-14 animate-in fade-in duration-200">
+    <div className="space-y-3 w-full select-none pb-4 animate-in fade-in duration-200">
       <PipelineToolbar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -345,23 +336,23 @@ export function PipelinePage() {
         onFollowUpDeal={(deal) => setFollowUpModalDeal(deal)}
         onMarkOutcome={async (id, outcome) => {
           await setDealOutcome(id, outcome, { notes: `Marked as ${outcome}` });
+          await invalidateCrmGraph(queryClient, 'pipeline', { leadId: id });
           await refresh(true);
         }}
         kanbanScrollRef={kanbanScrollRef}
         onKanbanScroll={handleKanbanScroll}
-        canScrollLeft={canScrollLeft}
-        canScrollRight={canScrollRight}
-        visibleRange={visibleRange}
-        scrollProgress={scrollProgress}
-        onScrollBoard={scrollBoard}
-        onScrollToStage={scrollToStage}
       />
 
       <PipelineModals
         activeDealModal={activeDealModal}
         setActiveDealModal={setActiveDealModal}
         handleAdvanceDeal={handleAdvanceDeal}
-        handleUpdateDeal={(updated) => setDeals((prev) => prev.map((d) => (d.id === updated.id ? updated : d)))}
+        handleUpdateDeal={(updated) => {
+          setDeals((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+          setActiveDealModal((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+          invalidateCrmGraph(queryClient, 'pipeline', { leadId: updated.id });
+          refresh(true);
+        }}
         showCreateLeadModal={showCreateLeadModal}
         setShowCreateLeadModal={setShowCreateLeadModal}
         handleCreateLead={async (_lead: CreateLeadPayload) => { setShowCreateLeadModal(false); refresh(true); }}
@@ -379,6 +370,7 @@ export function PipelinePage() {
           setIsSavingFollowUp(true);
           try {
             await logDealFollowUp(followUpModalDeal.id, payload);
+            await invalidateCrmGraph(queryClient, 'pipeline', { leadId: followUpModalDeal.id });
             setFollowUpModalDeal(null);
             await refresh(true);
           } catch {
@@ -389,6 +381,7 @@ export function PipelinePage() {
         }}
         gatedEstimateDeal={dnd.gatedEstimateCard}
         setGatedEstimateDeal={dnd.setGatedEstimateCard}
+        onGatedUploaded={() => refresh(true)}
         claimModalDeal={claimModalDeal}
         setClaimModalDeal={setClaimModalDeal}
         handleConfirmClaimDeal={async () => {
@@ -397,7 +390,10 @@ export function PipelinePage() {
         }}
         reassignModalDeal={reassignModalDeal}
         setReassignModalDeal={setReassignModalDeal}
-        handleReassignSuccess={() => refresh(true)}
+        handleReassignSuccess={() => {
+          invalidateCrmGraph(queryClient, 'pipeline', { leadId: reassignModalDeal?.id });
+          refresh(true);
+        }}
       />
 
       <ScheduleAppointmentModal
@@ -413,4 +409,4 @@ export function PipelinePage() {
   );
 }
 
-export default PipelinePage;
+

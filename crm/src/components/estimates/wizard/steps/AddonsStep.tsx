@@ -67,19 +67,19 @@ export function AddonsStep({ data, onDataChange }: StepProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex bg-slate-100 p-1 rounded-xl">
+      <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-white/10">
         <button
           onClick={() => setActiveTab(0)}
-          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-            activeTab === 0 ? 'bg-white text-[#1a5ba5] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+            activeTab === 0 ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-sky-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
           }`}
         >
           Add-on 1
         </button>
         <button
           onClick={() => setActiveTab(1)}
-          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-            activeTab === 1 ? 'bg-white text-[#1a5ba5] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+            activeTab === 1 ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-sky-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
           }`}
         >
           Add-on 2
@@ -89,22 +89,22 @@ export function AddonsStep({ data, onDataChange }: StepProps) {
       <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-200" key={activeTab}>
         
         <div className="space-y-3">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1 flex items-center gap-1.5">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1 flex items-center gap-1.5">
             <ImageIcon size={14} /> Icon or Image
           </label>
-          <div className="flex bg-slate-100 p-1 rounded-xl w-64 mb-3">
+          <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl w-64 mb-3 border border-slate-200/60 dark:border-white/10">
             <button
               onClick={() => handleUpdate({ iconMode: 'builtin' })}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                currentAddon.iconMode === 'builtin' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'
+              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                currentAddon.iconMode === 'builtin' ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400'
               }`}
             >
               Built-in Icon
             </button>
             <button
               onClick={() => handleUpdate({ iconMode: 'upload' })}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                currentAddon.iconMode === 'upload' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'
+              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                currentAddon.iconMode === 'upload' ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400'
               }`}
             >
               Upload Image
@@ -112,15 +112,15 @@ export function AddonsStep({ data, onDataChange }: StepProps) {
           </div>
 
           {currentAddon.iconMode === 'builtin' ? (
-            <div className="grid grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div className="grid grid-cols-4 gap-3 modal-inner-tile p-4 rounded-xl">
               {BUILTIN_ICONS.map(icon => (
                 <div
                   key={icon.id}
                   onClick={() => handleUpdate({ builtinIconId: icon.id })}
                   className={`flex flex-col items-center justify-center p-3 rounded-xl cursor-pointer transition-all border-2 ${
                     currentAddon.builtinIconId === icon.id 
-                      ? 'border-[#1a5ba5] bg-blue-50/50 text-[#1a5ba5]' 
-                      : 'border-slate-200 bg-white hover:border-slate-300 text-slate-500'
+                      ? 'border-brand-600 dark:border-sky-400 bg-sky-50/50 dark:bg-sky-950/30 text-brand-600 dark:text-sky-400' 
+                      : 'recessed-glass-input hover:border-slate-300 dark:hover:border-white/20 text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   <Grid size={24} className="mb-2" />
@@ -131,25 +131,25 @@ export function AddonsStep({ data, onDataChange }: StepProps) {
           ) : (
             <div>
               {!currentAddon.uploadedImage?.url ? (
-                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100 cursor-pointer transition-colors relative">
+                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 dark:border-white/15 rounded-xl modal-inner-tile hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer transition-colors relative">
                   <div className="flex flex-col items-center justify-center">
                     <Upload className="w-6 h-6 mb-2 text-slate-400" />
-                    <p className="text-xs text-slate-500 font-medium">Click to upload image</p>
-                    <p className="text-[10px] text-slate-400 mt-1">Recommended: 200×160px or similar (renders at 52×42px)</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-300 font-medium">Click to upload image</p>
+                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Recommended: 200×160px or similar (renders at 52×42px)</p>
                   </div>
                   <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} disabled={isUploading} />
                   {isUploading && (
-                    <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-xl backdrop-blur-sm">
-                      <div className="text-sm font-bold text-[#1a5ba5] animate-pulse">Uploading...</div>
+                    <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 flex items-center justify-center rounded-xl backdrop-blur-sm">
+                      <div className="text-sm font-bold text-brand-600 dark:text-sky-400 animate-pulse">Uploading...</div>
                     </div>
                   )}
                 </label>
               ) : (
-                <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200">
+                <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200 dark:border-white/10">
                   <img src={currentAddon.uploadedImage.url} alt="Addon" className="w-full h-full object-cover" />
                   <button 
                     onClick={() => handleUpdate({ uploadedImage: undefined })}
-                    className="absolute top-1 right-1 bg-white/90 p-1 rounded text-red-500 hover:bg-red-50"
+                    className="absolute top-1 right-1 bg-white/90 dark:bg-slate-900/90 p-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer"
                   >
                     Remove
                   </button>
@@ -170,22 +170,22 @@ export function AddonsStep({ data, onDataChange }: StepProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1">
               Price Display
             </label>
             <div className="flex gap-2">
               <button
                 onClick={() => handleUpdate({ pricePrefix: '+' })}
-                className={`flex-1 py-2.5 rounded-xl border text-sm font-bold transition-all ${
-                  currentAddon.pricePrefix === '+' ? 'border-[#1a5ba5] bg-blue-50 text-[#1a5ba5]' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                className={`flex-1 py-2.5 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
+                  currentAddon.pricePrefix === '+' ? 'border-brand-600 dark:border-sky-400 bg-sky-50 dark:bg-sky-950/40 text-brand-600 dark:text-sky-400' : 'recessed-glass-input text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
                 }`}
               >
                 + $
               </button>
               <button
                 onClick={() => handleUpdate({ pricePrefix: '' })}
-                className={`flex-1 py-2.5 rounded-xl border text-sm font-bold transition-all ${
-                  currentAddon.pricePrefix === '' ? 'border-[#1a5ba5] bg-blue-50 text-[#1a5ba5]' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                className={`flex-1 py-2.5 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
+                  currentAddon.pricePrefix === '' ? 'border-brand-600 dark:border-sky-400 bg-sky-50 dark:bg-sky-950/40 text-brand-600 dark:text-sky-400' : 'recessed-glass-input text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
                 }`}
               >
                 $
@@ -207,16 +207,16 @@ export function AddonsStep({ data, onDataChange }: StepProps) {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1">
               Price
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500 dark:text-slate-400">$</span>
               <input
                 type="text"
                 value={currentAddon.price === 0 ? '' : currentAddon.price.toLocaleString('en-US')}
                 onChange={handlePriceChange}
-                className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition-all"
+                className="w-full pl-8 pr-4 py-2.5 recessed-glass-input rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition-all"
                 placeholder="0"
               />
             </div>

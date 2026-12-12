@@ -2,7 +2,7 @@ import { PipelineStageId } from '@/components/pipeline/pipelineTypes';
 import { BackwardMoveWarning } from '@/components/pipeline/BackwardMoveModal';
 import { GatedLeadCard } from '@/components/pipeline/EstimateSentGatedModal';
 
-export type { BackwardMoveWarning, GatedLeadCard, PipelineStageId };
+export type { BackwardMoveWarning, PipelineStageId };
 export type GatedEstimateCard = GatedLeadCard;
 
 export interface KanbanCard {

@@ -1,25 +1,38 @@
 import hashlib
 import time
-from datetime import datetime, timezone
-from typing import Optional, List, Callable
-from fastapi import Request, HTTPException, status, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-import orjson
+from collections.abc import Callable
+from datetime import UTC, datetime
 
-from app.core.config import settings
+import orjson
+from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.actor_context import actor_from_user, bind_actor_to_session, set_actor
 from app.core.audit import get_client_ip
+from app.core.config import settings
 from app.core.database import get_db
-from app.core.redis import cache_get, cache_set, cache_delete, check_rate_limit, get_redis, is_redis_available
 from app.core.permissions import (
-    AuthUser, has_permission, has_any_permission, get_user_effective_permissions,
-    resolve_signature_access, has_signature_access, normalize_signature_level,
+    AuthUser,
+    get_user_effective_permissions,
+    has_any_permission,
+    has_permission,
+    has_signature_access,
+    normalize_signature_level,
+    resolve_signature_access,
+)
+from app.core.redis import (
+    cache_delete,
+    cache_get,
+    cache_set,
+    check_rate_limit,
+    get_redis,
+    is_redis_available,
 )
 
 SESSION_CACHE_TTL = 120  # 2 minutes cache in Redis for rapid subsequent checks
 
-async def resolve_auth_user(token: str, db: AsyncSession) -> Optional[AuthUser]:
+async def resolve_auth_user(token: str, db: AsyncSession) -> AuthUser | None:
     if not token or len(token) != 64:
         return None
 
@@ -74,7 +87,7 @@ async def resolve_auth_user(token: str, db: AsyncSession) -> Optional[AuthUser]:
     await cache_set(redis_key, orjson.dumps(user_dict).decode("utf-8"), ttl_seconds=SESSION_CACHE_TTL)
     return auth_user
 
-async def verify_client_key(api_key: str, db: AsyncSession, request: Request) -> Optional[dict]:
+async def verify_client_key(api_key: str, db: AsyncSession, request: Request) -> dict | None:
     """
     Verify and validate a dynamic client/application API Key in < 0.1ms using Redis cache.
     Applies per-key sliding-window rate limiting and scope/origin checks.
@@ -114,7 +127,7 @@ async def verify_client_key(api_key: str, db: AsyncSession, request: Request) ->
             return None
 
         # Check expiration if set
-        if row["expires_at"] and row["expires_at"] < datetime.now(timezone.utc):
+        if row["expires_at"] and row["expires_at"] < datetime.now(UTC):
             return None
 
         key_data = {
@@ -165,7 +178,8 @@ async def verify_client_key(api_key: str, db: AsyncSession, request: Request) ->
 
 from app.core.csrf import check_csrf
 
-async def _resolve_optional_user(request: Request, db: AsyncSession) -> Optional[AuthUser]:
+
+async def _resolve_optional_user(request: Request, db: AsyncSession) -> AuthUser | None:
     """
     Resolves the authenticated user according to the Phase 5 hierarchy:
     1. First priority: Session Cookie (__Host-session, settings.COOKIE_NAME, session)
@@ -233,7 +247,7 @@ async def _resolve_optional_user(request: Request, db: AsyncSession) -> Optional
 async def get_optional_current_user(
     request: Request,
     db: AsyncSession = Depends(get_db)
-) -> Optional[AuthUser]:
+) -> AuthUser | None:
     """Resolve the caller and bind them as the actor for the DB activity log triggers."""
     user = await _resolve_optional_user(request, db)
     if user:
@@ -242,7 +256,7 @@ async def get_optional_current_user(
         await bind_actor_to_session(db, actor)
     return user
 
-async def resolve_api_key(api_key: str, db: AsyncSession, request: Request) -> Optional[AuthUser]:
+async def resolve_api_key(api_key: str, db: AsyncSession, request: Request) -> AuthUser | None:
     """
     Verifies the API key and returns an AuthUser scoped strictly to its permissions.
     """
@@ -267,7 +281,7 @@ async def resolve_api_key(api_key: str, db: AsyncSession, request: Request) -> O
 
 async def require_auth(
     request: Request,
-    user: Optional[AuthUser] = Depends(get_optional_current_user)
+    user: AuthUser | None = Depends(get_optional_current_user)
 ) -> AuthUser:
     if not user:
         raise HTTPException(
@@ -284,7 +298,7 @@ async def require_auth(
 # Alias for compatibility with routers expecting get_current_user
 get_current_user = require_auth
 
-def require_permission(permission: str, required_scope: Optional[str] = None) -> Callable:
+def require_permission(permission: str, required_scope: str | None = None) -> Callable:
     async def dependency(user: AuthUser = Depends(require_auth)) -> AuthUser:
         if not has_permission(user, permission, required_scope):
             raise HTTPException(
@@ -294,7 +308,7 @@ def require_permission(permission: str, required_scope: Optional[str] = None) ->
         return user
     return dependency
 
-def require_any_permission(permissions: List[str]) -> Callable:
+def require_any_permission(permissions: list[str]) -> Callable:
     async def dependency(user: AuthUser = Depends(require_auth)) -> AuthUser:
         if not has_any_permission(user, permissions):
             raise HTTPException(

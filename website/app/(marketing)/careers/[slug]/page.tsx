@@ -3,10 +3,10 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Icon } from '@/components/shared/Icon';
 import { getJobBySlug, getAllJobSlugs } from '@/lib/data/careers';
-import { buildMetadata, buildJobPostingJsonLd } from '@/lib/seo/metadata';
+import { buildMetadata, buildJobPostingJsonLd, serializeJsonLd } from '@/lib/seo/metadata';
 import { Section } from '@/components/shared/Container';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
-import { PHONE_NUMBER, PHONE_HREF } from '@/lib/utils';
+import { PHONE_NUMBER, PHONE_HREF, COMPANY_ADDRESS } from '@/lib/utils';
 
 export async function generateStaticParams() {
   return getAllJobSlugs().map((slug) => ({ slug }));
@@ -33,7 +33,7 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobJsonLd) }} />
       <Section alternate={false} className="pt-32 sm:pt-36">
         <Breadcrumbs
           items={[
@@ -65,7 +65,7 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
                 </span>
                 <span className="glass-chip px-3 py-1 rounded-full text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
                   <Icon name="map-pin" className="w-3.5 h-3.5 text-brand-blue" />
-                  San Diego County, CA
+                  {job.department === 'Office' ? 'Oceanside, CA' : 'Oceanside & San Diego County, CA'}
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200">
                   {job.employmentType.replace('-', ' ')}
@@ -76,9 +76,9 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
                 {job.description}
               </p>
 
-              <h3 className="text-lg font-bold text-[var(--text-primary)] mb-4">
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4">
                 Key Responsibilities
-              </h3>
+              </h2>
               <ul className="space-y-3 mb-8">
                 {job.responsibilities.map((r) => (
                   <li key={r} className="flex items-start gap-2.5 text-xs sm:text-sm text-[var(--text-secondary)]">
@@ -88,9 +88,9 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
                 ))}
               </ul>
 
-              <h3 className="text-lg font-bold text-[var(--text-primary)] mb-4">
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4">
                 Requirements &amp; Qualifications
-              </h3>
+              </h2>
               <ul className="space-y-3">
                 {job.requirements.map((r) => (
                   <li key={r} className="flex items-start gap-2.5 text-xs sm:text-sm text-[var(--text-secondary)]">
@@ -100,9 +100,9 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
                 ))}
               </ul>
 
-              <h3 className="text-lg font-bold text-[var(--text-primary)] mt-8 mb-4">
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mt-8 mb-4">
                 What We Offer &amp; Why You&apos;ll Thrive Here
-              </h3>
+              </h2>
               <ul className="space-y-3">
                 <li className="flex items-start gap-2.5 text-xs sm:text-sm text-[var(--text-secondary)]">
                   <Icon name="check-circle" className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
@@ -127,9 +127,9 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
           {/* Right — Sticky Application Card */}
           <div>
             <div className="lg:sticky lg:top-28 glass-card-hero rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-lg">
-              <h3 className="text-xl font-extrabold text-[var(--text-primary)] mb-2">
+              <h2 className="text-xl font-extrabold text-[var(--text-primary)] mb-2">
                 Apply for this Position
-              </h3>
+              </h2>
               <p className="text-xs text-[var(--text-secondary)] mb-6 leading-relaxed">
                 Connect directly with our hiring managers. We review all applications within 24–48 hours.
               </p>
@@ -153,6 +153,9 @@ export default async function CareerDetailPage({ params }: { params: Promise<{ s
               </div>
 
               <div className="pt-4 border-t border-slate-100 text-[11px] text-[var(--text-muted)] leading-relaxed">
+                <p className="font-semibold text-[var(--text-secondary)] mb-1.5">
+                  Oceanside Office: {COMPANY_ADDRESS}
+                </p>
                 Rise Up Roofing &amp; Construction is an Equal Opportunity Employer. We provide competitive pay, health benefits, safety gear, and rapid advancement paths.
               </div>
             </div>

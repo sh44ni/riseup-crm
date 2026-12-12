@@ -38,7 +38,9 @@ interface Performer {
 
 export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, isOwner, hasPermission } = useAuth();
+  const canViewSchedule = isOwner || hasPermission('calendar.view');
+  const canViewTasks = isOwner || hasPermission('tasks.view');
   const { licenseNumber, licenseType } = useCompany();
   const [showAllPerformers, setShowAllPerformers] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -142,14 +144,18 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
   const thirdPlace = activePerformers[2] || null;
 
   return (
-    <aside className="w-76 h-screen flex flex-col bg-slate-50/70 dark:bg-[#070C15]/75 backdrop-blur-xl border-l border-slate-200/80 dark:border-white/10 shrink-0 select-none overflow-y-auto no-scrollbar px-3.5 py-3 space-y-2.5 sticky top-0 z-20 text-slate-800 dark:text-slate-100 relative">
-      {/* Background Architectural Dot Texture & Coastal Sunlight Diffusion */}
+    <aside className="w-76 h-screen flex flex-col bg-white/20 dark:bg-[#070C15]/55 backdrop-blur-xl border-l border-white/75 dark:border-white/10 shrink-0 select-none overflow-y-auto no-scrollbar px-3.5 py-3 space-y-2.5 sticky top-0 z-20 text-slate-800 dark:text-slate-100 relative">
+      {/* Ambient Coastal Sunlight Diffusion behind Right Sidebar Glass Cards */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-30 [background-image:radial-gradient(#94a3b8_1px,transparent_1px)] [background-size:24px_24px]"
+        className="absolute top-6 right-2 w-56 h-56 bg-sky-400/20 dark:bg-sky-500/12 rounded-full blur-3xl pointer-events-none"
         aria-hidden="true"
       />
       <div
-        className="absolute top-0 right-0 w-64 h-64 bg-amber-200/20 dark:bg-sky-500/10 rounded-full blur-3xl pointer-events-none"
+        className="absolute top-1/3 -left-8 w-52 h-52 bg-amber-300/20 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute bottom-12 right-4 w-56 h-56 bg-emerald-300/18 dark:bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"
         aria-hidden="true"
       />
 
@@ -162,13 +168,13 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
           aria-haspopup="true"
           className={`w-full flex items-center justify-between p-2 rounded-xl light-glass-card glossy-sheen border transition-all cursor-pointer text-left ${
             isUserMenuOpen
-              ? 'border-[#1878B8]/60 shadow-[0_0_15px_rgba(24,120,184,0.18)] ring-2 ring-[#1878B8]/15 bg-white/90 dark:bg-slate-900/90'
-              : 'border-white/85 dark:border-white/10 shadow-2xs hover:shadow-xs hover:border-[#1878B8]/40'
+              ? 'border-[#087CAE]/60 shadow-[0_0_15px_rgba(24,120,184,0.18)] ring-2 ring-[#087CAE]/15 bg-white/90 dark:bg-slate-900/90'
+              : 'border-white/85 dark:border-white/10 shadow-2xs hover:shadow-xs hover:border-[#087CAE]/40'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative shrink-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center font-black text-white text-xs shadow-xs overflow-hidden border border-white dark:border-white/20">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] flex items-center justify-center font-black text-white text-xs shadow-xs overflow-hidden border border-white dark:border-white/20">
                 {avatarSrc ? (
                   <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
@@ -179,7 +185,7 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-xs font-bold text-[#1F1F1F] dark:text-slate-100 group-hover:text-[#1878B8] transition-colors leading-tight truncate">
+                <span className="text-xs font-bold text-[#1F1F1F] dark:text-slate-100 group-hover:text-[#087CAE] transition-colors leading-tight truncate">
                   {displayName}
                 </span>
                 {isDevEmail(user?.email) && <DevBadge size="xs" />}
@@ -192,17 +198,17 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
           <ChevronDown
             size={13}
             className={`text-slate-400 transition-transform duration-200 shrink-0 ml-1.5 ${
-              isUserMenuOpen ? 'rotate-180 text-[#1878B8]' : ''
+              isUserMenuOpen ? 'rotate-180 text-[#087CAE]' : ''
             }`}
           />
         </button>
 
         {/* Floating Liquid Glass Dropdown Menu */}
         {isUserMenuOpen && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 rounded-2xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-2xl border border-white/90 dark:border-white/12 shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
+          <div className="absolute top-full left-0 right-0 mt-1.5 z-50 rounded-2xl glass-popover-menu p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
             {/* Header: Clean User Identity Card */}
-            <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-white/10 flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center font-black text-white text-xs shadow-xs shrink-0 overflow-hidden border border-white dark:border-white/20">
+            <div className="p-2.5 rounded-xl modal-inner-tile flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] flex items-center justify-center font-black text-white text-xs shadow-xs shrink-0 overflow-hidden border border-white dark:border-white/20">
                 {avatarSrc ? (
                   <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
@@ -238,7 +244,7 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
                 }}
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/90 dark:hover:bg-slate-800/80 transition-all text-left cursor-pointer group"
               >
-                <div className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-400 border border-sky-100/80 dark:border-sky-800/40 flex items-center justify-center group-hover:bg-[#1878B8] group-hover:text-white transition-colors shrink-0">
+                <div className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-400 border border-sky-100/80 dark:border-sky-800/40 flex items-center justify-center group-hover:bg-[#087CAE] group-hover:text-white transition-colors shrink-0">
                   <User size={13} />
                 </div>
                 <span className="flex-1 truncate">Profile Settings</span>
@@ -303,20 +309,20 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
       <CoastalWeatherWidget />
 
       {/* 3. Today's Schedule (Synchronized with Calendar Store & Backend API) */}
-      <SidebarScheduleWidget />
+      {canViewSchedule && <SidebarScheduleWidget />}
 
       {/* 4. Quote & Media Banner (Clean Image-Only, Single or Slideshow Carousel) */}
       <QuoteBannerWidget />
 
       {/* 5. User Personal Sticky Notes / To-Dos Widget (User-Specific, Priority & Work Category Dropdowns) */}
-      <SidebarTasksWidget />
+      {canViewTasks && <SidebarTasksWidget />}
 
       {/* 6. Top Performers (Podium View & Full Leaderboard) */}
-      <div className="relative z-10 rounded-2xl light-glass-panel glossy-sheen border border-white/85 dark:border-white/10 shadow-xs p-3 space-y-2">
+      <div className="relative z-10 rounded-2xl light-glass-panel glossy-sheen border border-white/85 dark:border-white/10 shadow-xs p-3 space-y-2 hover:border-sky-300 dark:hover:border-sky-500/30 transition-all">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Trophy size={13} className="text-amber-500" />
-            <h3 className="text-xs font-bold text-[#1F1F1F] dark:text-white">Top Performers</h3>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Top Performers</h3>
           </div>
           <div className="flex items-center gap-1">
             <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-medium">This Month</span>
@@ -326,13 +332,13 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
 
         {isLoadingPerformers ? (
           <div className="py-6 flex flex-col items-center justify-center space-y-2">
-            <div className="w-5 h-5 rounded-full border-2 border-[#1878B8] border-t-transparent animate-spin" />
+            <div className="w-5 h-5 rounded-full border-2 border-sky-600 border-t-transparent animate-spin" />
             <span className="text-[10px] text-slate-400 font-medium">Loading rankings...</span>
           </div>
         ) : !hasCompletedJobs ? (
           /* Clean Authentic Zero State */
           <div className="py-5 px-2 flex flex-col items-center justify-center text-center">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/40 flex items-center justify-center text-amber-500 shadow-2xs mb-2">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/80 dark:from-amber-950/60 dark:to-amber-900/30 border border-amber-200/80 dark:border-amber-800/40 flex items-center justify-center text-amber-500 shadow-xs mb-2 animate-float-gentle">
               <Trophy size={18} className="stroke-[2.2]" />
             </div>
             <h4 className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">No completed jobs yet</h4>
@@ -395,8 +401,8 @@ export function CrmRightPanel({ onQuickAdd }: { onQuickAdd?: () => void }) {
                   <>
                     <Crown size={13} className="text-amber-500 fill-amber-400 mb-0.5 animate-bounce" />
                     <div className="relative mb-1">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] p-[2px] shadow-xs overflow-hidden">
-                        <div className="w-full h-full rounded-full bg-[#1878B8] flex items-center justify-center text-[10.5px] font-bold text-white overflow-hidden">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] p-[2px] shadow-xs overflow-hidden">
+                        <div className="w-full h-full rounded-full bg-[#087CAE] flex items-center justify-center text-[10.5px] font-bold text-white overflow-hidden">
                           {firstPlace.avatarUrl ? (
                             <img
                               src={

@@ -1,0 +1,4 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or 'Property map & documentation',document.title,'%02d'|format(page_number)) }}</div><main class="map-layout">
+{% include 'map-image.html.j2' %}
+{% if page_images|length > 1 %}<div class="map-support">{{ c.gallery(page_images[1:],page_images|length - 1,110 if page_images|length > 3 else 140) }}</div>{% endif %}
+</main>{{ p.footer(document.company,page_number) }}</div>

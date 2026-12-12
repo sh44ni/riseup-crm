@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { AlertCircle, FileCheck, FileText, Ruler } from 'lucide-react';
+import { AlertCircle, FileCheck, FileText, Tag } from 'lucide-react';
 import { resolveDisplayValue, DealValueParams } from '@/utils/dealValue';
 
 export interface DealValueBadgeProps extends DealValueParams {
@@ -45,7 +45,7 @@ export function DealValueBadge(props: DealValueBadgeProps) {
       return (
         <span
           title={resolved.tooltip}
-          className={`font-semibold text-slate-300 dark:text-slate-600 cursor-help px-0.5 ${textSizes[size]} ${className}`}
+          className={`font-semibold text-slate-300 dark:text-slate-600 px-0.5 ${textSizes[size]} ${className}`}
         >
           —
         </span>
@@ -54,7 +54,7 @@ export function DealValueBadge(props: DealValueBadgeProps) {
     return (
       <span
         title={resolved.tooltip}
-        className={`inline-flex items-center gap-0.5 font-semibold text-slate-400 dark:text-slate-500 cursor-help ${textSizes[size]} ${className}`}
+        className={`inline-flex items-center gap-0.5 font-semibold text-slate-400 dark:text-slate-500 ${textSizes[size]} ${className}`}
       >
         <AlertCircle size={size === 'base' ? 13 : 9} className="text-amber-400 shrink-0" />
         <span>{resolved.label}</span>
@@ -71,13 +71,13 @@ export function DealValueBadge(props: DealValueBadgeProps) {
   const sourceIcon = {
     contract: <FileCheck size={size === 'base' ? 12 : 9} className="text-emerald-600 dark:text-emerald-400 shrink-0" />,
     estimate_sent: <FileText size={size === 'base' ? 12 : 9} className="text-sky-600 dark:text-sky-400 shrink-0" />,
-    sqft_estimate: <Ruler size={size === 'base' ? 12 : 9} className="text-amber-600 dark:text-amber-400 shrink-0" />,
+    sqft_estimate: <Tag size={size === 'base' ? 12 : 9} className="text-amber-600 dark:text-amber-400 shrink-0" />,
   };
 
   return (
     <span
       title={resolved.tooltip}
-      className={`inline-flex items-center gap-0.5 font-black px-1.5 py-0.5 rounded shadow-2xs cursor-help ${textSizes[size]} ${sourceStyles[resolved.source] ?? ''} ${className}`}
+      className={`inline-flex items-center gap-0.5 font-black px-1.5 py-0.5 rounded shadow-2xs ${textSizes[size]} ${sourceStyles[resolved.source] ?? ''} ${className}`}
     >
       {sourceIcon[resolved.source as keyof typeof sourceIcon]}
       <span>${resolved.amount!.toLocaleString()}</span>
@@ -97,7 +97,7 @@ export function DealValueText(props: Omit<DealValueBadgeProps, 'size'>) {
 
   if (resolved.source === 'unavailable') {
     return (
-      <span title={resolved.tooltip} className={`text-slate-400 dark:text-slate-500 font-medium cursor-help flex items-center gap-0.5 ${className}`}>
+      <span title={resolved.tooltip} className={`text-slate-400 dark:text-slate-500 font-medium flex items-center gap-0.5 ${className}`}>
         <AlertCircle size={11} className="text-amber-400" />
         {resolved.label}
       </span>

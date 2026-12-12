@@ -1,0 +1,5 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or ('Warranty & payment terms' if page.layout.id.startswith('terms.') else 'Warranty & coverage'),document.title,'%02d'|format(page_number)) }}</div>
+<main class="commercial-layout {{ page.layout.id|replace('.','-') }}">
+{% for policy in view.warranties %}<div>{{ c.warranty_panel(policy) }}{% if page.layout.id == 'warranty.services' %}<div class="policy-services"><span class="eyebrow">APPLIES TO</span>{% for service in document.services if policy.id in service.warrantyIds %}<p>{{ service.title }}</p>{% endfor %}</div>{% endif %}</div>{% endfor %}
+{% if page.layout.id.startswith('terms.') %}{% if view.payments %}{{ c.payment_schedule(view.payments,evaluation.paymentAmountsCents) }}{% else %}<div class="draft-missing">Add the confirmed payment milestones.</div>{% endif %}{% endif %}
+{{ c.financing(view.financing) }}</main>{{ p.footer(document.company,page_number) }}</div>

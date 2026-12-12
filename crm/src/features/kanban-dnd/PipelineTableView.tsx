@@ -64,7 +64,7 @@ export function PipelineTableView({
                     className="hover:bg-white/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer group"
                   >
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#1878B8] dark:group-hover:text-sky-400 transition-colors">
+                      <div className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#087CAE] dark:group-hover:text-sky-400 transition-colors">
                         {deal.name}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
@@ -134,7 +134,7 @@ export function PipelineTableView({
                           <button
                             type="button"
                             onClick={() => onAdvanceDeal(deal.id, nextStage)}
-                            className="px-2 py-1 rounded-lg bg-[#1878B8] hover:bg-[#14649a] text-white font-bold text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-[#087CAE] hover:bg-[#14649a] text-white font-bold text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             <span>Advance</span>
                             <ArrowRight size={10} />

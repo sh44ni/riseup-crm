@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Warranty Certificate {{ warranty.warranty_number }} - Rise Up Roofing &amp; Construction</title>
+  <style>
+    @page {
+      size: letter portrait;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .page {
+      width: 816px;
+      height: 1056px;
+      padding: 28px 36px 24px 36px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .header-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #091b36;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-img {
+      height: 50px;
+      width: auto;
+      display: block;
+    }
+    .company-contact {
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.38;
+      border-left: 2px solid #cbd5e1;
+      padding-left: 12px;
+    }
+    .company-contact strong {
+      color: #091b36;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: block;
+      margin-bottom: 1px;
+    }
+    .header-right {
+      text-align: right;
+    }
+    .tagline-pill {
+      display: inline-block;
+      background: #f0f9ff;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .license-title {
+      font-size: 10px;
+      font-weight: 900;
+      color: #091b36;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .license-number {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0284c7;
+      letter-spacing: 0.4px;
+    }
+    .license-classes {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.5px;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+      margin-top: 12px;
+      background: linear-gradient(135deg, #091b36 0%, #0f2942 60%, #0c4a6e 100%);
+      border-radius: 14px;
+      padding: 16px 24px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      border: 1.5px solid #0284c7;
+      box-shadow: 0 8px 20px rgba(9, 27, 54, 0.14);
+    }
+    .shield-badge {
+      width: 66px;
+      height: 74px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-titles {
+      flex: 1;
+      text-align: center;
+    }
+    .hero-h1 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .hero-h2 {
+      margin: 2px 0 0 0;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #38bdf8;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .hero-divider {
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, #f59e0b, #38bdf8, transparent);
+      margin: 7px auto;
+      width: 85%;
+    }
+    .hero-subtitle {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #fde68a;
+      text-transform: uppercase;
+    }
+    .cert-meta-pill {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #e0f2fe;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Property & Project Grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #091b36;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .info-box.project-box {
+      border-left-color: #0284c7;
+    }
+    .info-label {
+      font-size: 9.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #0284c7;
+      margin-bottom: 3px;
+    }
+    .info-primary {
+      font-size: 13px;
+      font-weight: 800;
+      color: #091b36;
+      line-height: 1.25;
+    }
+    .info-secondary {
+      font-size: 11px;
+      color: #334155;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Section Banner Heading */
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      margin-bottom: 6px;
+    }
+    .section-heading-line {
+      flex: 1;
+      height: 1px;
+      background: #cbd5e1;
+    }
+    .section-heading-text {
+      font-size: 12px;
+      font-weight: 900;
+      color: #091b36;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 0 6px;
+    }
+
+    .intro-paragraph {
+      font-size: 11px;
+      color: #1e293b;
+      text-align: center;
+      margin: 0 auto;
+      max-width: 720px;
+      line-height: 1.48;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 14px;
+    }
+    .intro-paragraph strong {
+      color: #091b36;
+    }
+
+    /* Two-Column Main Body: What We Cover vs Limitations */
+    .coverage-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .col-panel {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+    .col-panel-header {
+      background: #091b36;
+      color: #ffffff;
+      padding: 7px 14px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .col-panel-header.alt {
+      background: #1e293b;
+    }
+    .col-panel-body {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .sub-block {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 11px;
+    }
+    .sub-block-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #091b36;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 5px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sub-block-title span.badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 8.5px;
+      font-weight: 800;
+    }
+    .check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .check-list li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 4.5px;
+      font-size: 10.4px;
+      color: #1e293b;
+      line-height: 1.38;
+    }
+    .check-list li:last-child {
+      margin-bottom: 0;
+    }
+    .check-icon {
+      position: absolute;
+      left: 0;
+      top: 1px;
+      color: #0284c7;
+      font-weight: 900;
+      font-size: 11px;
+    }
+    .limitation-text {
+      font-size: 10.2px;
+      color: #334155;
+      line-height: 1.42;
+      margin: 0;
+    }
+
+    /* Bottom Commitment & Signature Row */
+    .commitment-sig-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      margin-top: 12px;
+      align-items: stretch;
+    }
+    .commitment-box {
+      background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%);
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .commitment-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: #091b36;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+    .commitment-p {
+      font-size: 10.3px;
+      color: #334155;
+      line-height: 1.42;
+      margin: 0 0 5px 0;
+    }
+    .commitment-p:last-child {
+      margin-bottom: 0;
+    }
+
+    .signature-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .rep-name {
+      font-size: 14px;
+      font-weight: 900;
+      color: #091b36;
+    }
+    .rep-company {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0284c7;
+      margin-bottom: 8px;
+    }
+    .sig-line-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .sig-field {
+      flex: 1.4;
+      border-bottom: 1.5px solid #091b36;
+      padding-bottom: 2px;
+      position: relative;
+      min-height: 32px;
+      display: flex;
+      align-items: flex-end;
+    }
+    .sig-script {
+      font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", Georgia, serif;
+      font-style: italic;
+      font-size: 18px;
+      color: #091b36;
+      padding-left: 4px;
+      line-height: 1;
+    }
+    .sig-drawn-img {
+      max-height: 36px;
+      max-width: 190px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+      margin-bottom: -2px;
+    }
+    .date-field {
+      flex: 0.8;
+      border-bottom: 1.5px solid #091b36;
+      padding-bottom: 2px;
+      min-height: 26px;
+      display: flex;
+      align-items: flex-end;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .sig-labels-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 3px;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .sig-labels-row > div:first-child {
+      flex: 1.4;
+    }
+    .sig-labels-row > div:last-child {
+      flex: 0.8;
+    }
+
+    /* Footer Bar */
+    .footer-bar {
+      margin-top: 12px;
+      background: #091b36;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 8px 14px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .footer-bar span.gold {
+      color: #fde68a;
+    }
+    .footer-bar span.sky {
+      color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div>
+      <!-- Top Branded Header -->
+      <div class="header-wrap">
+        <div class="header-left">
+          {% if logo_data_uri %}
+            <img src="{{ logo_data_uri }}" alt="Rise Up Roofing" class="logo-img" />
+          {% else %}
+            <div style="font-size: 20px; font-weight: 900; color: #091b36;">RISE UP ROOFING</div>
+          {% endif %}
+          <div class="company-contact">
+            <strong>Rise Up Roofing &amp; Construction, Inc.</strong>
+            2182 S El Camino Real, Ste 202, Oceanside, CA 92054<br>
+            (760) 622-1230 &bull; {{ warranty.representative_email or 'marc@riseuprac.com' }} &bull; riseuprac.com
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="tagline-pill">Quality Work. Stronger Homes. Brighter Tomorrows.</div>
+          <div class="license-title">Licensed | Bonded | Insured</div>
+          <div class="license-number">CSLB #1096492</div>
+          <div class="license-classes">Classifications: B / C39 / C46</div>
+        </div>
+      </div>
+
+      <!-- Hero Warranty Shield Banner -->
+      <div class="hero-banner">
+        <div class="cert-meta-pill">CERT #{{ warranty.warranty_number }}</div>
+        <div class="shield-badge">
+          <svg viewBox="0 0 64 74" width="62" height="70" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 3L7 13V34C7 51.4 17.7 66.8 32 71C46.3 66.8 57 51.4 57 34V13L32 3Z" fill="#0f172a" stroke="#f59e0b" stroke-width="3"/>
+            <path d="M32 8L12 16V34C12 48.2 20.5 61.1 32 65C43.5 61.1 52 48.2 52 34V16L32 8Z" fill="#0284c7" fill-opacity="0.25" stroke="#38bdf8" stroke-width="1.5"/>
+            <path d="M23 36.5L29 42.5L42 29.5" stroke="#fde68a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="hero-titles">
+          {% if warranty.template_key == 'material_30' %}
+            <div class="hero-h1">30-YEAR MATERIAL WARRANTY</div>
+            <div class="hero-h2">MANUFACTURER'S LIMITED COVERAGE</div>
+          {% elif warranty.template_key == 'workmanship_10' %}
+            <div class="hero-h1">10-YEAR WORKMANSHIP WARRANTY</div>
+            <div class="hero-h2">RISE UP ROOFING INSTALLATION GUARANTEE</div>
+          {% else %}
+            <div class="hero-h1">30-YEAR MATERIAL WARRANTY</div>
+            <div class="hero-h2">10-YEAR WORKMANSHIP WARRANTY</div>
+          {% endif %}
+          <div class="hero-divider"></div>
+          <div class="hero-subtitle">{{ warranty.material_subtitle or 'WESTLAKE ROYAL™ TILESEAL™ HT UNDERLAYMENT' }}</div>
+        </div>
+      </div>
+
+      <!-- Property & Project Boxes -->
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-label">Property &amp; Homeowner</div>
+          <div class="info-primary">{{ client.name }}</div>
+          <div class="info-secondary">{{ client.full_address }}</div>
+        </div>
+        <div class="info-box project-box">
+          <div class="info-label">Project &amp; Coverage Period</div>
+          <div class="info-primary">{{ warranty.project_title or 'Tile Roof Re-Layment & Underlayment System' }}</div>
+          <div class="info-secondary">
+            Issued: <strong>{{ warranty.start_date_formatted }}</strong> &bull;
+            Valid Through: <strong>{{ warranty.expiration_date_formatted }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Our Warranties Intro -->
+      <div class="section-heading">
+        <div class="section-heading-line"></div>
+        <div class="section-heading-text">Our Warranties</div>
+        <div class="section-heading-line"></div>
+      </div>
+      <p class="intro-paragraph">
+        <strong>Rise Up Roofing &amp; Construction</strong> proudly stands behind the quality of our work. The roof system completed under this agreement is backed by our <strong>10-Year Workmanship Warranty</strong> and our <strong>30-Year Manufacturer's Limited Material Warranty</strong> on <strong>{{ warranty.material_subtitle_inline or 'Westlake Royal™ TileSeal™ HT Underlayment' }}</strong>. We guarantee our installation will perform as intended and keep the covered roof area protected from leaks.
+      </p>
+
+      <!-- Two-Column Coverage vs Limitations -->
+      <div class="coverage-grid">
+        <!-- Left Column: What We Cover -->
+        <div class="col-panel">
+          <div class="col-panel-header">
+            <span>What We Cover</span>
+            <span style="color: #38bdf8; font-size: 9.5px;">CSLB #1096492</span>
+          </div>
+          <div class="col-panel-body">
+            <div class="sub-block">
+              <div class="sub-block-title">
+                <span>Workmanship (10 Years)</span>
+                <span class="badge">10-Year Guarantee</span>
+              </div>
+              <ul class="check-list">
+                <li><span class="check-icon">&#10003;</span>Coverage applies strictly to the re-layment area where new underlayment was installed by Rise Up Roofing &amp; Construction.</li>
+                <li><span class="check-icon">&#10003;</span>Proper installation and reinstallation of roof tiles and related roofing components in the covered area.</li>
+                <li><span class="check-icon">&#10003;</span>Proper sealing and installation of flashings and roofing details included in the scope of work.</li>
+                <li><span class="check-icon">&#10003;</span>If a leak occurs due to our workmanship in the covered area, we will inspect and repair the issue at no cost for covered labor.</li>
+              </ul>
+            </div>
+
+            <div class="sub-block">
+              <div class="sub-block-title">
+                <span>Materials (30 Years)</span>
+                <span class="badge">30-Year Material</span>
+              </div>
+              <ul class="check-list">
+                <li><span class="check-icon">&#10003;</span><strong>{{ warranty.material_subtitle_inline or 'Westlake Royal™ TileSeal™ HT Underlayment' }}</strong> is covered by a 30-Year Manufacturer's Limited Material Warranty.</li>
+                <li><span class="check-icon">&#10003;</span>Covers manufacturing defects in the underlayment that result in roof leaks within the covered system area.</li>
+                <li><span class="check-icon">&#10003;</span>Material repair or replacement is provided in accordance with the manufacturer's published warranty terms.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Limitations & Exclusions -->
+        <div class="col-panel">
+          <div class="col-panel-header alt">
+            <span>Limitations &amp; Exclusions</span>
+            <span style="color: #cbd5e1; font-size: 9.5px;">Terms &amp; Conditions</span>
+          </div>
+          <div class="col-panel-body">
+            <div class="sub-block">
+              <div class="sub-block-title">
+                <span>Workmanship Limitations</span>
+              </div>
+              <p class="limitation-text">
+                This workmanship warranty does not cover damage or leaks caused by severe weather, fallen branches or debris, foot traffic, solar or satellite installations, pest damage, structural movement, improper maintenance, alterations or repairs performed by others, or roof sections outside the contracted re-layment area. Existing tiles are reused as part of a re-layment and are not covered against future cracking, breakage, or normal aging unless caused by our installation.
+              </p>
+            </div>
+
+            <div class="sub-block">
+              <div class="sub-block-title">
+                <span>Material Limitations</span>
+              </div>
+              <p class="limitation-text">
+                Material coverage is provided by the manufacturer and is subject to the manufacturer's warranty terms, conditions, and limitations. The material warranty applies only to manufacturing defects in the underlayment and does not cover labor outside our 10-year workmanship coverage, existing roof tiles, or damage caused by storms, impacts, foot traffic, or work performed by third parties.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Commitment & Signature Block -->
+      <div class="commitment-sig-grid">
+        <div class="commitment-box">
+          <div class="commitment-title">Our Commitment To You</div>
+          <p class="commitment-p">
+            We stand behind our work. If you ever experience a concern within the covered area during the warranty period, contact <strong>Rise Up Roofing &amp; Construction</strong> and we will promptly inspect the roof and address any issue covered under this warranty.
+          </p>
+          <p class="commitment-p">
+            <strong>Notice &amp; Transferability:</strong> Warranty becomes effective upon full payment of contract. Homeowner must notify Rise Up Roofing within 30 days of discovering a potential leak.
+          </p>
+        </div>
+
+        <div class="signature-box">
+          <div>
+            <div class="rep-name">{{ warranty.representative_name or 'Marc Sarellano' }}</div>
+            <div class="rep-company">Rise Up Roofing &amp; Construction, Inc.</div>
+          </div>
+          <div>
+            <div class="sig-line-row">
+              <div class="sig-field">
+                {% if warranty.signature_type == 'drawn' and warranty.signature_data %}
+                  <img src="{{ warranty.signature_data }}" alt="Representative Signature" class="sig-drawn-img" />
+                {% else %}
+                  <span class="sig-script">{{ warranty.signature_data or warranty.representative_name or 'Marc Sarellano' }}</span>
+                {% endif %}
+              </div>
+              <div class="date-field">{{ warranty.start_date_formatted }}</div>
+            </div>
+            <div class="sig-labels-row">
+              <div>Authorized Representative Signature</div>
+              <div>Date Issued</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Branded Footer Strip -->
+    <div class="footer-bar">
+      <span>LICENSED &amp; INSURED | <span class="sky">CSLB LICENSE #1096492</span> | B / C39 / C46</span>
+      <span>(760) 622-1230 &bull; <span class="gold">Thank you for the opportunity to earn your business!</span></span>
+    </div>
+  </div>
+</body>
+</html>

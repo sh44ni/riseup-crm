@@ -7,4 +7,4 @@ export function CrmDateTimePicker(props: CrmDateTimePickerProps) {
   return <CrmDatePicker {...props} includeTime={true} placeholder={props.placeholder || 'Select date & time...'} />;
 }
 
-export default CrmDateTimePicker;
+

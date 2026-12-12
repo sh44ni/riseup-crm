@@ -1,23 +1,28 @@
-from app.core.logger import get_logger
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from fastapi.responses import Response
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-from typing import Optional, Dict, Any, List
-import io
 import csv
+import io
 import time
-import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
+
 import orjson
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.logger import get_logger
+from app.core.permissions import (
+    get_permission_scope,
+    has_permission,
+    require_auth_user,
+    require_permission,
+)
 from app.core.redis import get_redis, is_redis_available
-from app.core.permissions import require_permission, require_auth_user, has_permission, get_permission_scope
+from app.middlewares.telemetry import in_memory_counters, in_memory_latencies
 from app.services.weather import get_weather
-from app.middlewares.telemetry import in_memory_latencies, in_memory_counters
 
 logger = get_logger(__name__)
 
@@ -26,26 +31,26 @@ class UpdateSettingsPayload(BaseModel):
     value: Any
 
 class UpdateDashboardConfigPayload(BaseModel):
-    hero: Optional[Dict[str, Any]] = None
-    quoteCard: Optional[Dict[str, Any]] = None
-    weather: Optional[Dict[str, Any]] = None
+    hero: dict[str, Any] | None = None
+    quoteCard: dict[str, Any] | None = None
+    weather: dict[str, Any] | None = None
 
 class CreateTemplatePayload(BaseModel):
     name: str = Field(..., min_length=1)
     body: str = Field(..., min_length=1)
     category: str = "custom"
     type: str = "both"
-    subject: Optional[str] = None
-    description: Optional[str] = None
+    subject: str | None = None
+    description: str | None = None
 
 class UpdateTemplatePayload(BaseModel):
     id: int
-    name: Optional[str] = None
-    category: Optional[str] = None
-    type: Optional[str] = None
-    subject: Optional[str] = None
-    body: Optional[str] = None
-    description: Optional[str] = None
+    name: str | None = None
+    category: str | None = None
+    type: str | None = None
+    subject: str | None = None
+    body: str | None = None
+    description: str | None = None
 
 router = APIRouter()
 
@@ -89,7 +94,7 @@ DEFAULT_DASHBOARD_CONFIG = {
 
 @router.get("/settings")
 async def get_settings(
-    user: Dict[str, Any] = Depends(require_auth_user()),
+    user: dict[str, Any] = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db)
 ):
     if user.get("role") != "owner":
@@ -152,10 +157,11 @@ async def get_settings(
         }
     }
 
+@router.put("/settings")
 @router.post("/settings")
 async def update_settings(
     payload: UpdateSettingsPayload,
-    user: Dict[str, Any] = Depends(require_auth_user()),
+    user: dict[str, Any] = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db)
 ):
     if user.get("role") != "owner":
@@ -178,7 +184,7 @@ async def update_settings(
 
 @router.get("/dashboard-config")
 async def get_dashboard_config(
-    user: Dict[str, Any] = Depends(require_auth_user()),
+    user: dict[str, Any] = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT value FROM app_settings WHERE key = 'dashboard_customization' LIMIT 1"))
@@ -198,7 +204,7 @@ async def get_dashboard_config(
 @router.patch("/dashboard-config")
 async def update_dashboard_config(
     payload: UpdateDashboardConfigPayload,
-    user: Dict[str, Any] = Depends(require_auth_user()),
+    user: dict[str, Any] = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT value FROM app_settings WHERE key = 'dashboard_customization' LIMIT 1"))
@@ -240,7 +246,7 @@ def escape_csv_field(val: Any) -> str:
 @router.get("/export")
 async def export_data(
     type: str = Query("leads"),
-    user: Dict[str, Any] = Depends(require_auth_user()),
+    user: dict[str, Any] = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db)
 ):
     if type == "leads" and not has_permission(user, "leads:export"):
@@ -256,7 +262,7 @@ async def export_data(
     if type == "reviews" and not has_permission(user, "reviews:manage"):
         raise HTTPException(status_code=403, detail="Forbidden: Missing reviews:manage permission")
 
-    date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    date_str = datetime.now(UTC).strftime("%Y-%m-%d")
     filename = f"rise-up-{type}-{date_str}.csv"
 
     output = io.StringIO()
@@ -266,7 +272,7 @@ async def export_data(
         headers = ['Lead ID', 'Full Name', 'Phone', 'Email', 'Address', 'City', 'Zip', 'Service Type', 'Roof Type', 'Roof SQF', 'Stories', 'Lead Score', 'Priority', 'Status', 'Lead Source', 'Created At']
         keys = ['id', 'full_name', 'phone', 'email', 'address', 'city', 'zip', 'service_type', 'roof_type', 'roof_sqf', 'stories', 'lead_score', 'priority', 'status', 'lead_source', 'created_at']
         where_clause = ""
-        params: Dict[str, Any] = {}
+        params: dict[str, Any] = {}
         scope = get_permission_scope(user, "leads.view") or get_permission_scope(user, "leads:view")
         if scope in ("own", "assigned"):
             where_clause = "WHERE (assigned_to_user_id = :uid OR created_by_user_id = :uid)"
@@ -277,18 +283,42 @@ async def export_data(
     elif type == "jobs":
         headers = ['Job Number', 'Customer Name', 'Phone', 'Address', 'City', 'Service Type', 'Stage', 'Contract Value ($)', 'Scheduled Start', 'Created At']
         keys = ['job_number', 'customer_name', 'customer_phone', 'address', 'city', 'service_type', 'status', 'contract_value', 'scheduled_start', 'created_at']
-        res = await db.execute(text("SELECT job_number, customer_name, customer_phone, address, city, service_type, status, contract_value, scheduled_start, created_at FROM jobs ORDER BY created_at DESC"))
+        j_scope = get_permission_scope(user, "jobs.view") or get_permission_scope(user, "leads.view")
+        j_where = ""
+        j_params: dict[str, Any] = {}
+        if j_scope in ("own", "assigned"):
+            j_where = "WHERE (created_by = :uid OR lead_id IN (SELECT id FROM leads WHERE assigned_to_user_id = :uid OR created_by_user_id = :uid))"
+            j_params = {"uid": user.get("id")}
+        elif j_scope == "none":
+            j_where = "WHERE 1=0"
+        res = await db.execute(text(f"SELECT job_number, customer_name, customer_phone, address, city, service_type, status, contract_value, scheduled_start, created_at FROM jobs {j_where} ORDER BY created_at DESC"), j_params)
     elif type == "estimates":
         headers = ['Estimate Number', 'Customer Name', 'Phone', 'Address', 'Service Type', 'Material', 'Roof Squares', 'Pitch', 'Total Estimate ($)', 'Financing ($/mo)', 'Status', 'Created At']
         keys = ['estimate_number', 'customer_name', 'customer_phone', 'customer_address', 'service_type', 'material_type', 'roof_squares', 'roof_pitch', 'total', 'monthly_payment', 'status', 'created_at']
-        res = await db.execute(text("SELECT estimate_number, customer_name, customer_phone, customer_address, service_type, material_type, roof_squares, roof_pitch, total, monthly_payment, status, created_at FROM estimates ORDER BY created_at DESC"))
+        e_scope = get_permission_scope(user, "estimates.view") or get_permission_scope(user, "leads.view")
+        e_where = ""
+        e_params: dict[str, Any] = {}
+        if e_scope in ("own", "assigned"):
+            e_where = "WHERE (created_by = :uid OR lead_id IN (SELECT id FROM leads WHERE assigned_to_user_id = :uid OR created_by_user_id = :uid))"
+            e_params = {"uid": user.get("id")}
+        elif e_scope == "none":
+            e_where = "WHERE 1=0"
+        res = await db.execute(text(f"SELECT estimate_number, customer_name, customer_phone, customer_address, service_type, material_type, roof_squares, roof_pitch, total, monthly_payment, status, created_at FROM estimates {e_where} ORDER BY created_at DESC"), e_params)
     elif type == "finances":
         headers = ['Invoice #', 'Job #', 'Customer Name', 'Milestone Stage', 'Amount ($)', 'Payment Status', 'Due Date', 'Paid Date', 'Created At']
         keys = ['invoice_number', 'job_number', 'customer_name', 'milestone_name', 'amount', 'status', 'due_date', 'paid_at', 'created_at']
-        res = await db.execute(text("""
+        f_scope = get_permission_scope(user, "finances.view") or get_permission_scope(user, "leads.view")
+        f_where = ""
+        f_params: dict[str, Any] = {}
+        if f_scope in ("own", "assigned"):
+            f_where = "WHERE (j.created_by = :uid OR i.client_id IN (SELECT id FROM clients WHERE assigned_to_user_id = :uid OR acquired_by_user_id = :uid))"
+            f_params = {"uid": user.get("id")}
+        elif f_scope == "none":
+            f_where = "WHERE 1=0"
+        res = await db.execute(text(f"""
             SELECT i.invoice_number, j.job_number, j.customer_name, i.milestone_name, i.amount, i.status, i.due_date, i.paid_at, i.created_at
-            FROM invoices i LEFT JOIN jobs j ON i.job_id = j.id ORDER BY i.created_at DESC
-        """))
+            FROM invoices i LEFT JOIN jobs j ON i.job_id = j.id {f_where} ORDER BY i.created_at DESC
+        """), f_params)
     elif type == "inspections":
         headers = ['Inspection #', 'Customer Name', 'Address', 'Inspector', 'Inspection Date', 'Roof Health Score (%)', 'Urgent Action Required', 'Est. Remaining Years', 'Notes']
         keys = ['inspection_number', 'customer_name', 'address', 'inspector_name', 'inspection_date', 'roof_health_score', 'urgent_action_required', 'estimated_remaining_years', 'notes']
@@ -330,6 +360,7 @@ async def export_data(
 @router.get("/weather")
 async def get_admin_weather(
     location: str = Query("Oceanside, CA"),
+    user: dict[str, Any] = Depends(require_auth_user()),
     redis=Depends(get_redis)
 ):
     return await get_weather(redis, location)
@@ -338,12 +369,12 @@ async def get_admin_weather(
 
 @router.get("/templates")
 async def get_templates(
-    category: Optional[str] = None,
-    user: Dict[str, Any] = Depends(require_permission("templates:manage")),
+    category: str | None = None,
+    user: dict[str, Any] = Depends(require_permission("templates:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = []
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
     if category and category != "all":
         params["category"] = category
         conditions.append("category = :category")
@@ -356,7 +387,7 @@ async def get_templates(
 @router.post("/templates")
 async def create_template(
     payload: CreateTemplatePayload,
-    user: Dict[str, Any] = Depends(require_permission("templates:manage")),
+    user: dict[str, Any] = Depends(require_permission("templates:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     name = payload.name
@@ -381,13 +412,13 @@ async def create_template(
 @router.patch("/templates")
 async def update_template(
     payload: UpdateTemplatePayload,
-    user: Dict[str, Any] = Depends(require_permission("templates:manage")),
+    user: dict[str, Any] = Depends(require_permission("templates:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     tid = payload.id
 
     updates = []
-    params: Dict[str, Any] = {"id": tid}
+    params: dict[str, Any] = {"id": tid}
 
     if payload.name is not None:
         params["name"] = payload.name
@@ -421,7 +452,7 @@ async def update_template(
 @router.delete("/templates")
 async def delete_template(
     id: int = Query(...),
-    user: Dict[str, Any] = Depends(require_permission("templates:manage")),
+    user: dict[str, Any] = Depends(require_permission("templates:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     await db.execute(text("DELETE FROM templates WHERE id = :id"), {"id": id})
@@ -431,12 +462,15 @@ async def delete_template(
 @router.get("/dashboard")
 async def get_crm_dashboard(
     db: AsyncSession = Depends(get_db),
-    user: Dict[str, Any] = Depends(require_auth_user())
+    user: dict[str, Any] = Depends(require_auth_user())
 ):
-    # Try Redis cache first (60s TTL)
-    from app.core.redis import cache_get, cache_set
+    # Try Redis cache first (60s TTL), scoped by role and user id
     import json as _json
-    cache_key = "crm:dashboard:stats"
+
+    from app.core.redis import cache_get, cache_set
+    u_role = user.get("role", "anon") if isinstance(user, dict) else getattr(user, "role", "anon")
+    u_id = user.get("id", 0) if isinstance(user, dict) else getattr(user, "id", 0)
+    cache_key = f"crm:dashboard:stats:{u_role}:{u_id}"
     cached = await cache_get(cache_key)
     if cached:
         try:
@@ -694,7 +728,7 @@ async def get_crm_dashboard(
 @router.get("/recent-activities")
 async def get_recent_activities(
     db: AsyncSession = Depends(get_db),
-    user: Dict[str, Any] = Depends(require_auth_user())
+    user: dict[str, Any] = Depends(require_auth_user())
 ):
     try:
         act_sql = text("""
@@ -762,12 +796,12 @@ async def get_recent_activities(
 
 # ── SYSTEM KPIS & REAL-TIME PERFORMANCE TELEMETRY ────────────────────────────
 
-_system_kpis_cache: Optional[Dict[str, Any]] = None
+_system_kpis_cache: dict[str, Any] | None = None
 _system_kpis_cached_at: float = 0.0
 
 @router.get("/system-kpis")
 async def get_system_kpis(
-    user: Dict[str, Any] = Depends(require_auth_user()),
+    user: dict[str, Any] = Depends(require_auth_user()),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -910,7 +944,7 @@ async def get_system_kpis(
 
     result_payload = {
         "ok": True,
-        "server_time": datetime.now(timezone.utc).isoformat(),
+        "server_time": datetime.now(UTC).isoformat(),
         "processing_time_ms": total_duration_ms,
         "team": team_data,
         "speed": speed_data,

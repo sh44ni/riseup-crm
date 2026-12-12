@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useImperativeHandle, forwardRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Sun, Moon, Sparkles } from 'lucide-react';
 
 export interface ThemeTransitionHandle {
@@ -70,7 +71,7 @@ export const ThemeTransitionOverlay = forwardRef<ThemeTransitionHandle>((_, ref)
   const isDark = state.targetTheme === 'dark';
   const isLeaving = state.stage === 'leaving';
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 z-[999999] flex items-center justify-center select-none overflow-hidden transition-all duration-200 ${
         isDark ? 'bg-[#070B12]/80' : 'bg-slate-100/80'
@@ -133,7 +134,7 @@ export const ThemeTransitionOverlay = forwardRef<ThemeTransitionHandle>((_, ref)
           <div
             className={`h-full rounded-full transition-all duration-300 ease-out ${
               isDark
-                ? 'bg-gradient-to-r from-sky-400 via-[#1878B8] to-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.7)]'
+                ? 'bg-gradient-to-r from-sky-400 via-[#087CAE] to-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.7)]'
                 : 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
             }`}
             style={{
@@ -142,7 +143,8 @@ export const ThemeTransitionOverlay = forwardRef<ThemeTransitionHandle>((_, ref)
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 });
 

@@ -103,7 +103,9 @@ export function CoastalWeatherWidget({ className = '' }: CoastalWeatherWidgetPro
             onClick={() => setIsModalOpen(true)}
             title="Click to customize weather & wallpaper"
           >
-            <VolumetricWeatherIcon condition={effectiveCondition} size={48} />
+            <div className="animate-float-gentle">
+              <VolumetricWeatherIcon condition={effectiveCondition} size={48} />
+            </div>
             <span
               className="text-[9px] font-extrabold tracking-wider uppercase drop-shadow-xs -mt-1.5 px-2 py-0.5 rounded-full border shadow-2xs transition-colors"
               style={{

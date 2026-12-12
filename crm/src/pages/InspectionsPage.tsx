@@ -11,6 +11,16 @@ export function InspectionsPage() {
     { id: 'INSP-2039', homeowner: 'Arthur Pendelton', address: '3340 Lake Blvd, Oceanside', score: 48, urgent: true, inspector: 'Dave M.', date: 'Mar 11, 2026' },
   ];
 
+  const q = search.trim().toLowerCase();
+  const filteredInspections = INSPECTIONS.filter(
+    (insp) =>
+      !q ||
+      insp.id.toLowerCase().includes(q) ||
+      insp.homeowner.toLowerCase().includes(q) ||
+      insp.address.toLowerCase().includes(q) ||
+      insp.inspector.toLowerCase().includes(q)
+  );
+
   return (
     <div className="space-y-6 w-full select-none pb-16">
       <CrmPageHero
@@ -23,12 +33,12 @@ export function InspectionsPage() {
         onSearchClear={() => setSearch('')}
         searchPlaceholder="Search inspection reports, inspectors, addresses..."
         bottomRightBadges={
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>3 Completed Today</span>
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50/90 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shadow-2xs">
               <span>2 Urgent Actions</span>
             </span>
           </div>
@@ -41,7 +51,7 @@ export function InspectionsPage() {
         description="This field inspection module is currently undergoing active engineering. Drone photo AI analysis, customer PDF report dispatch, and storm condition scoring are arriving shortly."
       />
 
-      <div className="light-glass-panel border border-white/80 dark:border-white/10 rounded-3xl overflow-hidden shadow-xl">
+      <div className="light-glass-panel glossy-sheen border border-white/80 dark:border-white/10 rounded-3xl overflow-hidden shadow-xl">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50/90 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400 font-bold">
             <tr>
@@ -54,7 +64,7 @@ export function InspectionsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-            {INSPECTIONS.map((insp) => (
+            {filteredInspections.map((insp) => (
               <tr key={insp.id} className="hover:bg-slate-50/80 dark:hover:bg-white/5 transition-colors">
                 <td className="px-6 py-4 font-bold text-[#0284C7] dark:text-sky-400">{insp.id}</td>
                 <td className="px-6 py-4">

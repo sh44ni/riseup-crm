@@ -71,7 +71,7 @@ export function NotificationSettingsTab({
               }
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1878B8]"></div>
+            <div className="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#087CAE]"></div>
           </label>
         </div>
 
@@ -86,7 +86,7 @@ export function NotificationSettingsTab({
               onChange={(e) =>
                 onChange({ ...notifications, crewRolloutTime: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
             />
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
               Dispatched 30 minutes before 7:00 AM jobsite arrival.
@@ -123,7 +123,7 @@ export function NotificationSettingsTab({
           ================================================================ */}
       <div className="light-glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs space-y-6">
         <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-white/5">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/15 to-blue-500/20 text-[#1878B8] dark:text-sky-400 flex items-center justify-center border border-sky-300/40 dark:border-sky-500/30">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/15 to-blue-500/20 text-[#087CAE] dark:text-sky-400 flex items-center justify-center border border-sky-300/40 dark:border-sky-500/30">
             <Wind size={20} />
           </div>
           <div>
@@ -156,7 +156,7 @@ export function NotificationSettingsTab({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#1878B8]"></div>
+                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#087CAE]"></div>
               </label>
             </div>
 
@@ -198,7 +198,7 @@ export function NotificationSettingsTab({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#1878B8]"></div>
+                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#087CAE]"></div>
               </label>
             </div>
 
@@ -277,7 +277,7 @@ export function NotificationSettingsTab({
                   onChange={(e) => updateMilestone(item.key, e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-8 h-4 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#1878B8]"></div>
+                <div className="w-8 h-4 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#087CAE]"></div>
               </label>
             </div>
           ))}

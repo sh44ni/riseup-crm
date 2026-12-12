@@ -8,75 +8,19 @@ export const LOSS_REASONS: Record<
   string,
   { label: string; icon: string; badgeClass: string; desc: string }
 > = {
-  competitor_price: {
-    label: 'Competitor Price',
-    icon: '📉',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/80',
-    desc: 'Lost to a lower-bidding roofing contractor',
-  },
-  ghosted: {
-    label: 'Ghosted / Unresponsive',
-    icon: '👻',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-300/80',
-    desc: 'Homeowner stopped responding after outreach',
-  },
-  postponed: {
-    label: 'Project Postponed',
-    icon: '⏸️',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200/80',
-    desc: 'Delayed due to budget, timing, or solar install',
-  },
-  diy_handyman: {
-    label: 'DIY / Handyman',
-    icon: '🔨',
-    badgeClass: 'bg-orange-50 text-orange-700 border-orange-200/80',
-    desc: 'Chose to patch without a certified roofer',
-  },
-  financing_denied: {
-    label: 'Financing Denied',
-    icon: '💳',
-    badgeClass: 'bg-purple-50 text-purple-700 border-purple-200/80',
-    desc: 'Home improvement loan was rejected',
-  },
-  out_of_area: {
-    label: 'Out of Area',
-    icon: '📍',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200/80',
-    desc: 'Beyond our North County service radius',
-  },
-  insurance_denied: {
-    label: 'Insurance Denied',
-    icon: '🚫',
-    badgeClass: 'bg-red-50 text-red-700 border-red-200/80',
-    desc: 'Insurance claim was denied or underpaid',
-  },
-  already_hired: {
-    label: 'Already Hired Someone',
-    icon: '🤝',
-    badgeClass: 'bg-teal-50 text-teal-700 border-teal-200/80',
-    desc: 'Client hired another contractor before we could close',
-  },
-  price_too_high: {
-    label: 'Price Too High',
-    icon: '💰',
-    badgeClass: 'bg-yellow-50 text-yellow-700 border-yellow-200/80',
-    desc: 'Our quote exceeded what the homeowner was willing to pay',
-  },
-  sold_moved: {
-    label: 'Sold / Moving',
-    icon: '🏡',
-    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
-    desc: 'Property sold or homeowner is relocating',
-  },
-  custom: {
-    label: 'Other / Custom',
-    icon: '✏️',
-    badgeClass: 'bg-slate-50 text-slate-700 border-slate-300/80',
-    desc: 'Enter a custom reason below',
-  },
+  competitor_price: { label: 'Competitor Price', icon: '📉', badgeClass: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-500/30', desc: 'Lost to a lower-bidding roofing contractor' },
+  ghosted: { label: 'Ghosted / Unresponsive', icon: '👻', badgeClass: 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-300/80 dark:border-slate-600/50', desc: 'Homeowner stopped responding after outreach' },
+  postponed: { label: 'Project Postponed', icon: '⏸️', badgeClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-500/30', desc: 'Delayed due to budget, timing, or solar install' },
+  diy_handyman: { label: 'DIY / Handyman', icon: '🔨', badgeClass: 'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-500/30', desc: 'Chose to patch without a certified roofer' },
+  financing_denied: { label: 'Financing Denied', icon: '💳', badgeClass: 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-500/30', desc: 'Home improvement loan was rejected' },
+  out_of_area: { label: 'Out of Area', icon: '📍', badgeClass: 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200/80 dark:border-sky-500/30', desc: 'Beyond our North County service radius' },
+  insurance_denied: { label: 'Insurance Denied', icon: '🚫', badgeClass: 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200/80 dark:border-red-500/30', desc: 'Insurance claim was denied or underpaid' },
+  already_hired: { label: 'Already Hired Someone', icon: '🤝', badgeClass: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200/80 dark:border-teal-500/30', desc: 'Client hired another contractor before we could close' },
+  price_too_high: { label: 'Price Too High', icon: '💰', badgeClass: 'bg-yellow-50 dark:bg-yellow-950/60 text-yellow-700 dark:text-yellow-300 border-yellow-200/80 dark:border-yellow-500/30', desc: 'Our quote exceeded what the homeowner was willing to pay' },
+  sold_moved: { label: 'Sold / Moving', icon: '🏡', badgeClass: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-500/30', desc: 'Property sold or homeowner is relocating' },
+  custom: { label: 'Other / Custom', icon: '✏️', badgeClass: 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-300/80 dark:border-slate-600/50', desc: 'Enter a custom reason below' },
 };
 
-// ── Props ─────────────────────────────────────────────────────────────────────
 interface MarkLeadLostModalProps {
   lead: Lead | null;
   onClose: () => void;
@@ -85,22 +29,32 @@ interface MarkLeadLostModalProps {
 
 type Step = 'confirm' | 'form';
 
-// ── Component ─────────────────────────────────────────────────────────────────
 export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModalProps) {
   const [step, setStep] = useState<Step>('confirm');
-  const [selectedReason, setSelectedReason] = useState<string>('competitor_price');
+  const [selectedReason, setSelectedReason] = useState<string>('');
   const [customReasonText, setCustomReasonText] = useState('');
   const [lossNotes, setLossNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  React.useEffect(() => {
+    setStep('confirm');
+    setSelectedReason('');
+    setCustomReasonText('');
+    setLossNotes('');
+    setIsSubmitting(false);
+  }, [lead?.id]);
+
   if (!lead) return null;
 
   const isCustom = selectedReason === 'custom';
-  const canSubmit = !isCustom || customReasonText.trim().length > 0;
+  const hasSelectedReason =
+    selectedReason.trim().length > 0 && (!isCustom || customReasonText.trim().length > 0);
+  const hasMeaningfulNote = lossNotes.trim().length >= 3 && (!isCustom || customReasonText.trim().length > 0);
+  const canSubmit = hasSelectedReason || hasMeaningfulNote;
 
   const handleClose = () => {
     setStep('confirm');
-    setSelectedReason('competitor_price');
+    setSelectedReason('');
     setCustomReasonText('');
     setLossNotes('');
     setIsSubmitting(false);
@@ -111,9 +65,11 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
     if (isSubmitting || !canSubmit) return;
     setIsSubmitting(true);
     try {
-      // If custom, use the typed text as the reason itself
-      const finalReason = isCustom ? customReasonText.trim() : selectedReason;
-      await onConfirm(finalReason, lossNotes.trim() || undefined);
+      const trimmedNotes = lossNotes.trim();
+      const finalReason = isCustom
+        ? customReasonText.trim()
+        : selectedReason.trim() || trimmedNotes;
+      await onConfirm(finalReason, trimmedNotes || undefined);
       handleClose();
     } finally {
       setIsSubmitting(false);
@@ -122,11 +78,11 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] bg-slate-950/60 backdrop-blur-md modal-backdrop-enter flex items-center justify-center p-4"
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-lg bg-white dark:bg-[#0B1320] rounded-3xl border border-white/90 dark:border-white/10 shadow-[0_25px_80px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-lg modal-glass-shell modal-spring-enter rounded-3xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Header ── */}
@@ -182,7 +138,7 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
               <button
                 type="button"
                 onClick={() => setStep('form')}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-all cursor-pointer shadow-xs"
+                className="btn-alive-sheen px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-all cursor-pointer shadow-xs"
               >
                 Yes, Continue →
               </button>
@@ -195,15 +151,20 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
           <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto no-scrollbar">
             {/* Reason grid */}
             <div className="space-y-1.5">
-              <label className="block text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Reason for Lost Opportunity
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Reason for Lost Opportunity
+                </label>
+                <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                  Select a reason or enter a note below
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {Object.entries(LOSS_REASONS).map(([key, item]) => (
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setSelectedReason(key)}
+                    onClick={() => setSelectedReason((prev) => (prev === key ? '' : key))}
                     className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
                       selectedReason === key
                         ? 'bg-white dark:bg-rose-950/30 border-rose-400 dark:border-rose-500 shadow-2xs font-bold text-rose-900 dark:text-rose-200 ring-1 ring-rose-300/50 dark:ring-rose-800/50'
@@ -248,7 +209,9 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
             <div className="space-y-1.5">
               <label className="block text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Loss Explanation Notes{' '}
-                <span className="text-slate-400 font-medium normal-case">(optional)</span>
+                <span className="text-slate-400 font-medium normal-case">
+                  {selectedReason ? '(optional)' : '(required if no reason selected)'}
+                </span>
               </label>
               <input
                 type="text"
@@ -260,6 +223,11 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
                   if (e.key === 'Enter' && canSubmit) handleConfirmLost();
                 }}
               />
+              {!canSubmit && (
+                <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 pt-0.5">
+                  Please select a loss reason above or enter a meaningful note (at least 3 characters) before submitting.
+                </p>
+              )}
             </div>
 
             {/* Footer */}
@@ -283,7 +251,7 @@ export function MarkLeadLostModal({ lead, onClose, onConfirm }: MarkLeadLostModa
                   type="button"
                   onClick={handleConfirmLost}
                   disabled={isSubmitting || !canSubmit}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-60 text-white text-xs font-black transition-all cursor-pointer shadow-xs"
+                  className="btn-alive-sheen inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-60 text-white text-xs font-black transition-all cursor-pointer shadow-xs"
                 >
                   <CheckCircle2 size={13} className="stroke-[2.5]" />
                   <span>{isSubmitting ? 'Marking...' : 'Confirm Mark as Lost'}</span>

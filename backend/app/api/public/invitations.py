@@ -1,16 +1,16 @@
 from datetime import datetime, timedelta
-from typing import Optional
-from fastapi import APIRouter, Request, Response, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
 
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.audit import record_audit_log
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import hash_scrypt_password, generate_session_token
+from app.core.invite_verification import clear_invite_verification, get_verified_invite_email
 from app.core.permissions import get_user_effective_permissions, resolve_signature_access
 from app.core.redis import invalidate_session_cache
-from app.core.audit import record_audit_log
-from app.core.invite_verification import get_verified_invite_email, clear_invite_verification
+from app.core.security import generate_session_token, hash_scrypt_password
 
 router = APIRouter(prefix="/api/public/invitations", tags=["Public Invitations"])
 
@@ -93,6 +93,7 @@ async def accept_invitation(
     password = body.get("password") or ""
     phone = (body.get("phone") or "").strip() or None
     avatar_url = (body.get("avatar_url") or "").strip() or None
+    sms_opt_in = bool(body.get("sms_opt_in", False))
 
     if not name:
         raise HTTPException(status_code=400, detail="Full name is required.")
@@ -182,6 +183,21 @@ async def accept_invitation(
     # Update last login
     await db.execute(text("UPDATE users SET last_login_at = NOW() WHERE id = :id"), {"id": user_id})
 
+    try:
+        await record_audit_log(
+            db=db,
+            action="user.invite_accepted",
+            resource_type="user",
+            resource_id=user_id,
+            user_id=user_id,
+            user_email=email,
+            user_role=primary_role_slug,
+            meta={"sms_opt_in": sms_opt_in, "has_phone": bool(phone)},
+            request=request,
+        )
+    except Exception:
+        pass
+
     await db.commit()
     await invalidate_session_cache()
     await clear_invite_verification(clean_token)
@@ -216,6 +232,7 @@ async def accept_invitation(
             "email": email,
             "role": primary_role_slug,
             "phone": phone,
+            "sms_opt_in": sms_opt_in,
             "permissions": perms,
             "is_protected_owner": is_protected,
             "signature_access": signature_access,

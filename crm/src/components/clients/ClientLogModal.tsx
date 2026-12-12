@@ -68,11 +68,11 @@ export function ClientLogModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-2xl rounded-3xl border border-white/60 dark:border-white/10 w-full max-w-lg shadow-[0_25px_80px_rgba(15,23,42,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden my-auto flex flex-col max-h-[90vh]"
+        className="modal-glass-shell modal-spring-enter rounded-3xl w-full max-w-lg overflow-hidden my-auto flex flex-col max-h-[90vh]"
       >
         {/* Header */}
         <div className="shrink-0 p-5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between bg-gradient-to-r from-sky-50/50 dark:from-sky-950/20 to-white dark:to-transparent">
@@ -90,7 +90,7 @@ export function ClientLogModal({
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <div className="p-5 space-y-4 flex-1 overflow-y-auto">
-          <div>
+          <div className="modal-inner-tile p-3.5 rounded-2xl">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Interaction Type</label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -98,7 +98,7 @@ export function ClientLogModal({
                 onClick={() => { setType('call'); setTitle(isLostClient ? 'Win-Back Call' : 'Phone Call'); }}
                 className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   type === 'call'
-                    ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-xs'
+                    ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                     : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
               >
@@ -111,7 +111,7 @@ export function ClientLogModal({
                 onClick={() => { setType('sms'); setTitle('SMS Message'); }}
                 className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   type === 'sms'
-                    ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-xs'
+                    ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                     : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
               >
@@ -124,7 +124,7 @@ export function ClientLogModal({
                 onClick={() => { setType('note'); setTitle('Internal Site Note'); }}
                 className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   type === 'note'
-                    ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-xs'
+                    ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                     : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
               >
@@ -140,7 +140,7 @@ export function ClientLogModal({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-sky-600 dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
               placeholder="e.g. Discussed valley repair timeline"
               required
             />
@@ -152,13 +152,13 @@ export function ClientLogModal({
               rows={4}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              className="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
+              className="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-sky-600 dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
               placeholder="Spoke with homeowner regarding quote terms, color selection, or win-back re-inspection..."
               required
             />
           </div>
 
-          <div>
+          <div className="modal-inner-tile p-3.5 rounded-2xl">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Outcome / Sentiment</label>
             <div className="flex items-center gap-2">
               {(['positive', 'neutral', 'negative'] as const).map((s) => (
@@ -194,7 +194,7 @@ export function ClientLogModal({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] to-[#55C4F5] text-white text-xs font-bold shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
+              className="btn-alive-sheen flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] text-white text-xs font-bold shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
             >
               Save to Timeline
             </button>

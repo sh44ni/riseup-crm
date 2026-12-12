@@ -55,7 +55,7 @@ export function useRegisteredUsersQuery() {
   });
 }
 
-export function usePipelineJobsQuery() {
+function usePipelineJobsQuery() {
   return useQuery({
     queryKey: ['system', 'pipeline-jobs'] as const,
     queryFn: () => fetchPipelineJobs(),
@@ -63,7 +63,7 @@ export function usePipelineJobsQuery() {
   });
 }
 
-export function useRealJobsQuery() {
+function useRealJobsQuery() {
   return useQuery({
     queryKey: ['system', 'real-jobs'] as const,
     queryFn: () => fetchRealJobs(),

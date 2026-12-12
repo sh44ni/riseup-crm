@@ -1,5 +1,4 @@
 import re
-from typing import Tuple
 
 # North American Numbering Plan (NANP) validation
 # Standard US/Canada 10-digit format: NXX-NXX-XXXX
@@ -7,6 +6,7 @@ from typing import Tuple
 # X = digits 0-9
 
 NANP_PATTERN = re.compile(r"^[2-9][0-9]{2}[2-9][0-9]{6}$")
+TOLL_FREE_AREA_CODES = {"800", "888", "877", "866", "855", "844", "833"}
 
 DUMMY_SEQUENCES = {
     "1234567890",
@@ -24,7 +24,7 @@ DUMMY_SEQUENCES = {
     "9999999999",
 }
 
-def validate_and_clean_us_phone(raw_phone: str) -> Tuple[bool, str]:
+def validate_and_clean_us_phone(raw_phone: str) -> tuple[bool, str]:
     """
     Validates a phone number against North American Numbering Plan (NANP) standards.
     Returns (is_valid, cleaned_digits_or_original).
@@ -43,8 +43,8 @@ def validate_and_clean_us_phone(raw_phone: str) -> Tuple[bool, str]:
     if len(digits) != 10:
         return False, digits
 
-    # Reject known dummy sequences
-    if digits in DUMMY_SEQUENCES:
+    # Reject known dummy sequences and toll-free commercial solicitation area codes
+    if digits in DUMMY_SEQUENCES or digits[0:3] in TOLL_FREE_AREA_CODES:
         return False, digits
 
     # Reject reserved fictitious exchange 555-0100 through 555-0199

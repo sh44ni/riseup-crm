@@ -6,36 +6,61 @@ Endpoints for building, previewing, sending, and signing Home Improvement Contra
 All endpoints require authentication via ``require_auth``.
 """
 
-from app.core.logger import get_logger
-import os
 import json
+import os
 import secrets
-from datetime import datetime, timezone
-from typing import Optional, Dict, Any, List
+from datetime import UTC, datetime
+from typing import Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit_log
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.audit import record_audit_log
-from app.core.permissions import has_permission, check_resource_access
-from app.middlewares.auth import require_auth, require_permission, require_signature_access
-from app.services.contract_pdf_generator import generate_contract_pdf, save_contract_pdf, _clean_address_string
+from app.core.logger import get_logger
+from app.core.permissions import check_resource_access, get_permission_scope, has_permission
+from app.middlewares.auth import (
+    require_any_permission,
+    require_auth,
+    require_permission,
+    require_signature_access,
+)
 from app.services.company_signature import (
     SIGNATURE_NOT_CONFIGURED_DETAIL,
     get_current_signature,
     get_signature_status,
     stamp_signatory_on_contract_data,
 )
+from app.services.contract_pdf_generator import (
+    _clean_address_string,
+    generate_contract_pdf,
+    save_contract_pdf,
+)
 from app.services.email_service import send_contract_email
+from app.services.sync import recalculate_client_stats
 from app.utils.formatting import format_person_name
+
 logger = get_logger(__name__)
 
-def format_contract_data(data: Dict[str, Any]) -> Dict[str, Any]:
+
+def _extract_contract_price(contract_data: dict[str, Any]) -> float:
+    if not contract_data or not isinstance(contract_data, dict):
+        return 0.0
+    raw_val = contract_data.get("contract_price") or contract_data.get("contractPrice") or 0
+    if isinstance(raw_val, (int, float)):
+        return float(raw_val)
+    cleaned = str(raw_val).replace("$", "").replace(",", "").strip()
+    try:
+        return float(cleaned) if cleaned else 0.0
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def format_contract_data(data: dict[str, Any]) -> dict[str, Any]:
     if not data or not isinstance(data, dict):
         return {}
     formatted = dict(data)
@@ -56,11 +81,11 @@ router = APIRouter(prefix="/contracts", tags=["Admin Contracts"], dependencies=[
 # ---------------------------------------------------------------------------
 
 class BuildContractRequest(BaseModel):
-    lead_id: Optional[int] = None
-    client_id: Optional[int] = None
-    contract_id: Optional[int] = None
-    estimate_id: Optional[int] = None
-    contract_data: Dict[str, Any]  # All Jinja2 template fields
+    lead_id: int | None = None
+    client_id: int | None = None
+    contract_id: int | None = None
+    estimate_id: int | None = None
+    contract_data: dict[str, Any]  # All Jinja2 template fields
 
 
 def _get_base_url(request: Request) -> str:
@@ -74,26 +99,56 @@ def _get_base_url(request: Request) -> str:
 
 class SendContractRequest(BaseModel):
     to_email: str
-    custom_message: Optional[str] = None
+    custom_message: str | None = None
 
 
 class SendContractSmsRequest(BaseModel):
     phone: str
-    custom_message: Optional[str] = None
+    custom_message: str | None = None
 
 
 class SignContractRequest(BaseModel):
     signed_by: str  # Client's full name as entered
-    signature_date: Optional[str] = None
+    signature_date: str | None = None
 
 
 class AutoSaveDraftRequest(BaseModel):
-    contract_data: Dict[str, Any]
+    contract_data: dict[str, Any]
 
 
 class CounterSignContractRequest(BaseModel):
     """Optional, ignored body. The company contractor signature is always applied server-side."""
     model_config = ConfigDict(extra="ignore")
+
+
+async def _assert_lead_scope(
+    db: AsyncSession,
+    lead_id: int | None,
+    user: Any,
+    permission: str = "contracts.view",
+) -> dict[str, Any] | None:
+    if not lead_id:
+        return None
+    lead_res = await db.execute(
+        text("SELECT id, client_id, created_by_user_id, assigned_to_user_id FROM leads WHERE id = :lead_id"),
+        {"lead_id": lead_id},
+    )
+    lead_row = lead_res.mappings().first()
+    if not lead_row:
+        return None
+    creator_id = lead_row.get("created_by_user_id")
+    assigned_id = lead_row.get("assigned_to_user_id")
+    for perm in (permission, "leads.view"):
+        scope = get_permission_scope(user, perm)
+        if scope in ("own", "assigned") and not check_resource_access(
+            user, perm, creator_id=creator_id, assigned_id=assigned_id
+        ):
+            raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this lead's contracts")
+    if not has_permission(user, permission) and not check_resource_access(
+        user, "leads.view", creator_id=creator_id, assigned_id=assigned_id
+    ):
+        raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this lead's contracts")
+    return dict(lead_row)
 
 
 # ---------------------------------------------------------------------------
@@ -102,8 +157,8 @@ class CounterSignContractRequest(BaseModel):
 
 @router.get("", dependencies=[Depends(require_permission("contracts.view"))])
 async def list_contracts(
-    status: Optional[str] = None,
-    search: Optional[str] = None,
+    status: str | None = None,
+    search: str | None = None,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
 ):
@@ -121,8 +176,13 @@ async def list_contracts(
                c.is_archived, c.client_signed_at, c.counter_signed_at,
                c.signed_pdf_url, c.client_initials, c.signature_name,
                c.created_at, c.updated_at, c.lead_id, c.client_id, c.estimate_id, c.job_id,
-               l.full_name AS customer_name, l.phone AS customer_phone, l.email AS customer_email,
-               l.address AS customer_address, l.city AS customer_city, l.service_type,
+               COALESCE((c.contract_data->>'is_uploaded')::boolean, false) AS is_uploaded,
+               c.contract_data->>'uploaded_pdf_url' AS uploaded_pdf_url,
+               COALESCE(l.full_name, c.contract_data->>'client_name') AS customer_name,
+               COALESCE(l.phone, c.contract_data->>'client_phone') AS customer_phone,
+               COALESCE(l.email, c.contract_data->>'client_email') AS customer_email,
+               COALESCE(l.address, c.contract_data->>'project_address') AS customer_address,
+               l.city AS customer_city, l.service_type,
                l.estimated_value, l.assigned_to, l.pipeline_stage
         FROM contracts c
         LEFT JOIN leads l ON (c.lead_id = l.id OR (c.lead_id IS NULL AND c.client_id IS NOT NULL AND c.client_id = l.client_id))
@@ -154,7 +214,7 @@ async def list_contracts(
     sent_count = 0
     draft_count = 0
 
-    contract_dir_files: Optional[List[str]] = None
+    contract_dir_files: list[str] | None = None
 
     for row in rows:
         val = float(row.get("estimated_value") or 0.0)
@@ -169,9 +229,11 @@ async def list_contracts(
         else:
             draft_count += 1
 
-        # Check for PDF file - prefer signed_pdf_url if set, otherwise lookup in cached dir list
+        # Check for PDF file - prefer signed_pdf_url or uploaded_pdf_url if set, otherwise lookup in cached dir list
         if row.get("signed_pdf_url"):
             row["pdf_url"] = row["signed_pdf_url"]
+        elif row.get("uploaded_pdf_url"):
+            row["pdf_url"] = row["uploaded_pdf_url"]
         else:
             if contract_dir_files is None:
                 try:
@@ -223,7 +285,7 @@ async def list_contracts(
 # POST /api/admin/contracts/build
 # ---------------------------------------------------------------------------
 
-@router.post("/build", dependencies=[Depends(require_permission("contracts.view"))])
+@router.post("/build", dependencies=[Depends(require_any_permission(["contracts.edit", "contracts.create"]))])
 async def build_contract(
     payload: BuildContractRequest,
     request: Request,
@@ -240,6 +302,7 @@ async def build_contract(
     lead_row = None
     client_id = payload.client_id
     if payload.lead_id:
+        await _assert_lead_scope(db, payload.lead_id, current_user, "contracts.edit")
         lead_res = await db.execute(
             text("SELECT id, client_id, pipeline_stage FROM leads WHERE id = :id"),
             {"id": payload.lead_id},
@@ -278,7 +341,7 @@ async def build_contract(
 
     if existing_contract:
         contract_id = existing_contract["id"]
-        contract_number = existing_contract["contract_number"] or f"RU-{datetime.now(timezone.utc).year}-{contract_id:05d}"
+        contract_number = existing_contract["contract_number"] or f"RU-{datetime.now(UTC).year}-{contract_id:05d}"
         signing_token = existing_contract.get("signing_token") or secrets.token_urlsafe(24)
         
         contract_data = format_contract_data(dict(payload.contract_data))
@@ -311,7 +374,7 @@ async def build_contract(
     else:
         # 3. Generate contract number
         lead_num = payload.lead_id or client_id or 1
-        contract_number = f"RU-{datetime.now(timezone.utc).year}-{lead_num:05d}"
+        contract_number = f"RU-{datetime.now(UTC).year}-{lead_num:05d}"
 
         # 4. Check for existing contract with the same number to ensure uniqueness
         existing = await db.execute(
@@ -319,7 +382,7 @@ async def build_contract(
             {"cn": contract_number},
         )
         if existing.first():
-            ts = datetime.now(timezone.utc).strftime("%H%M%S")
+            ts = datetime.now(UTC).strftime("%H%M%S")
             contract_number = f"{contract_number}-{ts}"
 
         # 5. Prepare contract data for empty unsigned template
@@ -403,6 +466,7 @@ async def build_contract(
         },
         request=request,
     )
+    await db.commit()
 
     return {
         "contract_id": contract_id,
@@ -415,10 +479,321 @@ async def build_contract(
 
 
 # ---------------------------------------------------------------------------
+# POST /api/admin/contracts/upload & /upload-and-send
+# ---------------------------------------------------------------------------
+
+@router.post("/upload", dependencies=[Depends(require_any_permission(["contracts.send", "contracts.edit", "contracts.create"]))])
+@router.post("/upload-and-send", dependencies=[Depends(require_any_permission(["contracts.send", "contracts.edit", "contracts.create"]))])
+async def upload_contract_pdf(
+    request: Request,
+    file: UploadFile = File(...),
+    leadId: Any | None = Form(default=None),
+    clientId: Any | None = Form(default=None),
+    customerName: str = Form(default=""),
+    customerEmail: str = Form(default=""),
+    customerPhone: str = Form(default=""),
+    contractPrice: Any | None = Form(default=None),
+    notes: str = Form(default=""),
+    sendEmail: str = Form(default="false"),
+    current_user=Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Upload an existing external contract PDF, attach it to the client/lead,
+    advance the lead to ``contract_sent``, and optionally email it to the client.
+    """
+    filename_lower = (file.filename or "").lower()
+    if not filename_lower.endswith(".pdf") and file.content_type != "application/pdf":
+        raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
+
+    pdf_bytes = await file.read()
+    if len(pdf_bytes) > 50 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="PDF file exceeds the 50 MB size limit.")
+    if len(pdf_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded PDF file is empty.")
+
+    lead_id_int: int | None = None
+    if leadId is not None and str(leadId).strip() != "":
+        try:
+            lead_id_int = int(leadId)
+        except (ValueError, TypeError):
+            lead_id_int = None
+
+    resolved_client_id: int | None = None
+    if clientId is not None and str(clientId).strip() != "":
+        try:
+            resolved_client_id = int(clientId)
+        except (ValueError, TypeError):
+            resolved_client_id = None
+
+    lead_row = None
+    if lead_id_int:
+        await _assert_lead_scope(db, lead_id_int, current_user, "contracts.create")
+        lr = await db.execute(
+            text("SELECT id, client_id, full_name, phone, email, address, city, zip, service_type, estimated_value FROM leads WHERE id = :id"),
+            {"id": lead_id_int},
+        )
+        lead_row = lr.mappings().first()
+        if lead_row and not resolved_client_id:
+            resolved_client_id = lead_row.get("client_id")
+    elif resolved_client_id:
+        lr = await db.execute(
+            text("SELECT id, client_id, full_name, phone, email, address, city, zip, service_type, estimated_value FROM leads WHERE client_id = :cid ORDER BY id DESC LIMIT 1"),
+            {"cid": resolved_client_id},
+        )
+        lead_row = lr.mappings().first()
+        if lead_row:
+            lead_id_int = lead_row["id"]
+            await _assert_lead_scope(db, lead_id_int, current_user, "contracts.create")
+
+    client_row = None
+    if resolved_client_id:
+        cr = await db.execute(
+            text("SELECT id, full_name, phone, email, address, city, zip FROM clients WHERE id = :cid"),
+            {"cid": resolved_client_id},
+        )
+        client_row = cr.mappings().first()
+
+    resolved_name = format_person_name(
+        (customerName or "").strip()
+        or (client_row or {}).get("full_name")
+        or (lead_row or {}).get("full_name")
+        or "Valued Client"
+    )
+    resolved_email = (
+        (customerEmail or "").strip()
+        or (client_row or {}).get("email")
+        or (lead_row or {}).get("email")
+        or ""
+    ).strip()
+    resolved_phone = (
+        (customerPhone or "").strip()
+        or (client_row or {}).get("phone")
+        or (lead_row or {}).get("phone")
+        or ""
+    ).strip()
+    resolved_address = _clean_address_string(
+        (client_row or {}).get("address")
+        or (lead_row or {}).get("address")
+        or ""
+    )
+    resolved_city = (
+        (client_row or {}).get("city")
+        or (lead_row or {}).get("city")
+        or ""
+    )
+    resolved_service = (lead_row or {}).get("service_type") or "Roofing Contract"
+
+    price_val = 0.0
+    if contractPrice is not None and str(contractPrice).strip() != "":
+        cleaned_price = str(contractPrice).replace("$", "").replace(",", "").strip()
+        try:
+            price_val = float(cleaned_price)
+        except (ValueError, TypeError):
+            price_val = 0.0
+    if price_val <= 0 and lead_row and lead_row.get("estimated_value"):
+        try:
+            price_val = float(lead_row["estimated_value"])
+        except (ValueError, TypeError):
+            price_val = 0.0
+
+    year = datetime.now(UTC).year
+    lead_num = lead_id_int or resolved_client_id or 1
+    contract_number = f"RU-{year}-{lead_num:05d}"
+    existing_cn = await db.execute(
+        text("SELECT id FROM contracts WHERE contract_number = :cn"),
+        {"cn": contract_number},
+    )
+    if existing_cn.first():
+        ts_str = datetime.now(UTC).strftime("%H%M%S")
+        contract_number = f"{contract_number}-{ts_str}"
+
+    from app.services.contract_pdf_generator import STATIC_UPLOADS_CONTRACTS_DIR
+
+    os.makedirs(STATIC_UPLOADS_CONTRACTS_DIR, exist_ok=True)
+    safe_cnum = contract_number.replace("/", "_").replace("\\", "_").replace(" ", "_")
+    ts_int = int(datetime.now(UTC).timestamp())
+    saved_filename = f"Contract_{safe_cnum}_uploaded_{ts_int}.pdf"
+    saved_path = os.path.join(STATIC_UPLOADS_CONTRACTS_DIR, saved_filename)
+    with open(saved_path, "wb") as f_out:
+        f_out.write(pdf_bytes)
+    pdf_url = f"/static/uploads/contracts/{saved_filename}"
+
+    signing_token = secrets.token_urlsafe(24)
+    contract_data = {
+        "contract_number": contract_number,
+        "template_key": "uploaded",
+        "is_uploaded": True,
+        "uploaded_pdf_url": pdf_url,
+        "original_filename": file.filename or "uploaded_contract.pdf",
+        "client_name": resolved_name,
+        "client_email": resolved_email,
+        "client_phone": resolved_phone,
+        "project_address": resolved_address,
+        "city": resolved_city,
+        "scope_title": f"{resolved_service} (Uploaded Contract)",
+        "contract_price": f"${price_val:,.2f}" if price_val > 0 else "",
+        "notes": (notes or "").strip(),
+    }
+
+    insert_res = await db.execute(
+        text("""
+            INSERT INTO contracts (
+                lead_id, client_id, contract_number, status,
+                signing_token, contract_data, created_at, updated_at
+            ) VALUES (
+                :lead_id, :client_id, :contract_number, 'sent',
+                :signing_token, CAST(:contract_data AS jsonb), NOW(), NOW()
+            ) RETURNING id
+        """),
+        {
+            "lead_id": lead_id_int,
+            "client_id": resolved_client_id,
+            "contract_number": contract_number,
+            "signing_token": signing_token,
+            "contract_data": json.dumps(contract_data),
+        },
+    )
+    contract_id = insert_res.scalar_one()
+
+    if resolved_client_id:
+        try:
+            await db.execute(
+                text("""
+                    INSERT INTO client_documents (
+                        client_id, name, file_url, url, file_type, file_size, doc_type, uploaded_by, created_at
+                    ) VALUES (
+                        :cid, :name, :url, :url, 'application/pdf', :fsize, 'contract', :by, NOW()
+                    )
+                """),
+                {
+                    "cid": resolved_client_id,
+                    "name": file.filename or f"{contract_number}.pdf",
+                    "url": pdf_url,
+                    "fsize": str(len(pdf_bytes)),
+                    "by": getattr(current_user, "name", None) or getattr(current_user, "email", "Staff"),
+                },
+            )
+        except Exception as doc_err:
+            logger.warning("Could not insert uploaded contract into client_documents: %s", doc_err)
+
+    should_send_email = str(sendEmail).strip().lower() in ("true", "1", "yes") and bool(resolved_email)
+    email_sent = False
+    simulated = False
+    if should_send_email:
+        base_url = _get_base_url(request)
+        signing_url = f"{base_url}/contract/sign/{signing_token}"
+        email_result = await send_contract_email(
+            to_email=resolved_email,
+            customer_name=resolved_name,
+            contract_number=contract_number,
+            pdf_bytes=pdf_bytes,
+            custom_message=(notes or "").strip() or None,
+            signing_url=signing_url,
+        )
+        email_sent = bool(email_result.get("success"))
+        simulated = bool(email_result.get("simulated"))
+
+    if lead_id_int:
+        await db.execute(
+            text("""
+                UPDATE leads
+                SET pipeline_stage = 'contract_sent',
+                    stage_entered_at = NOW(),
+                    status = 'contract_sent',
+                    estimated_value = CASE WHEN :c_price > 0 THEN :c_price ELSE estimated_value END,
+                    updated_at = NOW()
+                WHERE id = :lead_id
+            """),
+            {"lead_id": lead_id_int, "c_price": float(price_val or 0)},
+        )
+
+    if resolved_client_id:
+        await db.execute(
+            text("""
+                UPDATE clients
+                SET client_category = COALESCE(NULLIF(client_category, 'lead'), 'new_client'),
+                    lost_reason = NULL,
+                    updated_at = NOW()
+                WHERE id = :cid
+            """),
+            {"cid": resolved_client_id},
+        )
+        try:
+            await recalculate_client_stats(db, int(resolved_client_id))
+        except Exception as ex:
+            logger.warning("Failed to recalculate client stats on upload_contract_pdf: %s", ex)
+
+    try:
+        desc_parts = [f"Uploaded external contract PDF ({file.filename or 'contract.pdf'})"]
+        if notes and notes.strip():
+            desc_parts.append(notes.strip())
+        await db.execute(
+            text("""
+                INSERT INTO activities (
+                    entity_type, entity_id, client_id, activity_type, title, description, performed_by, created_at
+                ) VALUES (
+                    'lead', :lid, :cid, 'contract_sent', :title, :desc, :by, NOW()
+                )
+            """),
+            {
+                "lid": lead_id_int or resolved_client_id or contract_id,
+                "cid": resolved_client_id,
+                "title": f"Contract Sent (Uploaded): {contract_number}",
+                "desc": " — ".join(desc_parts),
+                "by": getattr(current_user, "name", None) or getattr(current_user, "email", "Staff"),
+            },
+        )
+    except Exception as act_err:
+        logger.warning("Could not log activity for uploaded contract: %s", act_err)
+
+    await record_audit_log(
+        db=db,
+        action="contract.uploaded",
+        resource_type="contract",
+        resource_id=contract_id,
+        user_id=current_user.id,
+        user_email=current_user.email,
+        user_role=current_user.role,
+        changes={
+            "contract_number": contract_number,
+            "lead_id": lead_id_int,
+            "client_id": resolved_client_id,
+            "pdf_url": pdf_url,
+            "email_sent": email_sent,
+        },
+        request=request,
+    )
+    await db.commit()
+
+    try:
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
+    except Exception:
+        pass
+
+    return {
+        "ok": True,
+        "success": True,
+        "contract_id": contract_id,
+        "contract_number": contract_number,
+        "pdf_url": pdf_url,
+        "status": "sent",
+        "email_sent": email_sent,
+        "simulated": simulated,
+        "message": (
+            f"Contract {contract_number} uploaded and sent to {resolved_email}"
+            if email_sent and not simulated
+            else f"Contract {contract_number} uploaded and attached to {resolved_name} (moved to Contract Sent)."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
 # POST /api/admin/contracts/{contract_id}/send
 # ---------------------------------------------------------------------------
 
-@router.post("/{contract_id}/send", dependencies=[Depends(require_permission("contracts.view"))])
+@router.post("/{contract_id}/send", dependencies=[Depends(require_any_permission(["contracts.send", "contracts.edit", "contracts.create"]))])
 async def send_contract(
     contract_id: int,
     payload: SendContractRequest,
@@ -441,6 +816,7 @@ async def send_contract(
     contract = contract_res.mappings().first()
     if not contract:
         raise HTTPException(status_code=404, detail=f"Contract {contract_id} not found")
+    await _assert_lead_scope(db, contract.get("lead_id"), current_user, "contracts.edit")
 
     # Contracts cannot go out until the company contractor signature is configured.
     signature_status = await get_signature_status(db)
@@ -470,8 +846,6 @@ async def send_contract(
         )
         lead_row = lead_res.mappings().first()
 
-    customer_name = (lead_row or {}).get("customer_name") or (lead_row or {}).get("full_name") or "Valued Client"
-
     # Also fetch the linked client record for the canonical address
     client_id = contract.get("client_id") or ((lead_row or {}).get("client_id"))
     if client_id:
@@ -490,6 +864,27 @@ async def send_contract(
             contract_data = dict(stored_data)
     else:
         contract_data = {}
+
+    customer_name = (
+        (client_row or {}).get("full_name")
+        or (lead_row or {}).get("customer_name")
+        or (lead_row or {}).get("full_name")
+        or contract_data.get("client_name")
+        or "Valued Client"
+    )
+    customer_email = (
+        (client_row or {}).get("email")
+        or (lead_row or {}).get("email")
+        or payload.to_email
+        or contract_data.get("client_email")
+        or ""
+    )
+    customer_phone = (
+        (client_row or {}).get("phone")
+        or (lead_row or {}).get("phone")
+        or contract_data.get("client_phone")
+        or ""
+    )
 
     contract_data["contract_number"] = contract["contract_number"]
     contract_data["is_signed"] = False
@@ -524,24 +919,28 @@ async def send_contract(
     if not canonical_address and lead_row:
         canonical_address = _build_addr(dict(lead_row))
 
-    if lead_row:
-        # Always overwrite project_address with the canonical (client-sourced) address
+    if client_row or lead_row:
         if canonical_address:
             contract_data["project_address"] = canonical_address
         else:
             contract_data.setdefault("project_address", "")
-        contract_data.setdefault("client_name", customer_name)
-        contract_data.setdefault("salesperson_name", lead_row.get("salesperson_name") or "Marc Sarellano")
+        if customer_name and customer_name != "Valued Client":
+            contract_data["client_name"] = customer_name
+        else:
+            contract_data.setdefault("client_name", customer_name)
+        if customer_email:
+            contract_data["client_email"] = customer_email
+        if customer_phone:
+            contract_data["client_phone"] = customer_phone
+        if lead_row:
+            contract_data.setdefault("salesperson_name", lead_row.get("salesperson_name") or "Marc Sarellano")
 
     # Point every contractor reference at the configured company signatory and persist the snapshot.
     await stamp_signatory_on_contract_data(db, contract_data, signature_status)
     await db.execute(
-        text("UPDATE contracts SET contract_data = COALESCE(contract_data, '{}'::jsonb) || CAST(:patch AS jsonb) WHERE id = :id"),
+        text("UPDATE contracts SET contract_data = CAST(:cd AS jsonb) WHERE id = :id"),
         {
-            "patch": json.dumps({
-                "contractor_signatory_name": contract_data.get("contractor_signatory_name") or "",
-                "contractor_signatory_title": contract_data.get("contractor_signatory_title") or "",
-            }),
+            "cd": json.dumps(contract_data),
             "id": contract_id,
         },
     )
@@ -576,10 +975,10 @@ async def send_contract(
 
     # 7. Advance lead pipeline stage → contract_sent
     target_lead_id = contract.get("lead_id")
-    if not target_lead_id and contract.get("client_id"):
+    if not target_lead_id and client_id:
         lead_lookup = (await db.execute(
             text("SELECT id FROM leads WHERE client_id = :cid ORDER BY id DESC LIMIT 1"),
-            {"cid": contract["client_id"]}
+            {"cid": client_id}
         )).first()
         if lead_lookup:
             target_lead_id = lead_lookup[0]
@@ -588,6 +987,7 @@ async def send_contract(
                 {"lid": target_lead_id, "id": contract_id}
             )
 
+    c_price = _extract_contract_price(contract_data)
     if target_lead_id:
         await db.execute(
             text("""
@@ -595,11 +995,18 @@ async def send_contract(
                 SET pipeline_stage = 'contract_sent',
                     stage_entered_at = NOW(),
                     status = 'contract_sent',
+                    estimated_value = CASE WHEN :c_price > 0 THEN GREATEST(COALESCE(estimated_value, 0), :c_price) ELSE estimated_value END,
                     updated_at = NOW()
                 WHERE id = :lead_id
             """),
-            {"lead_id": target_lead_id},
+            {"lead_id": target_lead_id, "c_price": c_price},
         )
+
+    if client_id:
+        try:
+            await recalculate_client_stats(db, int(client_id))
+        except Exception as ex:
+            logger.warning(f"Failed to recalculate client stats on send_contract: {ex}")
 
     await db.commit()
 
@@ -621,6 +1028,7 @@ async def send_contract(
         },
         request=request,
     )
+    await db.commit()
 
     return {
         "success": True,
@@ -635,7 +1043,7 @@ async def send_contract(
 # POST /api/admin/contracts/{contract_id}/send-sms
 # ---------------------------------------------------------------------------
 
-@router.post("/{contract_id}/send-sms", dependencies=[Depends(require_permission("contracts.view"))])
+@router.post("/{contract_id}/send-sms", dependencies=[Depends(require_any_permission(["contracts.send", "contracts.edit", "contracts.create"]))])
 async def send_contract_sms(
     contract_id: int,
     payload: SendContractSmsRequest,
@@ -654,6 +1062,7 @@ async def send_contract_sms(
     contract = contract_res.mappings().first()
     if not contract:
         raise HTTPException(status_code=404, detail=f"Contract {contract_id} not found")
+    await _assert_lead_scope(db, contract.get("lead_id"), current_user, "contracts.edit")
 
     signature_status = await get_signature_status(db)
     if not signature_status.get("configured"):
@@ -721,6 +1130,7 @@ async def send_contract_sms(
         },
         request=request,
     )
+    await db.commit()
 
     return {
         "success": True,
@@ -738,7 +1148,7 @@ async def send_contract_sms(
 @router.get("/{contract_id}/preview")
 async def preview_contract(
     contract_id: int,
-    version: Optional[str] = Query(None, description="Optional version to download: draft, partially_executed, fully_executed"),
+    version: str | None = Query(None, description="Optional version to download: draft, partially_executed, fully_executed"),
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
 ):
@@ -748,7 +1158,7 @@ async def preview_contract(
     """
     contract_res = await db.execute(
         text("""
-            SELECT id, contract_number, status, signed_pdf_url, contract_data,
+            SELECT id, lead_id, contract_number, status, signed_pdf_url, contract_data,
                    client_initials, signature_name, signature_data, signature_type,
                    client_signed_at, counter_signed_at, counter_signed_by
             FROM contracts
@@ -759,6 +1169,7 @@ async def preview_contract(
     contract = contract_res.mappings().first()
     if not contract:
         raise HTTPException(status_code=404, detail=f"Contract {contract_id} not found")
+    await _assert_lead_scope(db, contract.get("lead_id"), current_user, "contracts.view")
 
     from app.services.contract_pdf_generator import (
         STATIC_UPLOADS_CONTRACTS_DIR,
@@ -790,6 +1201,13 @@ async def preview_contract(
 
     if not base_c_data.get("contract_number"):
         base_c_data["contract_number"] = contract["contract_number"]
+
+    uploaded_url = base_c_data.get("uploaded_pdf_url")
+    if uploaded_url and not contract.get("signed_pdf_url"):
+        fname = os.path.basename(uploaded_url)
+        fpath = os.path.join(STATIC_UPLOADS_CONTRACTS_DIR, fname)
+        if os.path.exists(fpath):
+            return RedirectResponse(url=uploaded_url, status_code=302)
 
     if not contract.get("counter_signed_at") and (
         contract.get("status") == "draft" or not base_c_data.get("contractor_signatory_name")
@@ -907,10 +1325,11 @@ async def get_contracts_by_lead(
     lead_id: int,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Return all contracts associated with a given lead, ordered newest-first.
     """
+    await _assert_lead_scope(db, lead_id, current_user, "contracts.view")
     res = await db.execute(
         text("""
             SELECT id, lead_id, estimate_id, client_id, contract_number,
@@ -941,25 +1360,12 @@ async def get_draft_by_lead(
     lead_id: int,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Return the single active unarchived draft contract for a lead, if one exists.
     Also checks contracts associated with the lead's client_id.
     """
-    lead_res = await db.execute(
-        text("SELECT id, client_id, created_by_user_id, assigned_to_user_id FROM leads WHERE id = :lead_id"),
-        {"lead_id": lead_id},
-    )
-    lead_row = lead_res.mappings().first()
-    if lead_row:
-        if not check_resource_access(
-            current_user,
-            "leads:view",
-            creator_id=lead_row.get("created_by_user_id"),
-            assigned_id=lead_row.get("assigned_to_user_id"),
-        ):
-            raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this lead's contracts")
-
+    lead_row = await _assert_lead_scope(db, lead_id, current_user, "contracts.view")
     client_id = lead_row.get("client_id") if lead_row else None
 
     conditions = ["c.lead_id = :lead_id"]
@@ -1017,7 +1423,7 @@ async def get_draft_by_client(
     client_id: int,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Return the single active unarchived draft contract for a client, if one exists.
     Checks contracts with matching client_id OR matching lead that belongs to this client.
@@ -1071,7 +1477,7 @@ async def get_contract_by_id(
     contract_id: int,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Return a single contract record including parsed contract_data.
     """
@@ -1100,6 +1506,7 @@ async def get_contract_by_id(
     row = res.mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail=f"Contract {contract_id} not found")
+    await _assert_lead_scope(db, row.get("lead_id"), current_user, "contracts.view")
 
     c_dict = dict(row)
     if not has_permission(current_user, "contracts.edit"):
@@ -1131,7 +1538,7 @@ async def autosave_contract_draft(
     payload: AutoSaveDraftRequest,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Lightweight debounced auto-save for contracts. Updates contract_data JSONB
     without triggering slow PDF rendering. Only editable while the contract is a draft.
@@ -1197,7 +1604,7 @@ async def delete_contract(
     request: Request,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Delete a contract draft. Only draft contracts can be hard-deleted.
     Executed/sent contracts must be archived instead.
@@ -1230,6 +1637,7 @@ async def delete_contract(
         changes={"contract_number": contract["contract_number"], "lead_id": contract["lead_id"]},
         request=request,
     )
+    await db.commit()
     return {"ok": True, "deleted_id": contract_id}
 
 
@@ -1243,7 +1651,7 @@ async def archive_contract(
     request: Request,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Archive a contract (soft archive) so it no longer clutters active tables.
     """
@@ -1272,6 +1680,7 @@ async def archive_contract(
         changes={"is_archived": True},
         request=request,
     )
+    await db.commit()
     return {"ok": True, "contract_id": contract_id, "is_archived": True}
 
 
@@ -1281,7 +1690,7 @@ async def unarchive_contract(
     request: Request,
     current_user=Depends(require_auth),
     db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Unarchive a previously archived contract, returning it to active tables.
     """
@@ -1310,6 +1719,7 @@ async def unarchive_contract(
         changes={"is_archived": False},
         request=request,
     )
+    await db.commit()
     return {"ok": True, "contract_id": contract_id, "is_archived": False}
 
 
@@ -1318,7 +1728,7 @@ async def unarchive_contract(
 # PATCH /api/admin/contracts/{contract_id}/sign
 # ---------------------------------------------------------------------------
 
-@router.patch("/{contract_id}/sign", dependencies=[Depends(require_permission("contracts.view"))])
+@router.patch("/{contract_id}/sign", dependencies=[Depends(require_permission("contracts.edit"))])
 async def sign_contract(
     contract_id: int,
     payload: SignContractRequest,
@@ -1345,9 +1755,10 @@ async def sign_contract(
     contract = contract_res.mappings().first()
     if not contract:
         raise HTTPException(status_code=404, detail=f"Contract {contract_id} not found")
+    await _assert_lead_scope(db, contract.get("lead_id"), current_user, "contracts.edit")
 
     # 2. Update contract
-    now_ts = datetime.now(timezone.utc)
+    now_ts = datetime.now(UTC)
     await db.execute(
         text("""
             UPDATE contracts
@@ -1359,12 +1770,16 @@ async def sign_contract(
         {"id": contract_id, "signed_at": now_ts},
     )
 
-    # 3. Update lead pipeline stage
+    # 3. Update lead pipeline stage, estimate status, and client stats
+    raw_cd = contract.get("contract_data")
+    c_data_dict = json.loads(raw_cd) if isinstance(raw_cd, str) else dict(raw_cd or {})
+    c_price = _extract_contract_price(c_data_dict)
+    resolved_client_id = contract.get("client_id")
     target_lead_id = contract.get("lead_id")
-    if not target_lead_id and contract.get("client_id"):
+    if not target_lead_id and resolved_client_id:
         lead_lookup = (await db.execute(
             text("SELECT id FROM leads WHERE client_id = :cid ORDER BY id DESC LIMIT 1"),
-            {"cid": contract["client_id"]}
+            {"cid": resolved_client_id}
         )).first()
         if lead_lookup:
             target_lead_id = lead_lookup[0]
@@ -1374,6 +1789,17 @@ async def sign_contract(
             )
 
     if target_lead_id:
+        if not resolved_client_id:
+            lead_cid = (await db.execute(
+                text("SELECT client_id FROM leads WHERE id = :lid"),
+                {"lid": target_lead_id}
+            )).first()
+            if lead_cid and lead_cid[0]:
+                resolved_client_id = lead_cid[0]
+                await db.execute(
+                    text("UPDATE contracts SET client_id = :cid WHERE id = :id AND client_id IS NULL"),
+                    {"cid": resolved_client_id, "id": contract_id}
+                )
         await db.execute(
             text("""
                 UPDATE leads
@@ -1381,17 +1807,42 @@ async def sign_contract(
                     stage_entered_at = NOW(),
                     contract_signed_at = :signed_at,
                     status = 'won',
+                    estimated_value = CASE WHEN :c_price > 0 THEN :c_price ELSE estimated_value END,
                     updated_at = NOW()
                 WHERE id = :lead_id
             """),
-            {"lead_id": target_lead_id, "signed_at": now_ts},
+            {"lead_id": target_lead_id, "signed_at": now_ts, "c_price": c_price},
         )
+        if contract.get("estimate_id"):
+            await db.execute(
+                text("UPDATE estimates SET status = 'accepted', accepted_at = COALESCE(accepted_at, NOW()), updated_at = NOW() WHERE id = :eid"),
+                {"eid": contract["estimate_id"]},
+            )
+        else:
+            await db.execute(
+                text("""
+                    UPDATE estimates
+                    SET status = 'accepted', accepted_at = COALESCE(accepted_at, NOW()), updated_at = NOW()
+                    WHERE id = (
+                        SELECT id FROM estimates
+                        WHERE lead_id = :lid AND status != 'rejected'
+                        ORDER BY updated_at DESC, id DESC LIMIT 1
+                    )
+                """),
+                {"lid": target_lead_id},
+            )
+
+    if resolved_client_id:
+        try:
+            await recalculate_client_stats(db, int(resolved_client_id))
+        except Exception as ex:
+            logger.warning(f"Failed to recalculate client stats on sign_contract: {ex}")
 
     await db.commit()
 
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
 
@@ -1407,10 +1858,11 @@ async def sign_contract(
         changes={
             "signed_by": payload.signed_by,
             "signed_at": now_ts.isoformat(),
-            "lead_id": contract["lead_id"],
+            "lead_id": target_lead_id,
         },
         request=request,
     )
+    await db.commit()
 
     # 5. Return updated contract
     updated_res = await db.execute(
@@ -1433,7 +1885,7 @@ async def sign_contract(
 async def counter_sign_contract(
     contract_id: int,
     request: Request,
-    payload: Optional[CounterSignContractRequest] = Body(default=None),
+    payload: CounterSignContractRequest | None = Body(default=None),
     current_user=Depends(require_signature_access("use")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1485,7 +1937,7 @@ async def counter_sign_contract(
     else:
         contract_data = {}
 
-    now_ts = datetime.now(timezone.utc)
+    now_ts = datetime.now(UTC)
     formatted_date = now_ts.strftime("%B %d, %Y")
 
     signatory_name = (company_signature.get("signer_name") or "").strip()
@@ -1560,11 +2012,13 @@ async def counter_sign_contract(
     )
 
     # 5. Advance lead pipeline stage to 'contract_signed' and mark 'won'
+    c_price = _extract_contract_price(contract_data)
+    resolved_client_id = contract.get("client_id")
     target_lead_id = contract.get("lead_id")
-    if not target_lead_id and contract.get("client_id"):
+    if not target_lead_id and resolved_client_id:
         lead_lookup = (await db.execute(
             text("SELECT id FROM leads WHERE client_id = :cid ORDER BY id DESC LIMIT 1"),
-            {"cid": contract["client_id"]}
+            {"cid": resolved_client_id}
         )).first()
         if lead_lookup:
             target_lead_id = lead_lookup[0]
@@ -1582,16 +2036,47 @@ async def counter_sign_contract(
                     stage_entered_at = NOW(),
                     contract_signed_at = COALESCE(contract_signed_at, :now_ts),
                     status = 'won',
+                    estimated_value = CASE WHEN :c_price > 0 THEN :c_price ELSE estimated_value END,
                     updated_at = NOW()
                 WHERE id = :lead_id
             """),
-            {"lead_id": target_lead_id, "now_ts": now_ts},
+            {"lead_id": target_lead_id, "now_ts": now_ts, "c_price": c_price},
         )
+        if contract.get("estimate_id"):
+            await db.execute(
+                text("UPDATE estimates SET status = 'accepted', accepted_at = COALESCE(accepted_at, NOW()), updated_at = NOW() WHERE id = :eid"),
+                {"eid": contract["estimate_id"]},
+            )
+        else:
+            await db.execute(
+                text("""
+                    UPDATE estimates
+                    SET status = 'accepted', accepted_at = COALESCE(accepted_at, NOW()), updated_at = NOW()
+                    WHERE id = (
+                        SELECT id FROM estimates
+                        WHERE lead_id = :lid AND status != 'rejected'
+                        ORDER BY updated_at DESC, id DESC LIMIT 1
+                    )
+                """),
+                {"lid": target_lead_id},
+            )
         lead_res = await db.execute(
             text("SELECT * FROM leads WHERE id = :id"),
             {"id": target_lead_id},
         )
         lead_row = lead_res.mappings().first()
+        if lead_row and not resolved_client_id and lead_row.get("client_id"):
+            resolved_client_id = lead_row.get("client_id")
+            await db.execute(
+                text("UPDATE contracts SET client_id = :cid WHERE id = :id AND client_id IS NULL"),
+                {"cid": resolved_client_id, "id": contract_id}
+            )
+
+    if resolved_client_id:
+        try:
+            await recalculate_client_stats(db, int(resolved_client_id))
+        except Exception as ex:
+            logger.warning(f"Failed to recalculate client stats on counter_sign_contract: {ex}")
 
     # 6. Contact and delivery info
     customer_name = (lead_row or {}).get("customer_name") or (lead_row or {}).get("full_name") or contract_data.get("client_name") or "Valued Client"
@@ -1627,7 +2112,7 @@ async def counter_sign_contract(
         sms_sent = True
 
     # 9. Record system activity
-    if contract["lead_id"]:
+    if target_lead_id:
         await db.execute(
             text("""
                 INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, performed_by, created_at)
@@ -1635,7 +2120,7 @@ async def counter_sign_contract(
             """),
             {
                 "lid": target_lead_id,
-                "cid": contract.get("client_id"),
+                "cid": resolved_client_id,
                 "desc": f"Contract {cnum} counter-signed with {signatory_name}'s signature ({signatory_title}, Lic #1096492), applied by {applied_by_name}. Final PDF emailed to {customer_email or 'client'} and SMS sent to {customer_phone or 'client'}.",
                 "user_name": applied_by_name or "Company Admin",
             },
@@ -1668,8 +2153,8 @@ async def counter_sign_contract(
     await db.commit()
 
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
 

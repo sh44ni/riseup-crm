@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { CrmPageHero } from '@/components/common/CrmPageHero';
 import { ContractWizardShell } from '@/components/contracts/wizard/ContractWizardShell';
 import { CounterSignModal } from '@/components/contracts/CounterSignModal';
+import { NewContractChooserModal } from '@/components/contracts/NewContractChooserModal';
+import { UploadContractModal } from '@/components/contracts/UploadContractModal';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
-  getContracts,
   deleteContractDraft,
   archiveContract,
   unarchiveContract,
@@ -15,15 +16,19 @@ import {
 } from '@/api/contractApi';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { openapiClient } from '@/shared/api/client';
+import { httpClient } from '@/shared/api/client';
 import { ContractsKpiCards } from '@/components/contracts/registry/ContractsKpiCards';
 import { ContractsToolbar } from '@/components/contracts/registry/ContractsToolbar';
 import { ContractsTable } from '@/components/contracts/registry/ContractsTable';
-
 import { useContractsListQuery } from '@/entities/contract/queries';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/queryKeys';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
+
+const EMPTY_SUMMARY: ContractsSummary = {
+  totalCount: 0, signedCount: 0, clientSignedCount: 0, sentCount: 0,
+  draftCount: 0, archivedCount: 0, totalValue: 0, signedValue: 0,
+};
 
 export function ContractsPage() {
   const { canSignature } = useAuth();
@@ -32,7 +37,6 @@ export function ContractsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
-  // Mode: 'registry' (table list) vs 'studio' (full-screen split Studio workspace)
   const mode = searchParams.get('mode') || 'registry';
   const editContractId = searchParams.get('id');
 
@@ -41,42 +45,25 @@ export function ContractsPage() {
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || 'all');
 
   useEffect(() => {
-    const urlStatus = searchParams.get('status');
-    if (urlStatus && urlStatus !== statusFilter) {
-      setStatusFilter(urlStatus);
-    }
+    const urlStatus = searchParams.get('status') || 'all';
+    if (urlStatus !== statusFilter) setStatusFilter(urlStatus);
   }, [searchParams, statusFilter]);
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    refetch,
-  } = useContractsListQuery(
-    {
-      status: statusFilter,
-      search: debouncedSearch.trim() || undefined,
-    },
+  const { data, isLoading, isFetching, refetch } = useContractsListQuery(
+    { status: statusFilter, search: debouncedSearch.trim() || undefined },
     { enabled: mode === 'registry' }
   );
 
   const contracts = data?.contracts || [];
-  const summary: ContractsSummary = data?.summary || {
-    totalCount: 0,
-    signedCount: 0,
-    clientSignedCount: 0,
-    sentCount: 0,
-    draftCount: 0,
-    archivedCount: 0,
-    totalValue: 0,
-    signedValue: 0,
-  };
+  const summary: ContractsSummary = data?.summary || EMPTY_SUMMARY;
   const loading = isLoading && !data;
 
   const [selectedCounterSign, setSelectedCounterSign] = useState<ContractRow | null>(null);
   const [deleteConfirmContract, setDeleteConfirmContract] = useState<ContractRow | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [showChooser, setShowChooser] = useState(false);
+  const [showUploadContract, setShowUploadContract] = useState(false);
 
   const handleDeleteDraft = async () => {
     if (!deleteConfirmContract) return;
@@ -84,11 +71,12 @@ export function ContractsPage() {
     try {
       await deleteContractDraft(deleteConfirmContract.id);
       toast.success('Contract draft deleted successfully');
+      const deletedId = deleteConfirmContract.id;
+      const deletedLeadId = deleteConfirmContract.lead_id || undefined;
       setDeleteConfirmContract(null);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.contracts.all() });
+      await invalidateCrmGraph(queryClient, 'contract', { contractId: deletedId, leadId: deletedLeadId });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      toast.error(`Failed to delete draft: ${msg}`);
+      toast.error(`Failed to delete draft: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setIsDeleting(false);
     }
@@ -103,10 +91,12 @@ export function ContractsPage() {
         await archiveContract(contract.id);
         toast.success(`Archived contract ${contract.contract_number}`);
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.contracts.all() });
+      await invalidateCrmGraph(queryClient, 'contract', {
+        contractId: contract.id,
+        leadId: contract.lead_id || undefined,
+      });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      toast.error(`Failed to update archive status: ${msg}`);
+      toast.error(`Failed to update archive status: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   };
 
@@ -119,37 +109,22 @@ export function ContractsPage() {
     if (downloadingId === c.id) return;
     setDownloadingId(c.id);
     try {
-      const { data: blob, error } = await openapiClient.GET(
-        '/api/admin/contracts/{contract_id}/preview',
-        {
-          params: {
-            path: { contract_id: c.id },
-            query: version ? ({ version } as any) : undefined,
-          },
-          parseAs: 'blob',
-        }
-      );
-      if (error || !blob) {
-        toast.error(`Download failed — contract PDF not yet generated.`);
+      const qs = version ? `?version=${encodeURIComponent(version)}` : '';
+      const blob = await httpClient.getBlob(`/admin/contracts/${c.id}/preview${qs}`);
+      if (!blob) {
+        toast.error('Download failed — contract PDF not yet generated.');
         return;
       }
       const blobUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = blobUrl;
       const statusSuffix =
-        version === 'draft'
-          ? 'Draft'
-          : version === 'partially_executed'
-          ? 'Partially-Executed'
-          : version === 'fully_executed'
-          ? 'Fully-Executed'
-          : c.status === 'signed'
-          ? 'Fully-Executed'
-          : c.status === 'client_signed'
-          ? 'Partially-Executed'
-          : c.status === 'sent'
-          ? 'Sent'
-          : 'Draft';
+        version === 'draft' ? 'Draft'
+        : version === 'partially_executed' ? 'Partially-Executed'
+        : version === 'fully_executed' ? 'Fully-Executed'
+        : c.status === 'signed' ? 'Fully-Executed'
+        : c.status === 'client_signed' ? 'Partially-Executed'
+        : c.status === 'sent' ? 'Sent' : 'Draft';
       anchor.download = `Contract-${(c.contract_number || String(c.id)).replace(/\//g, '-')}-${statusSuffix}.pdf`;
       document.body.appendChild(anchor);
       anchor.click();
@@ -157,8 +132,7 @@ export function ContractsPage() {
       URL.revokeObjectURL(blobUrl);
       toast.success(`Downloaded ${anchor.download}`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      toast.error(`Download error: ${msg}`);
+      toast.error(`Download error: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setDownloadingId(null);
     }
@@ -181,14 +155,15 @@ export function ContractsPage() {
     setSearchParams(params);
   };
 
-  // ═════════════════════════════════════════════════════════════════
-  // MODE 1: SPLIT-SCREEN CONTRACT STUDIO
-  // ═════════════════════════════════════════════════════════════════
   if (mode === 'studio') {
     return (
       <ContractWizardShell
         contractId={editContractId}
-        onBack={() => setSearchParams({ mode: 'registry' })}
+        onBack={() => {
+          setSearchParams({ mode: 'registry' });
+          invalidateCrmGraph(queryClient, 'contract');
+          refetch();
+        }}
         prefill={{
           leadId: searchParams.get('leadId') || undefined,
           clientId: searchParams.get('clientId') || undefined,
@@ -204,12 +179,8 @@ export function ContractsPage() {
     );
   }
 
-  // ═════════════════════════════════════════════════════════════════
-  // MODE 2: REGISTRY TABLE VIEW
-  // ═════════════════════════════════════════════════════════════════
   return (
     <div className="space-y-4 w-full select-none pb-14 animate-in fade-in duration-200">
-      {/* 1. HERO BANNER */}
       <CrmPageHero
         pageId="contracts"
         defaultEyebrow="California CSLB Compliant • Electronic Execution"
@@ -229,17 +200,16 @@ export function ContractsPage() {
               className="h-9 flex items-center gap-1.5 px-3 rounded-xl liquid-glass-btn text-xs font-bold text-slate-700 hover:text-slate-900 dark:text-slate-200 transition-all cursor-pointer shadow-2xs"
               title="Refresh contracts"
             >
-              <RefreshCw size={13} className={isFetching ? 'animate-spin text-[#1878B8]' : ''} />
+              <RefreshCw size={13} className={isFetching ? 'animate-spin text-sky-600' : ''} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
-
             <button
               type="button"
-              onClick={() => openContractStudio()}
+              onClick={() => setShowChooser(true)}
               className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
             >
               <Plus size={14} className="stroke-[3]" />
-              <span>Contract Studio</span>
+              <span>New Contract</span>
             </button>
           </div>
         }
@@ -261,10 +231,8 @@ export function ContractsPage() {
         }
       />
 
-      {/* 2. EXECUTIVE KPI CARDS */}
       <ContractsKpiCards summary={summary} isLoading={loading} />
 
-      {/* 3. FILTER TABS & TOOLBAR */}
       <ContractsToolbar
         summary={summary}
         statusFilter={statusFilter}
@@ -272,16 +240,12 @@ export function ContractsPage() {
         onStatusFilterChange={(tabId) => {
           setStatusFilter(tabId);
           const nextParams = new URLSearchParams(searchParams);
-          if (tabId === 'all') {
-            nextParams.delete('status');
-          } else {
-            nextParams.set('status', tabId);
-          }
+          if (tabId === 'all') nextParams.delete('status');
+          else nextParams.set('status', tabId);
           setSearchParams(nextParams);
         }}
       />
 
-      {/* 4. CONTRACTS REGISTRY TABLE */}
       <ContractsTable
         loading={loading}
         contracts={contracts}
@@ -295,18 +259,13 @@ export function ContractsPage() {
         onDeleteDraft={setDeleteConfirmContract}
       />
 
-      {/* 5. COUNTER-SIGN MODAL */}
       <CounterSignModal
         contract={selectedCounterSign}
         isOpen={Boolean(selectedCounterSign)}
         onClose={() => setSelectedCounterSign(null)}
-        onSuccess={() => {
-          setSelectedCounterSign(null);
-          refetch();
-        }}
+        onSuccess={() => { setSelectedCounterSign(null); refetch(); }}
       />
 
-      {/* 6. DELETE DRAFT CONFIRMATION MODAL */}
       <ConfirmDialog
         isOpen={Boolean(deleteConfirmContract)}
         title="Delete Contract Draft"
@@ -317,8 +276,25 @@ export function ContractsPage() {
         onConfirm={handleDeleteDraft}
         onCancel={() => setDeleteConfirmContract(null)}
       />
+
+      <NewContractChooserModal
+        isOpen={showChooser}
+        onClose={() => setShowChooser(false)}
+        onBuildStudio={() => openContractStudio()}
+        onUploadContract={() => setShowUploadContract(true)}
+      />
+
+      <UploadContractModal
+        isOpen={showUploadContract}
+        onClose={() => setShowUploadContract(false)}
+        onSuccess={() => {
+          invalidateCrmGraph(queryClient, 'contract');
+          invalidateCrmGraph(queryClient, 'pipeline');
+          refetch();
+        }}
+      />
     </div>
   );
 }
 
-export default ContractsPage;
+

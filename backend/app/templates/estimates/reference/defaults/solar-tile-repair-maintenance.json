@@ -1,0 +1,423 @@
+{
+  "proposalData": {
+    "schemaVersion": 1,
+    "templateVersion": 1,
+    "templateId": "solar-tile-repair-maintenance",
+    "proposalDate": "",
+    "client": {
+      "name": "",
+      "property": "",
+      "city": "",
+      "phone": "",
+      "email": "",
+      "leadId": "",
+      "clientId": ""
+    },
+    "company": {
+      "name": "Rise Up Roofing & Construction",
+      "address": "2182 S El Camino Real, Suite 202,",
+      "city": "Oceanside, CA 92054",
+      "phone": "(760) 622 - 1230",
+      "email": "marc@riseuprac.com",
+      "website": "www.riseuprac.com",
+      "license": "#1096492",
+      "classifications": "B / C39 / C46",
+      "insurance": "$2,000,000",
+      "creditFee": "3.5% fee"
+    },
+    "content": {
+      "topLine": "ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "serviceArea": "NORTH COUNTY SAN DIEGO",
+      "trust": "LOCAL\nTRUSTED\nPROVEN",
+      "quality": "NORTH COUNTY ROOFS\nSTRONGER COMMUNITIES",
+      "slogan": "Same Home\nStronger Tomorrow",
+      "tagline": "PROTECTING YOUR HOME WITH QUALITY ROOFING SOLUTIONS.",
+      "coverTitleNavy": "SOLAR PANEL R&R",
+      "coverTitleBlue": "TILE ROOF REPAIR",
+      "coverSubtitle": "",
+      "optionsBadge": "",
+      "propertyLabel": "PROPERTY:",
+      "cityLabel": "CITY, ZIP:",
+      "clientLabel": "CLIENT:",
+      "emailLabel": "EMAIL:",
+      "dateLabel": "DATE:",
+      "craftsmanship": "EXPERT CRAFTSMANSHIP\nBUILT TO LAST",
+      "materials": "PREMIUM MATERIALS\nSUPERIOR PROTECTION",
+      "trustFooter": "YOUR TRUST\nOUR TOP PRIORITY",
+      "bonded": "BONDED & INSURED",
+      "licenseLabel": "LICENSE",
+      "localBadge": "LOCALLY\nOWNED &\nOPERATED",
+      "rating": "A+",
+      "ratingLabel": "RATING",
+      "preferred": "PREFERRED\nCONTRACTOR",
+      "footer": "NORTH COUNTY SAN DIEGO  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "signature": "Stronger Together",
+      "scopeTitleNavy": "ROOF LEAK REPAIR,",
+      "scopeTitleBlue": "SOLAR REMOVAL\n& TILE RELAYMENT",
+      "scopePersonalization": "CUSTOMIZED SOLUTIONS FOR {name}'S HOME",
+      "scopeNote": "All pricing areas intentionally left blank for final proposal entry.",
+      "conditionsTitleNavy": "EXISTING",
+      "conditionsTitleBlue": "ROOF",
+      "conditionsSubtitle": "A CLOSER LOOK AT YOUR HOME",
+      "conditionsDescription": "",
+      "findingsTitle": "ROOF INSPECTION FINDINGS",
+      "findings": "The leak is coming from improperly installed or waterproofed solar mounting brackets. These attachments penetrate the roof tiles and can allow water to get underneath, causing moisture damage to the underlayment and plywood.",
+      "findingsCaption": "SOLAR MOUNTING ATTACHMENT\nSOURCE OF LEAK",
+      "projectLocation": "PROJECT LOCATION:",
+      "investment": "INVESTMENT",
+      "originalPrice": "Original Price",
+      "discount": "DISCOUNT",
+      "projectInclusions": "PROJECT INCLUSIONS",
+      "inclusions": "Dump Fees|Materials|Labor & Installation|Project Coordination|Warranty Documentation|Licensed & Insured",
+      "leakCaption": "LEAK AREA CLOSE-UP",
+      "productTitle": "PREMIUM UNDERLAYMENT",
+      "productDescription": "Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+      "legendBlue": "Blue – Roofing Work Area",
+      "legendRed": "Red – Active Leak Area",
+      "legendYellow": "Yellow – Solar Panel Removal Area",
+      "diagramCaption": "Highlighted areas identify the proposed roofing work area, the active leak location, and the solar panels requiring temporary removal for access.",
+      "warrantyTitle": "WARRANTY",
+      "warrantySubtitle": "& PEACE OF MIND",
+      "warrantyIntro": "We stand behind our work. Our roofing systems are installed with premium materials and backed by industry-leading warranties, so you can have confidence for years to come.",
+      "workmanshipYears": "10",
+      "materialYears": "30",
+      "yearLabel": "YEAR",
+      "workmanshipLabel": "WORKMANSHIP\nWARRANTY",
+      "materialLabel": "MATERIAL\nWARRANTY",
+      "workmanshipDescription": "Our commitment to quality, craftsmanship and your peace of mind.",
+      "materialDescription": "Manufacturer warranty on underlayment and roofing materials.",
+      "warrantyBullets": "Warranty forms provided upon completion|Transferable where applicable (manufacturer terms apply)|Covers approved scope of work as specified|Our team is always here to support you",
+      "paymentTitle": "PAYMENT OPTIONS",
+      "paymentSubtitle": "FLEXIBLE SOLUTIONS TO FIT YOUR NEEDS",
+      "paymentScheduleTitle": "FOUR PROGRESS PAYMENTS",
+      "paymentScheduleSubtitle": "A SIMPLE & TRANSPARENT PROCESS",
+      "financingTitle": "FINANCING AVAILABLE",
+      "financingSubtitle": "AFFORDABLE MONTHLY PAYMENTS",
+      "financingBrand": "Hearth",
+      "financingTagline": "TURN YOUR HOME PLANS\nINTO REALITY",
+      "financingBenefits": "Quick & easy application|Competitive rates|Flexible monthly payments|Get the work you need, when you need it",
+      "paymentMethodsTitle": "WE ACCEPT MULTIPLE PAYMENT METHODS",
+      "paymentMethods": "CASH|CREDIT / DEBIT|CHECK|ZELLE|FINANCING",
+      "credentialsTitle": "OUR CREDENTIALS",
+      "credentialsSubtitle": "LICENSED. INSURED. CERTIFIED. TRUSTED.",
+      "contractorLicenseLabel": "CONTRACTOR LICENSE",
+      "insuranceLabel": "GENERAL LIABILITY INSURANCE",
+      "coverageLabel": "COVERAGE",
+      "insuranceDescription": "For your protection and peace of mind.",
+      "preferredDescription": "We are an Owens Corning Preferred Contractor, trusted for quality, professionalism, and industry-leading roofing systems.",
+      "localDescription": "PROUDLY SERVING\nNORTH COUNTY\nSAN DIEGO",
+      "thankYou": "Thank You",
+      "thankYouDescription": "FOR THE OPPORTUNITY\nTO EARN YOUR BUSINESS.",
+      "warrantySlogan": "Same Home\nStronger Future",
+      "warrantyFooterPeople": "PEOPLE\nYou Can Count On",
+      "warrantyFooterProperty": "PROPERTY\nWe Protect",
+      "warrantyFooterPeace": "PEACE OF MIND\nFor Years to Come",
+      "scopeTitleSuffix": "PROPOSAL",
+      "conditionsTitleSuffix": "CONDITIONS",
+      "coverTitleThird": "PLUS ROOF MAINTENANCE",
+      "coverFooter": "RIVERSIDE COUNTY & SAN DIEGO COUNTY  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION"
+    },
+    "services": [
+      {
+        "id": "maintenance",
+        "title": "ROOF MAINTENANCE",
+        "subtitle": "TILE ROOF SYSTEM",
+        "bullets": [
+          "Inspect all roof vents, flashings & penetrations",
+          "Reseal all existing roof air vents",
+          "Replace up to 15 broken or cracked tiles",
+          "Reposition loose tiles & seal exposed fasteners",
+          "Final inspection & cleanup"
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES UP TO\n15 TILES",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-maintenance",
+        "productSlot": "product-maintenance",
+        "bulletNotes": {
+          "2": "(Replacement tiles subject to availability)"
+        }
+      },
+      {
+        "id": "solar",
+        "title": "SOLAR PANEL",
+        "subtitle": "REMOVAL & REINSTALLATION",
+        "bullets": [
+          "Carefully disconnect and remove 9 solar panels",
+          "Remove mounting hardware as needed",
+          "Inspect solar mounting attachments",
+          "Safely stage and protect solar panels",
+          "Reinstall 9 existing solar panels",
+          "Reconnect and verify proper operation"
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-solar",
+        "productSlot": null,
+        "bulletNotes": {}
+      },
+      {
+        "id": "repair",
+        "title": "TILE ROOF LEAK REPAIR",
+        "subtitle": "& RELAYMENT",
+        "bullets": [
+          "Remove tiles in affected area (approx. 3 squares)",
+          "Inspect & replace up to 3 plywood sheets",
+          "Install new double-layer 40-lb underlayment",
+          "Properly waterproof solar mounting penetrations",
+          "Reinstall existing tiles (up to 25 tiles included)",
+          "Final inspection & cleanup"
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES UP TO\n25 TILES",
+        "warranty": "5-YEAR WORKMANSHIP  |  30-YEAR UNDERLAYMENT WARRANTY",
+        "photoSlot": "service-repair",
+        "productSlot": "product-repair",
+        "bulletNotes": {
+          "1": "(Additional plywood $150 per sheet with signed change order)",
+          "4": "(Replacement tiles subject to availability)"
+        },
+        "secondaryProductSlot": "product-repair-plywood",
+        "secondaryAllowance": "INCLUDES UP TO\n3 PLYWOOD SHEETS",
+        "allowanceNote": "Additional plywood $150 per sheet\n(Only with signed change order)"
+      }
+    ],
+    "stages": [],
+    "payments": [
+      {
+        "title": "Due at Signing",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Reserves your spot on our schedule and covers initial project planning and materials ordering."
+      },
+      {
+        "title": "After Removal",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "After Underlayment",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "Due at Completion",
+        "subtitle": "",
+        "kind": "blank",
+        "value": null,
+        "display": "",
+        "description": "Due upon completion of all work, final inspection and your 100% satisfaction."
+      }
+    ],
+    "photos": {
+      "cover-aerial": null,
+      "warranty-header": null,
+      "condition-1": null,
+      "condition-2": null,
+      "condition-3": null,
+      "condition-4": null,
+      "condition-5": null,
+      "condition-6": null,
+      "condition-7": null,
+      "diagram": null,
+      "conditions-header": null,
+      "scope-header": null,
+      "findings": null,
+      "service-maintenance": null,
+      "product-maintenance": null,
+      "service-solar": null,
+      "service-repair": null,
+      "product-repair": null,
+      "appendix": null,
+      "product-repair-plywood": null
+    },
+    "captions": {
+      "cover-aerial": "Cover property aerial",
+      "warranty-header": "Warranty header property",
+      "condition-1": "Photo 1",
+      "condition-2": "Photo 2",
+      "condition-3": "Photo 3",
+      "condition-4": "Photo 4",
+      "condition-5": "Photo 5",
+      "condition-6": "Photo 6",
+      "condition-7": "Photo 7",
+      "diagram": "Annotated aerial diagram",
+      "conditions-header": "Conditions header panorama",
+      "scope-header": "Scope header property",
+      "findings": "SOLAR MOUNTING ATTACHMENT\nSOURCE OF LEAK",
+      "service-maintenance": "Maintenance service image",
+      "product-maintenance": "Maintenance product image",
+      "service-solar": "Solar service image",
+      "service-repair": "Repair service image",
+      "product-repair": "Repair product image",
+      "appendix": "Aerial appendix screenshot",
+      "product-repair-plywood": "Plywood allowance product image"
+    },
+    "pricingMode": "components",
+    "selectedServiceIds": [],
+    "total": null,
+    "wizardStep": 0,
+    "branding": {}
+  },
+  "photoSlots": [
+    {
+      "id": "cover-aerial",
+      "label": "Cover property aerial",
+      "page": 1,
+      "aspectRatio": 2.535632183908046,
+      "fit": "cover"
+    },
+    {
+      "id": "warranty-header",
+      "label": "Warranty header property",
+      "page": 4,
+      "aspectRatio": 1.540084388185654,
+      "clipPath": "polygon(15% 0,100% 0,83% 100%,0 100%)",
+      "fit": "cover"
+    },
+    {
+      "id": "condition-1",
+      "label": "Photo 1",
+      "page": 2,
+      "aspectRatio": 1.6018957345971565,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-2",
+      "label": "Photo 2",
+      "page": 2,
+      "aspectRatio": 1.6018957345971565,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-3",
+      "label": "Photo 3",
+      "page": 2,
+      "aspectRatio": 1.6018957345971565,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-4",
+      "label": "Photo 4",
+      "page": 2,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-5",
+      "label": "Photo 5",
+      "page": 2,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-6",
+      "label": "Photo 6",
+      "page": 2,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-7",
+      "label": "Photo 7",
+      "page": 2,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "diagram",
+      "label": "Annotated aerial diagram",
+      "page": 2,
+      "aspectRatio": 1.148936170212766,
+      "fit": "contain"
+    },
+    {
+      "id": "conditions-header",
+      "label": "Conditions header panorama",
+      "page": 2,
+      "aspectRatio": 7.3,
+      "fit": "cover"
+    },
+    {
+      "id": "scope-header",
+      "label": "Scope header property",
+      "page": 3,
+      "aspectRatio": 4.483739837398374,
+      "fit": "cover"
+    },
+    {
+      "id": "findings",
+      "label": "Inspection finding close-up",
+      "page": 3,
+      "aspectRatio": 2.4183673469387754,
+      "fit": "cover"
+    },
+    {
+      "id": "service-maintenance",
+      "label": "Maintenance service image",
+      "page": 3,
+      "aspectRatio": 2.4814814814814814,
+      "fit": "cover"
+    },
+    {
+      "id": "product-maintenance",
+      "label": "Maintenance product image",
+      "page": 3,
+      "aspectRatio": 1.1384615384615384,
+      "fit": "contain"
+    },
+    {
+      "id": "service-solar",
+      "label": "Solar service image",
+      "page": 3,
+      "aspectRatio": 2.4814814814814814,
+      "fit": "cover"
+    },
+    {
+      "id": "service-repair",
+      "label": "Repair service image",
+      "page": 3,
+      "aspectRatio": 2.4814814814814814,
+      "fit": "cover"
+    },
+    {
+      "id": "product-repair",
+      "label": "Repair product image",
+      "page": 3,
+      "aspectRatio": 1.1384615384615384,
+      "fit": "contain"
+    },
+    {
+      "id": "appendix",
+      "label": "Aerial appendix screenshot",
+      "page": 5,
+      "aspectRatio": 1.5757142857142856,
+      "fit": "contain"
+    },
+    {
+      "id": "product-repair-plywood",
+      "label": "Plywood allowance product image",
+      "page": 3,
+      "aspectRatio": 1.2,
+      "fit": "contain"
+    }
+  ]
+}

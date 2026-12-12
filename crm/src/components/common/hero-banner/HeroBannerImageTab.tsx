@@ -84,7 +84,7 @@ export function HeroBannerImageTab({
 
       <CustomizerSection title="Where to apply">
         <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-[#1878B8] dark:text-sky-400 flex items-center justify-center border border-sky-400/30 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-[#087CAE] dark:text-sky-400 flex items-center justify-center border border-sky-400/30 shrink-0">
             <Globe size={16} />
           </div>
           <div className="flex-1">

@@ -4,6 +4,7 @@ import { estimateHandlers } from './estimates';
 import { contractHandlers } from './contracts';
 import { clientHandlers } from './clients';
 import { companySignatureHandlers } from './companySignature';
+import { customizationHandlers } from './customizations';
 
 export const handlers = [
   ...authHandlers,
@@ -12,4 +13,5 @@ export const handlers = [
   ...contractHandlers,
   ...clientHandlers,
   ...companySignatureHandlers,
+  ...customizationHandlers,
 ];

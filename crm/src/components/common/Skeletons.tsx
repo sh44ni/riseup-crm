@@ -1,8 +1,5 @@
 import React from 'react';
 
-// ---------------------------------------------------------------------------
-// Base Shimmer Primitive — GPU-composited, zero layout thrashing
-// ---------------------------------------------------------------------------
 export function ShimmerBox({
   className = '',
   style,
@@ -21,9 +18,6 @@ export function ShimmerBox({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Table Skeleton — Generic and reusable across all registry tables
-// ---------------------------------------------------------------------------
 export interface TableSkeletonProps {
   rowCount?: number;
   colWidths?: string[];
@@ -45,10 +39,7 @@ export function TableSkeleton({
         >
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {colWidths.map((w, cIdx) => (
-              <ShimmerBox
-                key={cIdx}
-                className={`h-4 ${w} ${cIdx > 2 ? 'hidden sm:block' : ''}`}
-              />
+              <ShimmerBox key={cIdx} className={`h-4 ${w} ${cIdx > 2 ? 'hidden sm:block' : ''}`} />
             ))}
           </div>
           {showActions && (
@@ -63,9 +54,6 @@ export function TableSkeleton({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Client Cards Skeleton — Matches ClientDirectoryCards layout exactly
-// ---------------------------------------------------------------------------
 export function ClientCardsSkeleton({ count = 8 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5">
@@ -75,7 +63,6 @@ export function ClientCardsSkeleton({ count = 8 }: { count?: number }) {
           className="light-glass-card rounded-2xl p-5 shadow-xs space-y-4 relative overflow-hidden"
           style={{ opacity: 1 - i * 0.08 }}
         >
-          {/* Header: Avatar + Name + Address */}
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <ShimmerBox className="w-11 h-11 rounded-2xl shrink-0" />
@@ -87,23 +74,12 @@ export function ClientCardsSkeleton({ count = 8 }: { count?: number }) {
             <ShimmerBox className="w-7 h-7 rounded-lg" />
           </div>
 
-          {/* Specs Tile */}
           <div className="liquid-glass-tile rounded-xl p-3 space-y-2 dark:bg-white/5 dark:border-white/10">
-            <div className="flex justify-between items-center">
-              <ShimmerBox className="h-2.5 w-16" />
-              <ShimmerBox className="h-2.5 w-20" />
-            </div>
-            <div className="flex justify-between items-center">
-              <ShimmerBox className="h-2.5 w-14" />
-              <ShimmerBox className="h-2.5 w-16" />
-            </div>
-            <div className="flex justify-between items-center">
-              <ShimmerBox className="h-2.5 w-18" />
-              <ShimmerBox className="h-2.5 w-24" />
-            </div>
+            <div className="flex justify-between items-center"><ShimmerBox className="h-2.5 w-16" /><ShimmerBox className="h-2.5 w-20" /></div>
+            <div className="flex justify-between items-center"><ShimmerBox className="h-2.5 w-14" /><ShimmerBox className="h-2.5 w-16" /></div>
+            <div className="flex justify-between items-center"><ShimmerBox className="h-2.5 w-18" /><ShimmerBox className="h-2.5 w-24" /></div>
           </div>
 
-          {/* Contact Bar */}
           <div className="flex items-center gap-2 pt-0.5">
             <ShimmerBox className="h-6 w-24 rounded-lg" />
             <ShimmerBox className="h-6 w-20 rounded-lg" />
@@ -111,7 +87,6 @@ export function ClientCardsSkeleton({ count = 8 }: { count?: number }) {
             <ShimmerBox className="h-6 w-16 rounded-lg" />
           </div>
 
-          {/* Footer Badge + Link */}
           <div className="flex items-center justify-between pt-1 border-t border-slate-100/70 dark:border-white/5">
             <ShimmerBox className="h-5 w-20 rounded-full" />
             <ShimmerBox className="h-3 w-16 rounded" />
@@ -122,9 +97,6 @@ export function ClientCardsSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Estimates Table Skeleton — Matches EstimatesPage table
-// ---------------------------------------------------------------------------
 export function EstimatesTableSkeleton({ rowCount = 7 }: { rowCount?: number }) {
   return (
     <div className="w-full">
@@ -164,10 +136,7 @@ export function EstimatesTableSkeleton({ rowCount = 7 }: { rowCount?: number }) 
   );
 }
 
-// ---------------------------------------------------------------------------
-// Contracts Table Skeleton — Matches ContractsTable
-// ---------------------------------------------------------------------------
-export function ContractsTableSkeleton({ rowCount = 7 }: { rowCount?: number }) {
+function ContractsTableSkeleton({ rowCount = 7 }: { rowCount?: number }) {
   return (
     <div className="divide-y divide-slate-100 dark:divide-white/5">
       {Array.from({ length: rowCount }).map((_, i) => (
@@ -197,9 +166,6 @@ export function ContractsTableSkeleton({ rowCount = 7 }: { rowCount?: number }) 
   );
 }
 
-// ---------------------------------------------------------------------------
-// Job Cards Skeleton — Matches JobsPage grid view
-// ---------------------------------------------------------------------------
 export function JobCardsSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -209,7 +175,6 @@ export function JobCardsSkeleton({ count = 6 }: { count?: number }) {
           className="light-glass-card rounded-2xl p-4 space-y-3.5 relative overflow-hidden"
           style={{ opacity: 1 - i * 0.1 }}
         >
-          {/* Header */}
           <div className="flex items-start justify-between">
             <div className="space-y-1">
               <ShimmerBox className="h-3 w-16 rounded" />
@@ -219,7 +184,6 @@ export function JobCardsSkeleton({ count = 6 }: { count?: number }) {
             <ShimmerBox className="h-5 w-20 rounded-full" />
           </div>
 
-          {/* Progress Bar */}
           <div className="space-y-1.5 pt-1">
             <div className="flex justify-between items-center">
               <ShimmerBox className="h-2.5 w-24" />
@@ -228,14 +192,12 @@ export function JobCardsSkeleton({ count = 6 }: { count?: number }) {
             <ShimmerBox className="h-2 w-full rounded-full" />
           </div>
 
-          {/* Milestone Badges */}
           <div className="flex gap-1.5 pt-1">
             <ShimmerBox className="h-6 w-20 rounded-lg" />
             <ShimmerBox className="h-6 w-24 rounded-lg" />
             <ShimmerBox className="h-6 w-16 rounded-lg" />
           </div>
 
-          {/* Footer: Rep + Action */}
           <div className="flex items-center justify-between pt-2 border-t border-slate-100/70 dark:border-white/5">
             <div className="flex items-center gap-2">
               <ShimmerBox className="w-6 h-6 rounded-full" />
@@ -249,9 +211,6 @@ export function JobCardsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Task Items Skeleton — Matches TasksPage operational tasks list
-// ---------------------------------------------------------------------------
 export function TaskItemsSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="space-y-2.5">
@@ -282,10 +241,7 @@ export function TaskItemsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Stats Row Skeleton — 4 cards matching UniversalStatCard row
-// ---------------------------------------------------------------------------
-export function StatsRowSkeleton({ count = 4 }: { count?: number }) {
+function StatsRowSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className={`grid grid-cols-2 ${count >= 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3`}>
       {Array.from({ length: count }).map((_, i) => (
@@ -315,9 +271,6 @@ export function StatsRowSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Calendar Day Schedule Skeleton — Matches CalendarDayInspector
-// ---------------------------------------------------------------------------
 export function CalendarDayScheduleSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className="space-y-2 p-1">

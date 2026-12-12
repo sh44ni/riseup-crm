@@ -1,0 +1,303 @@
+{
+  "roof-conversion-exterior": {
+    "condition-1": {
+      "x": 46,
+      "y": 390,
+      "w": 311,
+      "h": 193,
+      "captionHeight": 34
+    },
+    "condition-2": {
+      "x": 375,
+      "y": 390,
+      "w": 353,
+      "h": 193,
+      "captionHeight": 34
+    },
+    "condition-3": {
+      "x": 746,
+      "y": 390,
+      "w": 311,
+      "h": 193,
+      "captionHeight": 34
+    },
+    "condition-4": {
+      "x": 48,
+      "y": 596,
+      "w": 219,
+      "h": 217,
+      "captionHeight": 38
+    },
+    "condition-5": {
+      "x": 837,
+      "y": 596,
+      "w": 220,
+      "h": 217,
+      "captionHeight": 38
+    },
+    "condition-6": {
+      "x": 48,
+      "y": 827,
+      "w": 219,
+      "h": 225,
+      "captionHeight": 34
+    },
+    "condition-7": {
+      "x": 837,
+      "y": 827,
+      "w": 220,
+      "h": 225,
+      "captionHeight": 34
+    },
+    "diagram": {
+      "x": 281,
+      "y": 596,
+      "w": 543,
+      "h": 407,
+      "captionHeight": 0,
+      "variant": "diagram-photo"
+    },
+    "conditions-header": {
+      "x": 300,
+      "y": 188,
+      "w": 803,
+      "h": 110,
+      "captionHeight": 0,
+      "variant": "panorama"
+    },
+    "service-decking": {
+      "x": 3,
+      "y": 61,
+      "w": 342,
+      "h": 132,
+      "captionHeight": 0
+    },
+    "product-decking": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 72,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "service-roofing": {
+      "x": 3,
+      "y": 61,
+      "w": 320,
+      "h": 132,
+      "captionHeight": 0
+    },
+    "product-roofing": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 72,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "service-ventilation": {
+      "x": 3,
+      "y": 61,
+      "w": 338,
+      "h": 132,
+      "captionHeight": 0
+    },
+    "product-ventilation": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 72,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "findings": {
+      "x": 704,
+      "y": 0,
+      "w": 338,
+      "h": 98,
+      "captionHeight": 0
+    },
+    "scope-header": {
+      "x": 0,
+      "y": 200,
+      "w": 1103,
+      "h": 250,
+      "captionHeight": 0,
+      "variant": "panorama"
+    }
+  },
+  "solar-tile-repair-maintenance": {
+    "condition-1": {
+      "x": 48,
+      "y": 390,
+      "w": 311,
+      "h": 210,
+      "captionHeight": 34
+    },
+    "condition-2": {
+      "x": 389,
+      "y": 390,
+      "w": 325,
+      "h": 210,
+      "captionHeight": 34
+    },
+    "condition-3": {
+      "x": 742,
+      "y": 390,
+      "w": 311,
+      "h": 210,
+      "captionHeight": 34
+    },
+    "condition-4": {
+      "x": 48,
+      "y": 610,
+      "w": 258,
+      "h": 215,
+      "captionHeight": 34
+    },
+    "condition-5": {
+      "x": 795,
+      "y": 610,
+      "w": 258,
+      "h": 215,
+      "captionHeight": 34
+    },
+    "condition-6": {
+      "x": 48,
+      "y": 837,
+      "w": 258,
+      "h": 213,
+      "captionHeight": 34
+    },
+    "condition-7": {
+      "x": 795,
+      "y": 837,
+      "w": 258,
+      "h": 213,
+      "captionHeight": 34
+    },
+    "diagram": {
+      "x": 321,
+      "y": 610,
+      "w": 459,
+      "h": 381,
+      "captionHeight": 0,
+      "variant": "diagram-photo"
+    },
+    "conditions-header": {
+      "x": 300,
+      "y": 188,
+      "w": 803,
+      "h": 110,
+      "captionHeight": 0,
+      "variant": "panorama"
+    },
+    "service-maintenance": {
+      "x": 3,
+      "y": 61,
+      "w": 342,
+      "h": 132,
+      "captionHeight": 0
+    },
+    "product-maintenance": {
+      "x": 0,
+      "y": 0,
+      "w": 105,
+      "h": 77,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "service-solar": {
+      "x": 3,
+      "y": 61,
+      "w": 320,
+      "h": 132,
+      "captionHeight": 0
+    },
+    "product-solar": {
+      "x": 0,
+      "y": 0,
+      "w": 105,
+      "h": 77,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "service-repair": {
+      "x": 3,
+      "y": 61,
+      "w": 338,
+      "h": 104,
+      "captionHeight": 0
+    },
+    "product-repair": {
+      "x": 0,
+      "y": 9,
+      "w": 58,
+      "h": 49,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "appendix": {
+      "x": 0,
+      "y": 348.79,
+      "w": 1103,
+      "h": 694.1,
+      "captionHeight": 0,
+      "variant": "panorama"
+    },
+    "scope-header": {
+      "x": 0,
+      "y": 200,
+      "w": 1103,
+      "h": 250,
+      "captionHeight": 0,
+      "variant": "panorama"
+    },
+    "cover-aerial": {
+      "x": 0,
+      "y": 200,
+      "w": 1103,
+      "h": 459,
+      "captionHeight": 0,
+      "variant": "panorama"
+    },
+    "product-repair-plywood": {
+      "x": 0,
+      "y": 0,
+      "w": 54,
+      "h": 45,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    }
+  },
+  "concrete-tile-leak-repair": {
+    "scope-detail": {
+      "x": 574,
+      "y": 650,
+      "w": 500,
+      "h": 205,
+      "captionHeight": 32,
+      "captionPosition": "top",
+      "clip": "polygon(11% 0,100% 0,100% 100%,0 100%)",
+      "captionOverlay": true,
+      "captionWidth": 310
+    },
+    "product-repair": {
+      "x": 0,
+      "y": 90,
+      "w": 473,
+      "h": 135,
+      "captionHeight": 0,
+      "variant": "product-photo"
+    },
+    "scope-aerial": {
+      "x": 638,
+      "y": 375,
+      "w": 437,
+      "h": 269,
+      "captionHeight": 0,
+      "clip": "polygon(25% 0,100% 0,100% 100%,0 100%)"
+    }
+  },
+  "gutters-fascia-maintenance": {}
+}

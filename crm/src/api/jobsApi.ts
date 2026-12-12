@@ -83,7 +83,7 @@ export async function completeJob(
   return normalizeJob(data.job);
 }
 
-export async function deleteJob(id: number | string): Promise<boolean> {
+async function deleteJob(id: number | string): Promise<boolean> {
   await httpClient.delete(`/admin/jobs/${id}`);
   return true;
 }

@@ -1,0 +1,396 @@
+{
+  "proposalData": {
+    "schemaVersion": 1,
+    "templateVersion": 1,
+    "templateId": "roof-conversion-exterior",
+    "proposalDate": "",
+    "client": {
+      "name": "",
+      "property": "",
+      "city": "",
+      "phone": "",
+      "email": "",
+      "leadId": "",
+      "clientId": ""
+    },
+    "company": {
+      "name": "Rise Up Roofing & Construction",
+      "address": "2182 S El Camino Real, Suite 202,",
+      "city": "Oceanside, CA 92054",
+      "phone": "(760) 622 - 1230",
+      "email": "marc@riseuprac.com",
+      "website": "www.riseuprac.com",
+      "license": "#1096492",
+      "classifications": "B / C39 / C46",
+      "insurance": "$2,000,000",
+      "creditFee": "3.5% fee"
+    },
+    "content": {
+      "topLine": "ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "serviceArea": "NORTH COUNTY SAN DIEGO",
+      "trust": "LOCAL\nTRUSTED\nPROVEN",
+      "quality": "NORTH COUNTY ROOFS\nSTRONGER COMMUNITIES",
+      "slogan": "Same Home\nStronger Tomorrow",
+      "tagline": "PROTECTING YOUR HOME WITH QUALITY ROOFING SOLUTIONS.",
+      "coverTitleNavy": "COMPLETE ROOF CONVERSION &",
+      "coverTitleBlue": "EXTERIOR UPGRADE PROPOSAL",
+      "coverSubtitle": "ALUMINUM TILE REMOVAL • WOOD SHAKE TEAR-OFF • OWENS CORNING SHINGLE SYSTEM",
+      "optionsBadge": "",
+      "propertyLabel": "PROPERTY:",
+      "cityLabel": "CITY, ZIP:",
+      "clientLabel": "CLIENT:",
+      "emailLabel": "EMAIL:",
+      "dateLabel": "DATE:",
+      "craftsmanship": "EXPERT CRAFTSMANSHIP\nBUILT TO LAST",
+      "materials": "PREMIUM MATERIALS\nSUPERIOR PROTECTION",
+      "trustFooter": "YOUR TRUST\nOUR TOP PRIORITY",
+      "bonded": "BONDED & INSURED",
+      "licenseLabel": "LICENSE",
+      "localBadge": "LOCALLY\nOWNED &\nOPERATED",
+      "rating": "A+",
+      "ratingLabel": "RATING",
+      "preferred": "PREFERRED\nCONTRACTOR",
+      "footer": "NORTH COUNTY SAN DIEGO  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "signature": "Stronger Together",
+      "scopeTitleNavy": "COMPLETE ROOF CONVERSION,",
+      "scopeTitleBlue": "SOLAR PANEL R&R\n& EXTERIOR UPGRADE",
+      "scopePersonalization": "CUSTOMIZED SOLUTIONS FOR {name}'S HOME",
+      "scopeNote": "All pricing areas intentionally left blank for final proposal entry.",
+      "conditionsTitleNavy": "EXISTING",
+      "conditionsTitleBlue": "ROOF",
+      "conditionsSubtitle": "A CLOSER LOOK AT YOUR HOME",
+      "conditionsDescription": "",
+      "findingsTitle": "ROOF INSPECTION FINDINGS",
+      "findings": "The home currently has aluminum tile installed over a wood shake roofing system. This proposal upgrades the roof to a complete Owens Corning shingle roofing system with new plywood decking, solar panel removal and reinstallation, upgraded ventilation, new solar tube tops, and seamless rain gutters.",
+      "findingsCaption": "EXISTING ALUMINUM TILE OVER\nWOOD SHAKE SYSTEM",
+      "projectLocation": "PROJECT LOCATION:",
+      "investment": "INVESTMENT",
+      "originalPrice": "Original Price",
+      "discount": "DISCOUNT",
+      "projectInclusions": "PROJECT INCLUSIONS",
+      "inclusions": "Dump Fees|Materials|Labor & Installation|Project Coordination|Warranty Documentation|Licensed & Insured",
+      "leakCaption": "LEAK AREA CLOSE-UP",
+      "productTitle": "PREMIUM UNDERLAYMENT",
+      "productDescription": "Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+      "legendBlue": "Blue – Roof Conversion Area",
+      "legendRed": "Red – Primary Roofing Scope",
+      "legendYellow": "Yellow – Solar Panel Removal Area",
+      "diagramCaption": "Highlighted areas identify the proposed roofing work area, the primary scope,\nand the solar panels requiring temporary removal for access.",
+      "warrantyTitle": "WARRANTY",
+      "warrantySubtitle": "& PEACE OF MIND",
+      "warrantyIntro": "We stand behind our work. Our roofing systems are installed with premium materials and backed by industry-leading warranties, so you can have confidence for years to come.",
+      "workmanshipYears": "10",
+      "materialYears": "50",
+      "yearLabel": "YEAR",
+      "workmanshipLabel": "WORKMANSHIP\nWARRANTY",
+      "materialLabel": "MATERIAL\nWARRANTY",
+      "workmanshipDescription": "Our commitment to quality, craftsmanship and your peace of mind.",
+      "materialDescription": "Manufacturer warranty on roofing materials, underlayment, and system components.",
+      "warrantyBullets": "Warranty forms provided upon completion|Transferable where applicable (manufacturer terms apply)|Covers approved scope of work as specified|Our team is always here to support you",
+      "paymentTitle": "PAYMENT OPTIONS",
+      "paymentSubtitle": "FLEXIBLE SOLUTIONS TO FIT YOUR NEEDS",
+      "paymentScheduleTitle": "FOUR PROGRESS PAYMENTS",
+      "paymentScheduleSubtitle": "A SIMPLE & TRANSPARENT PROCESS",
+      "financingTitle": "FINANCING AVAILABLE",
+      "financingSubtitle": "AFFORDABLE MONTHLY PAYMENTS",
+      "financingBrand": "Hearth",
+      "financingTagline": "TURN YOUR HOME PLANS\nINTO REALITY",
+      "financingBenefits": "Quick & easy application|Competitive rates|Flexible monthly payments|Get the work you need, when you need it",
+      "paymentMethodsTitle": "WE ACCEPT MULTIPLE PAYMENT METHODS",
+      "paymentMethods": "CASH|CREDIT / DEBIT|CHECK|ZELLE|FINANCING",
+      "credentialsTitle": "OUR CREDENTIALS",
+      "credentialsSubtitle": "LICENSED. INSURED. CERTIFIED. TRUSTED.",
+      "contractorLicenseLabel": "CONTRACTOR LICENSE",
+      "insuranceLabel": "GENERAL LIABILITY INSURANCE",
+      "coverageLabel": "COVERAGE",
+      "insuranceDescription": "For your protection and peace of mind.",
+      "preferredDescription": "We are an Owens Corning Preferred Contractor, trusted for quality, professionalism, and industry-leading roofing systems.",
+      "localDescription": "PROUDLY SERVING\nNORTH COUNTY\nSAN DIEGO",
+      "thankYou": "Thank You",
+      "thankYouDescription": "FOR THE OPPORTUNITY\nTO EARN YOUR BUSINESS.",
+      "warrantySlogan": "Same Home\nStronger Future",
+      "warrantyFooterPeople": "PEOPLE\nYou Can Count On",
+      "warrantyFooterProperty": "PROPERTY\nWe Protect",
+      "warrantyFooterPeace": "PEACE OF MIND\nFor Years to Come",
+      "scopeTitleSuffix": "PROPOSAL",
+      "conditionsTitleSuffix": "CONDITIONS"
+    },
+    "services": [
+      {
+        "id": "decking",
+        "title": "FULL ROOF TEAR-OFF & DECKING",
+        "subtitle": "ALUMINUM TILE + WOOD SHAKE SYSTEM",
+        "bullets": [
+          "Remove existing aluminum roofing materials.",
+          "Remove underlying wood shake roofing system.",
+          "Install new plywood decking.",
+          "Final prep and cleanup."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES FULL TEAR-OFF +\nNEW PLYWOOD DECKING",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-decking",
+        "productSlot": "product-decking"
+      },
+      {
+        "id": "roofing",
+        "title": "OWENS CORNING ROOF SYSTEM & SOLAR PANEL R&R",
+        "subtitle": "UNDERLAYMENT, SHINGLES & PANEL R&R",
+        "bullets": [
+          "Install Owens Corning underlayment.",
+          "Install Owens Corning shingles and related roof components.",
+          "Carefully remove and reinstall solar panels.",
+          "Coordinate proper reconnection/placement."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES\nSOLAR PANEL R&R",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-roofing",
+        "productSlot": "product-roofing"
+      },
+      {
+        "id": "ventilation",
+        "title": "VENTILATION, GUTTERS & FINAL DETAILS",
+        "subtitle": "O'HAGIN VENTS, SOLAR TUBE TOPS & GUTTERS",
+        "bullets": [
+          "Install low-profile O'Hagin vents.",
+          "Install new solar tube tops.",
+          "Install custom seamless rain gutters around the home.",
+          "Final cleanup and inspection."
+        ],
+        "price": null,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES O'HAGIN VENTS +\nSOLAR TUBE TOPS + GUTTERS",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-ventilation",
+        "productSlot": "product-ventilation"
+      }
+    ],
+    "stages": [],
+    "payments": [
+      {
+        "title": "Due at Signing",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 10,
+        "display": "",
+        "description": "Reserves your spot on our schedule and covers initial project planning and materials ordering."
+      },
+      {
+        "title": "After Removal",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "After Underlayment",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "Due at Completion",
+        "subtitle": "",
+        "kind": "balance",
+        "value": null,
+        "display": "",
+        "description": "Due upon completion of all work, final inspection and your 100% satisfaction."
+      }
+    ],
+    "photos": {
+      "cover-aerial": null,
+      "warranty-header": null,
+      "condition-1": null,
+      "condition-2": null,
+      "condition-3": null,
+      "condition-4": null,
+      "condition-5": null,
+      "condition-6": null,
+      "condition-7": null,
+      "diagram": null,
+      "conditions-header": null,
+      "scope-header": null,
+      "findings": null,
+      "service-decking": null,
+      "product-decking": null,
+      "service-roofing": null,
+      "product-roofing": null,
+      "service-ventilation": null,
+      "product-ventilation": null
+    },
+    "captions": {
+      "cover-aerial": "Cover property aerial",
+      "warranty-header": "Warranty header property",
+      "condition-1": "Photo 1",
+      "condition-2": "Photo 2",
+      "condition-3": "Photo 3",
+      "condition-4": "Photo 4",
+      "condition-5": "Photo 5",
+      "condition-6": "Photo 6",
+      "condition-7": "Photo 7",
+      "diagram": "Annotated aerial diagram",
+      "conditions-header": "Conditions header panorama",
+      "scope-header": "Scope header property",
+      "findings": "EXISTING ALUMINUM TILE OVER\nWOOD SHAKE SYSTEM",
+      "service-decking": "Decking service image",
+      "product-decking": "Decking product image",
+      "service-roofing": "Roofing service image",
+      "product-roofing": "Roofing product image",
+      "service-ventilation": "Ventilation service image",
+      "product-ventilation": "Ventilation product image"
+    },
+    "pricingMode": "components",
+    "selectedServiceIds": [],
+    "total": null,
+    "wizardStep": 0,
+    "branding": {}
+  },
+  "photoSlots": [
+    {
+      "id": "cover-aerial",
+      "label": "Cover property aerial",
+      "page": 1,
+      "aspectRatio": 2.535632183908046,
+      "fit": "cover"
+    },
+    {
+      "id": "warranty-header",
+      "label": "Warranty header property",
+      "page": 4,
+      "aspectRatio": 1.540084388185654,
+      "clipPath": "polygon(15% 0,100% 0,83% 100%,0 100%)",
+      "fit": "cover"
+    },
+    {
+      "id": "condition-1",
+      "label": "Photo 1",
+      "page": 3,
+      "aspectRatio": 1.6018957345971565,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-2",
+      "label": "Photo 2",
+      "page": 3,
+      "aspectRatio": 1.6018957345971565,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-3",
+      "label": "Photo 3",
+      "page": 3,
+      "aspectRatio": 1.6018957345971565,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-4",
+      "label": "Photo 4",
+      "page": 3,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-5",
+      "label": "Photo 5",
+      "page": 3,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-6",
+      "label": "Photo 6",
+      "page": 3,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "condition-7",
+      "label": "Photo 7",
+      "page": 3,
+      "aspectRatio": 1.132701421800948,
+      "fit": "cover"
+    },
+    {
+      "id": "diagram",
+      "label": "Annotated aerial diagram",
+      "page": 3,
+      "aspectRatio": 1.148936170212766,
+      "fit": "contain"
+    },
+    {
+      "id": "conditions-header",
+      "label": "Conditions header panorama",
+      "page": 3,
+      "aspectRatio": 7.3,
+      "fit": "cover"
+    },
+    {
+      "id": "scope-header",
+      "label": "Scope header property",
+      "page": 2,
+      "aspectRatio": 4.483739837398374,
+      "fit": "cover"
+    },
+    {
+      "id": "findings",
+      "label": "Inspection finding close-up",
+      "page": 2,
+      "aspectRatio": 2.4183673469387754,
+      "fit": "cover"
+    },
+    {
+      "id": "service-decking",
+      "label": "Decking service image",
+      "page": 2,
+      "aspectRatio": 2.4814814814814814,
+      "fit": "cover"
+    },
+    {
+      "id": "product-decking",
+      "label": "Decking product image",
+      "page": 2,
+      "aspectRatio": 1.1384615384615384,
+      "fit": "contain"
+    },
+    {
+      "id": "service-roofing",
+      "label": "Roofing service image",
+      "page": 2,
+      "aspectRatio": 2.4814814814814814,
+      "fit": "cover"
+    },
+    {
+      "id": "product-roofing",
+      "label": "Roofing product image",
+      "page": 2,
+      "aspectRatio": 1.1384615384615384,
+      "fit": "contain"
+    },
+    {
+      "id": "service-ventilation",
+      "label": "Ventilation service image",
+      "page": 2,
+      "aspectRatio": 2.4814814814814814,
+      "fit": "cover"
+    },
+    {
+      "id": "product-ventilation",
+      "label": "Ventilation product image",
+      "page": 2,
+      "aspectRatio": 1.1384615384615384,
+      "fit": "contain"
+    }
+  ]
+}

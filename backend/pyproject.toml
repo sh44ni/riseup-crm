@@ -21,15 +21,18 @@ dependencies = [
     "redis[hiredis]==5.2.1",
     "arq==0.26.1",
     # S3 / MinIO object storage
-    "aioboto3==15.5.0",
+    "boto3==1.40.61",
     "pillow==11.1.0",
     # Security & passwords
-    "passlib[argon2,bcrypt]==1.7.4",
+    "argon2-cffi==25.1.0",
+    "bcrypt==5.0.0",
     # PDF generation engine & templates
     "playwright==1.51.0",
     "jinja2==3.1.5",
+    "pypdf==6.14.2",
     "tzdata==2026.5",
     "structlog==26.1.0",
+    "openai==3.60.0",
 ]
 
 [dependency-groups]
@@ -47,6 +50,7 @@ dev = [
     "bandit==1.9.4",
     "respx>=0.22.0",
     "fakeredis>=2.27.0",
+    "pypdfium2==4.30.0",
 ]
 
 [tool.uv]

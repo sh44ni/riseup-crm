@@ -1,12 +1,13 @@
-import bcrypt
 import secrets
 import time
-from typing import Optional
-from fastapi import Request, HTTPException, status, Depends
+
+import bcrypt
 import orjson
+from fastapi import HTTPException, Request, status
 
 from app.core.config import settings
-from app.core.redis import cache_get, cache_set, cache_delete, check_rate_limit
+from app.core.redis import cache_delete, cache_get, cache_set, check_rate_limit
+
 
 async def verify_seedphrase(seedphrase: str, client_ip: str = "unknown") -> bool:
     """
@@ -53,7 +54,7 @@ def _prune_dev_sessions():
         for k, _ in oldest:
             _in_memory_dev_sessions.pop(k, None)
 
-async def create_developer_session(ip_address: Optional[str] = None) -> str:
+async def create_developer_session(ip_address: str | None = None) -> str:
     """Generate and store a secure 12-hour developer session in Redis with in-memory fallback."""
     _prune_dev_sessions()
     token = secrets.token_hex(32)

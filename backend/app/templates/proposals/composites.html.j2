@@ -1,0 +1,32 @@
+{% import 'primitives.html.j2' as p with context %}
+{% macro header(company, property, assets, variant='compact', src='') -%}
+<header class="document-header {{ variant }}"><div class="header-lockup"><img src="{{ assets.logo_dark if variant == 'promotional' else assets.logo_light }}" alt="{{ company.name }}"><div class="header-context"><span class="eyebrow">PROJECT PROPOSAL</span>{% if property.address %}<strong>{{ property.address }}</strong>{% endif %}{% if company.phone %}<span>{{ company.phone }}</span>{% endif %}</div></div>{% if src %}<div class="header-photo"><img src="{{ src }}" alt="Property overview"></div>{% endif %}</header>
+{%- endmacro %}
+
+{% macro service_card(service, amount, number, src='', policies=[], variant='image', original=none, crop={}, included=false) -%}
+<section class="service-card {{ variant }}" data-component-id="service-{{ service.id }}"><div class="service-card-title"><span>{{ '%02d'|format(number) }}</span><div><div class="eyebrow">{{ service.subtitle if service.subtitle is defined else 'DEFINED PROJECT SCOPE' }}</div><h3>{{ service.title }}</h3></div></div>{% if src %}{{ p.photo(src,crop.get('caption','') if crop.get('origin') in ['manufacturer','stock'] else '','plain',170 if variant != 'compact' else 115,crop) }}{% endif %}<div class="service-body">{{ p.checklist(service.scope) }}{% if service.materials %}<div class="material-callout"><span class="eyebrow">MATERIALS &amp; ALLOWANCES</span><p>{% for item in service.materials %}{{ item.text if item.text is defined else item }}{{ ' · ' if not loop.last else '' }}{% endfor %}</p></div>{% endif %}{% for field,label in [('inclusions','PROJECT INCLUSIONS'),('exclusions','EXCLUSIONS & CONDITIONS')] %}{% if service[field] %}<div class="scope-conditions {{ field }}"><div class="eyebrow">{{ label }}</div>{{ p.checklist(service[field],'neutral' if field == 'exclusions' else 'check') }}</div>{% endif %}{% endfor %}</div><div class="service-price">{% if included and amount is none %}<div class="investment"><div class="eyebrow">PACKAGE SCOPE</div><strong>{{ included if included is string else 'Included in selected package' }}</strong></div>{% else %}{{ p.price(amount,'OPTIONAL UPGRADE' if service.subtitle|default('') == 'OPTIONAL UPGRADE' else 'ALTERNATIVE INVESTMENT' if service.subtitle|default('') == 'ALTERNATIVE PROJECT SCOPE' else 'SERVICE INVESTMENT',original,(service.quantity ~ ' ' ~ service.unit ~ ' × ' ~ (service.unitPriceCents|money)) if service.pricingModel|default('fixed') == 'per_unit' else '') }}{% endif %}</div><div class="service-warranty">{% for policy in policies %}<span>{{ policy.title }}{% if policy.durationMonths is not none %} · {{ (policy.durationMonths|duration)|join(' ') }}{% endif %}</span>{% else %}<span>{{ "No service warranty included." if service.noWarrantyConfirmed|default(false) else "Warranty confirmation needed." }}</span>{% endfor %}</div></section>
+{%- endmacro %}
+
+{% macro inspection(title, findings, src='', confirmed=true) -%}
+<section class="inspection-panel"><div class="inspection-copy"><div class="eyebrow">{{ 'CONFIRMED INSPECTION FINDINGS' if confirmed else 'INSPECTION NOTES · CONFIRMATION NEEDED' }}</div><h3>{{ title }}</h3>{{ p.checklist(findings) }}</div>{% if src %}{{ p.photo(src,'Documented condition','plain',165) }}{% endif %}</section>
+{%- endmacro %}
+
+{% macro gallery(images, columns=2, height=155) -%}
+{% if images %}<section class="evidence-grid" style="--gallery-columns:{{ columns }}">{% for image in images %}{{ p.photo(image.src,image.caption,'plain',height,image) }}{% endfor %}</section>{% endif %}
+{%- endmacro %}
+
+{% macro warranty_panel(policy) -%}
+<section class="warranty-panel">{{ p.warranty(policy) }}<div><div class="eyebrow">{{ 'PROJECT COVERAGE' if policy.approved else 'TERMS REQUIRE CONFIRMATION' }}</div><h3>{{ policy.title }}</h3>{{ p.checklist(policy.terms) }}</div></section>
+{%- endmacro %}
+
+{% macro payment_schedule(milestones, amounts) -%}
+<section class="payment-panel"><div class="payment-grid" style="--payment-columns:{{ 1 if milestones|length == 1 else 2 if milestones|length == 2 else 3 if milestones|length == 3 else 4 }}">{% for item in milestones %}{{ p.milestone('%02d'|format(loop.index),item.title,amounts.get(item.id),item.trigger) }}{% endfor %}</div></section>
+{%- endmacro %}
+
+{% macro financing(notes) -%}
+{% if notes %}<section class="financing-panel"><div class="eyebrow">PAYMENT &amp; FINANCING INFORMATION</div>{% for note in notes %}<p>{{ note.text if note.text is defined else note }}</p>{% endfor %}</section>{% endif %}
+{%- endmacro %}
+
+{% macro investment(offer, total, services, amounts, selected=false, breakdown={}) -%}
+<section class="offer-panel"><div class="offer-heading"><span class="eyebrow">{{ 'SELECTED PROJECT' if selected else 'ALTERNATIVE OFFER' }}</span><h3>{{ offer.title }}</h3></div><dl>{% for service in services %}<div><dt>{{ service.title }}{% if service.id in offer.optionalServiceIds|default([]) %} · selected upgrade{% endif %}</dt><dd>{% if amounts.get(service.id) is none and offer.pricingBasis == 'package' and service.id in offer.serviceIds %}Included{% else %}{{ amounts.get(service.id)|money }}{% endif %}</dd></div>{% endfor %}{% if breakdown.get('discountCents') %}<div><dt>Confirmed offer discount</dt><dd>−{{ breakdown.discountCents|money }}</dd></div>{% endif %}{% if breakdown.get('taxCents') %}<div><dt>Tax</dt><dd>{{ breakdown.taxCents|money }}</dd></div>{% endif %}</dl>{{ p.price(total,'PACKAGE INVESTMENT' if offer.pricingBasis == 'package' else 'TOTAL INVESTMENT') }}</section>
+{%- endmacro %}

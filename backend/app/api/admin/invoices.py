@@ -1,58 +1,64 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timezone, timedelta
-from pydantic import BaseModel, Field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 import orjson
-import os
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import require_permission, has_permission
-from app.services.sync import find_or_create_client, recalculate_client_stats
-from app.services.pdf_generator import generate_invoice_pdf, save_invoice_pdf_file, render_invoice_html
-from app.services.email_service import send_invoice_email
 from app.core.logger import get_logger
+from app.core.permissions import (
+    check_resource_access,
+    get_permission_scope,
+    require_permission,
+)
+from app.services.email_service import send_invoice_email
+from app.services.pdf_generator import (
+    generate_invoice_pdf,
+    save_invoice_pdf_file,
+)
+from app.services.sync import recalculate_client_stats
 
 logger = get_logger(__name__)
 
 router = APIRouter()
 
 class CreateClientInvoicePayload(BaseModel):
-    clientId: Optional[int] = None
-    jobId: Optional[int] = None
-    estimateId: Optional[int] = None
-    invoiceNumber: Optional[str] = None
-    milestoneName: Optional[str] = "Roofing Scope & Services"
-    amount: Optional[float] = None
-    dueDate: Optional[str] = None
-    paymentTerms: Optional[str] = "Due Upon Receipt"
-    lineItems: Optional[List[Dict[str, Any]]] = None
-    notes: Optional[str] = None
-    status: Optional[str] = "pending"
+    clientId: int | None = None
+    jobId: int | None = None
+    estimateId: int | None = None
+    invoiceNumber: str | None = None
+    milestoneName: str | None = "Roofing Scope & Services"
+    amount: float | None = None
+    dueDate: str | None = None
+    paymentTerms: str | None = "Due Upon Receipt"
+    lineItems: list[dict[str, Any]] | None = None
+    notes: str | None = None
+    status: str | None = "pending"
     # Invoice v2: dynamic totals & payment options
-    taxRate: Optional[float] = 0.0              # percent, applied to taxable items only
-    discountType: Optional[str] = "flat"        # "flat" | "percent"
-    discountValue: Optional[float] = 0.0
-    depositAmount: Optional[float] = 0.0
-    acceptedMethods: Optional[List[Any]] = None  # [{type, name?, fields:[{label,value}]}] (legacy: ["check", ...])
-    paymentInstructions: Optional[str] = None
+    taxRate: float | None = 0.0              # percent, applied to taxable items only
+    discountType: str | None = "flat"        # "flat" | "percent"
+    discountValue: float | None = 0.0
+    depositAmount: float | None = 0.0
+    acceptedMethods: list[Any] | None = None  # [{type, name?, fields:[{label,value}]}] (legacy: ["check", ...])
+    paymentInstructions: str | None = None
 
 
 def compute_invoice_totals(
-    line_items: List[Dict[str, Any]],
+    line_items: list[dict[str, Any]],
     tax_rate: float = 0.0,
     discount_type: str = "flat",
     discount_value: float = 0.0,
     deposit: float = 0.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Authoritative server-side invoice math (the client's numbers are never trusted).
     Discount-type rows are always negative credits; tax applies only to taxable
     non-discount rows (after the invoice-level discount is spread proportionally).
     """
-    cleaned: List[Dict[str, Any]] = []
+    cleaned: list[dict[str, Any]] = []
     gross = 0.0
     taxable_gross = 0.0
     line_credits = 0.0
@@ -111,12 +117,12 @@ ACCEPTED_METHOD_LABELS = {
 }
 
 
-def normalize_payment_methods(raw: Any) -> List[Dict[str, Any]]:
+def normalize_payment_methods(raw: Any) -> list[dict[str, Any]]:
     """
     Accepts the v2 shape [{type, name?, fields:[{label,value}]}] as well as legacy
     ["check", "zelle"] string lists, and returns a cleaned, size-limited list.
     """
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for entry in (raw or [])[:12]:
         if isinstance(entry, str):
             entry = {"type": entry, "fields": []}
@@ -130,7 +136,7 @@ def normalize_payment_methods(raw: Any) -> List[Dict[str, Any]]:
             value = str(f.get("value") or "").strip()[:300]
             if label and value:
                 fields.append({"label": label, "value": value})
-        item: Dict[str, Any] = {"type": entry["type"], "fields": fields}
+        item: dict[str, Any] = {"type": entry["type"], "fields": fields}
         name = str(entry.get("name") or "").strip()[:60]
         if entry["type"] == "other" and name:
             item["name"] = name
@@ -138,7 +144,7 @@ def normalize_payment_methods(raw: Any) -> List[Dict[str, Any]]:
     return out
 
 
-def _pdf_extras(inv: Dict[str, Any]) -> Dict[str, Any]:
+def _pdf_extras(inv: dict[str, Any]) -> dict[str, Any]:
     """Extra v2 fields shared by the render and send endpoints."""
     methods = inv.get("accepted_methods") or []
     if isinstance(methods, str):
@@ -167,20 +173,45 @@ def _pdf_extras(inv: Dict[str, Any]) -> Dict[str, Any]:
 class RecordPaymentPayload(BaseModel):
     amount: float = Field(..., gt=0)
     paymentMethod: str = "check"
-    transactionId: Optional[str] = None
-    notes: Optional[str] = None
-    paymentDate: Optional[str] = None
+    transactionId: str | None = None
+    notes: str | None = None
+    paymentDate: str | None = None
 
 class SendInvoicePayload(BaseModel):
-    customerEmail: Optional[str] = None
-    customerName: Optional[str] = None
-    customMessage: Optional[str] = None
+    customerEmail: str | None = None
+    customerName: str | None = None
+    customMessage: str | None = None
+
+
+async def _assert_invoice_access(db: AsyncSession, inv: dict[str, Any], user: Any, perm: str = "finances.view") -> None:
+    scope = get_permission_scope(user, perm) or get_permission_scope(user, "finances.view")
+    if scope not in ("own", "assigned"):
+        return
+    if inv.get("client_id"):
+        c_row = (
+            await db.execute(
+                text("SELECT acquired_by_user_id, assigned_to_user_id FROM clients WHERE id = :cid"),
+                {"cid": inv["client_id"]},
+            )
+        ).first()
+        if c_row and check_resource_access(user, perm, creator_id=c_row[0], assigned_id=c_row[1]):
+            return
+    if inv.get("job_id"):
+        j_row = (
+            await db.execute(
+                text("SELECT created_by FROM jobs WHERE id = :jid"),
+                {"jid": inv["job_id"]},
+            )
+        ).first()
+        if j_row and check_resource_access(user, perm, creator_id=j_row[0]):
+            return
+    raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this invoice")
 
 
 @router.get("/clients/{client_id}/invoices")
 async def list_client_invoices(
     client_id: int,
-    user: Dict[str, Any] = Depends(require_permission("finances.view")),
+    user: dict[str, Any] = Depends(require_permission("finances.view")),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -230,7 +261,7 @@ async def list_client_invoices(
 async def create_client_invoice(
     client_id: int,
     payload: CreateClientInvoicePayload,
-    user: Dict[str, Any] = Depends(require_permission("finances.edit")),
+    user: dict[str, Any] = Depends(require_permission("finances.edit")),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -268,7 +299,7 @@ async def create_client_invoice(
     due_date = payload.dueDate
     if not due_date:
         terms_lower = (payload.paymentTerms or "").lower()
-        today = datetime.now(timezone.utc)
+        today = datetime.now(UTC)
         if "30" in terms_lower:
             due_date = (today + timedelta(days=30)).strftime("%Y-%m-%d")
         elif "15" in terms_lower:
@@ -279,7 +310,7 @@ async def create_client_invoice(
             due_date = today.strftime("%Y-%m-%d")
 
     # Sequential invoice number generation if not manually provided
-    year = datetime.now(timezone.utc).year
+    year = datetime.now(UTC).year
     invoice_number = payload.invoiceNumber
     if not invoice_number:
         try:
@@ -369,7 +400,7 @@ async def create_client_invoice(
 @router.get("/invoices/{invoice_id}")
 async def get_invoice_detail(
     invoice_id: int,
-    user: Dict[str, Any] = Depends(require_permission("finances.view")),
+    user: dict[str, Any] = Depends(require_permission("finances.view")),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -389,6 +420,7 @@ async def get_invoice_detail(
     if not row:
         raise HTTPException(status_code=404, detail="Invoice not found")
     inv = dict(row._mapping)
+    await _assert_invoice_access(db, inv, user, "finances.view")
 
     # Get payments for this invoice
     p_res = await db.execute(text("""
@@ -414,7 +446,7 @@ async def get_invoice_detail(
 @router.get("/invoices/{invoice_id}/render-pdf")
 async def render_invoice_pdf_endpoint(
     invoice_id: int,
-    user: Dict[str, Any] = Depends(require_permission("finances.view")),
+    user: dict[str, Any] = Depends(require_permission("finances.view")),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -434,6 +466,7 @@ async def render_invoice_pdf_endpoint(
     if not row:
         raise HTTPException(status_code=404, detail="Invoice not found")
     inv = dict(row._mapping)
+    await _assert_invoice_access(db, inv, user, "finances.view")
 
     # Get total paid
     p_res = await db.execute(text("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE invoice_id = :id AND status = 'completed'"), {"id": invoice_id})
@@ -486,7 +519,7 @@ async def render_invoice_pdf_endpoint(
     elif created_dt:
         date_str = str(created_dt).split("T")[0]
     else:
-        date_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
+        date_str = datetime.now(UTC).strftime("%B %d, %Y")
 
     due_dt = inv.get("due_date")
     if hasattr(due_dt, "strftime"):
@@ -517,7 +550,7 @@ async def render_invoice_pdf_endpoint(
         saved_url = save_invoice_pdf_file(inv["invoice_number"], pdf_bytes)
     except Exception as e:
         logger.exception("Failed to render invoice PDF (id=%s): %s", invoice_id, e)
-        raise HTTPException(status_code=500, detail=f"Invoice PDF generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Invoice PDF generation failed.")
 
     await db.execute(text("UPDATE invoices SET pdf_url = :url, updated_at = NOW() WHERE id = :id"), {"url": saved_url, "id": invoice_id})
     await db.commit()
@@ -528,8 +561,8 @@ async def render_invoice_pdf_endpoint(
 @router.post("/invoices/{invoice_id}/send")
 async def send_invoice_email_endpoint(
     invoice_id: int,
-    payload: Optional[SendInvoicePayload] = None,
-    user: Dict[str, Any] = Depends(require_permission("finances.edit")),
+    payload: SendInvoicePayload | None = None,
+    user: dict[str, Any] = Depends(require_permission("finances.edit")),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -549,6 +582,7 @@ async def send_invoice_email_endpoint(
     if not row:
         raise HTTPException(status_code=404, detail="Invoice not found")
     inv = dict(row._mapping)
+    await _assert_invoice_access(db, inv, user, "finances.edit")
 
     recipient = (payload.customerEmail if payload and payload.customerEmail else None) or inv.get("client_email")
     if not recipient:
@@ -604,7 +638,7 @@ async def send_invoice_email_endpoint(
     elif created_dt:
         date_str = str(created_dt).split("T")[0]
     else:
-        date_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
+        date_str = datetime.now(UTC).strftime("%B %d, %Y")
 
     due_dt = inv.get("due_date")
     if hasattr(due_dt, "strftime"):
@@ -636,7 +670,7 @@ async def send_invoice_email_endpoint(
         saved_url = save_invoice_pdf_file(inv["invoice_number"], pdf_bytes)
     except Exception as e:
         logger.exception("Failed to generate invoice PDF for email (id=%s): %s", invoice_id, e)
-        raise HTTPException(status_code=500, detail=f"Invoice PDF generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Invoice PDF generation failed.")
 
     # Send Email
     email_res = await send_invoice_email(
@@ -691,17 +725,18 @@ async def send_invoice_email_endpoint(
 async def record_invoice_payment(
     invoice_id: int,
     payload: RecordPaymentPayload,
-    user: Dict[str, Any] = Depends(require_permission("finances.edit")),
+    user: dict[str, Any] = Depends(require_permission("finances.edit")),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Record a payment against an invoice, automatically updating remaining balance and status.
     """
-    res = await db.execute(text("SELECT * FROM invoices WHERE id = :id"), {"id": invoice_id})
+    res = await db.execute(text("SELECT * FROM invoices WHERE id = :id FOR UPDATE"), {"id": invoice_id})
     row = res.first()
     if not row:
         raise HTTPException(status_code=404, detail="Invoice not found")
     inv = dict(row._mapping)
+    await _assert_invoice_access(db, inv, user, "finances.edit")
 
     payment_amount = float(payload.amount)
     if payment_amount <= 0:
@@ -709,8 +744,8 @@ async def record_invoice_payment(
 
     try:
         pay_dt = (
-            datetime.strptime(payload.paymentDate[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            if payload.paymentDate else datetime.now(timezone.utc)
+            datetime.strptime(payload.paymentDate[:10], "%Y-%m-%d").replace(tzinfo=UTC)
+            if payload.paymentDate else datetime.now(UTC)
         )
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid payment date format (expected YYYY-MM-DD)")
@@ -750,8 +785,20 @@ async def record_invoice_payment(
         WHERE id = :id
     """), {"bal": new_balance, "st": new_status, "id": invoice_id})
 
-    # Log client activity
-    if inv.get("client_id"):
+    # Log client activity and recalculate client stats
+    resolved_cid = inv.get("client_id")
+    if not resolved_cid and inv.get("job_id"):
+        j_cid_row = (await db.execute(
+            text("SELECT client_id FROM jobs WHERE id = :jid"),
+            {"jid": inv["job_id"]},
+        )).first()
+        if j_cid_row and j_cid_row[0]:
+            resolved_cid = int(j_cid_row[0])
+            await db.execute(
+                text("UPDATE invoices SET client_id = :cid WHERE id = :id"),
+                {"cid": resolved_cid, "id": invoice_id},
+            )
+    if resolved_cid:
         await db.execute(
             text("""
                 INSERT INTO activities (
@@ -761,7 +808,7 @@ async def record_invoice_payment(
                 )
             """),
             {
-                "cid": inv["client_id"],
+                "cid": resolved_cid,
                 "title": f"Payment Received: ${payment_amount:,.2f} ({payload.paymentMethod.upper()})",
                 "desc": f"Payment of ${payment_amount:,.2f} applied to invoice {inv['invoice_number']}. Remaining balance: ${new_balance:,.2f}.",
                 "pby": user.get("name") or "Staff",
@@ -769,7 +816,8 @@ async def record_invoice_payment(
                 "uname": user.get("name") or "Staff",
             }
         )
-        await recalculate_client_stats(db, inv["client_id"])
+        await recalculate_client_stats(db, int(resolved_cid))
+
 
     await db.commit()
 
@@ -788,17 +836,18 @@ async def record_invoice_payment(
 @router.delete("/invoices/{invoice_id}")
 async def delete_invoice(
     invoice_id: int,
-    user: Dict[str, Any] = Depends(require_permission("finances.edit")),
+    user: dict[str, Any] = Depends(require_permission("finances.edit")),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Delete or void an invoice.
     """
-    res = await db.execute(text("SELECT * FROM invoices WHERE id = :id"), {"id": invoice_id})
+    res = await db.execute(text("SELECT * FROM invoices WHERE id = :id FOR UPDATE"), {"id": invoice_id})
     row = res.first()
     if not row:
         raise HTTPException(status_code=404, detail="Invoice not found")
     inv = dict(row._mapping)
+    await _assert_invoice_access(db, inv, user, "finances.edit")
 
     await db.execute(text("DELETE FROM invoices WHERE id = :id"), {"id": invoice_id})
     if inv.get("client_id"):

@@ -1,8 +1,10 @@
 from arq.connections import RedisSettings
 from arq.cron import cron
+
 from app.core.config import settings
-from app.tasks.review_tasks import cron_sync_all_reviews
 from app.tasks.image_tasks import process_photo_optimization
+from app.tasks.review_tasks import cron_sync_all_reviews
+
 
 def get_worker_redis_settings(url: str) -> RedisSettings:
     try:

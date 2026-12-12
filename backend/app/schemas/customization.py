@@ -5,7 +5,7 @@ uploaded files (``/static/uploads/...``) or http(s) URLs; ``data:`` / ``javascri
 URIs are rejected so a customization can never carry an active payload.
 """
 import re
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -14,14 +14,18 @@ MAX_IMAGE_URL_LENGTH = 2048
 SLOT_QUOTE = "quote_banner"
 SLOT_WEATHER = "weather_widget"
 SLOT_SIDEBAR = "sidebar"
+SLOT_VIEW_MODES = "view_modes"
 SLOT_HERO_ALL = "hero:all"
 HERO_PAGE_PREFIX = "hero:"
 
 _HERO_PAGE_RE = re.compile(r"^hero:[a-z0-9][a-z0-9_-]{0,39}$")
-_FIXED_SLOTS = {SLOT_QUOTE, SLOT_WEATHER, SLOT_SIDEBAR}
+_FIXED_SLOTS = {SLOT_QUOTE, SLOT_WEATHER, SLOT_SIDEBAR, SLOT_VIEW_MODES}
+_VIEW_MODE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9:_-]{0,47}$")
+_ALLOWED_VIEW_MODES = {"table", "cards", "list", "kanban", "timeline", "calendar"}
+_MAX_VIEW_MODES = 32
 
 
-def slot_type(slot_key: str) -> Optional[str]:
+def slot_type(slot_key: str) -> str | None:
     """Return the slot family ('hero_all', 'hero_page', 'quote_banner', ...) or None if invalid."""
     if slot_key == SLOT_HERO_ALL:
         return "hero_all"
@@ -32,7 +36,7 @@ def slot_type(slot_key: str) -> Optional[str]:
     return None
 
 
-def validate_image_url(value: Optional[str]) -> Optional[str]:
+def validate_image_url(value: str | None) -> str | None:
     """Allow empty, uploaded files, or http(s) URLs. Reject everything else."""
     if value is None:
         return None
@@ -60,15 +64,15 @@ class HeroConfig(_Strict):
     ``apply_to_all`` is a save-time instruction, never stored.
     """
 
-    image_url: Optional[str] = None
-    zoom: Optional[int] = Field(None, ge=100, le=250)
-    position_x: Optional[int] = Field(None, ge=0, le=100)
-    position_y: Optional[int] = Field(None, ge=0, le=100)
-    opacity: Optional[int] = Field(None, ge=30, le=100)
-    overlay_strength: Optional[int] = Field(None, ge=0, le=100)
-    eyebrow: Optional[str] = Field(None, max_length=80)
-    title: Optional[str] = Field(None, max_length=60)
-    subtitle: Optional[str] = Field(None, max_length=160)
+    image_url: str | None = None
+    zoom: int | None = Field(None, ge=100, le=250)
+    position_x: int | None = Field(None, ge=0, le=100)
+    position_y: int | None = Field(None, ge=0, le=100)
+    opacity: int | None = Field(None, ge=30, le=100)
+    overlay_strength: int | None = Field(None, ge=0, le=100)
+    eyebrow: str | None = Field(None, max_length=80)
+    title: str | None = Field(None, max_length=60)
+    subtitle: str | None = Field(None, max_length=160)
 
     _check_image = field_validator("image_url")(validate_image_url)
 
@@ -80,8 +84,8 @@ class HeroSaveRequest(HeroConfig):
 class QuoteSlide(_Strict):
     id: str = Field(..., min_length=1, max_length=64)
     image_url: str = Field(..., max_length=MAX_IMAGE_URL_LENGTH)
-    title: Optional[str] = Field(None, max_length=128)
-    alt_text: Optional[str] = Field(None, max_length=256)
+    title: str | None = Field(None, max_length=128)
+    alt_text: str | None = Field(None, max_length=256)
 
     _check_image = field_validator("image_url")(validate_image_url)
 
@@ -89,19 +93,19 @@ class QuoteSlide(_Strict):
 class QuoteBannerConfig(_Strict):
     mode: Literal["single", "slideshow"] = "single"
     single_image_url: str = ""
-    slides: List[QuoteSlide] = Field(default_factory=list, max_length=20)
+    slides: list[QuoteSlide] = Field(default_factory=list, max_length=20)
     autoplay: bool = True
     slide_duration: int = Field(5, ge=2, le=60)
     transition_effect: Literal["fade", "slide"] = "fade"
     card_height: Literal["compact", "balanced", "tall"] = "balanced"
     image_fit: Literal["cover", "contain"] = "cover"
-    link_url: Optional[str] = Field(None, max_length=2048)
+    link_url: str | None = Field(None, max_length=2048)
 
     _check_image = field_validator("single_image_url")(validate_image_url)
 
     @field_validator("link_url")
     @classmethod
-    def _check_link(cls, v: Optional[str]) -> Optional[str]:
+    def _check_link(cls, v: str | None) -> str | None:
         if v is None:
             return None
         v = v.strip()
@@ -132,13 +136,13 @@ class WeatherConfig(_Strict):
     image_opacity: int = Field(95, ge=40, le=100)
     overlay_strength: int = Field(45, ge=0, le=90)
     temp_unit: Literal["F", "C"] = "F"
-    text_colors: Dict[str, str] = Field(default_factory=dict)
+    text_colors: dict[str, str] = Field(default_factory=dict)
 
     _check_image = field_validator("custom_image")(validate_image_url)
 
     @field_validator("text_colors")
     @classmethod
-    def _check_colors(cls, v: Dict[str, str]) -> Dict[str, str]:
+    def _check_colors(cls, v: dict[str, str]) -> dict[str, str]:
         for key, color in v.items():
             if key not in WEATHER_COLOR_KEYS:
                 raise ValueError(f"Unknown colour setting '{key}'")
@@ -153,16 +157,37 @@ class SidebarConfig(_Strict):
     _check_image = field_validator("photo_url")(validate_image_url)
 
 
+class ViewModesConfig(_Strict):
+    modes: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("modes")
+    @classmethod
+    def _check_modes(cls, v: dict[str, str]) -> dict[str, str]:
+        if len(v) > _MAX_VIEW_MODES:
+            raise ValueError(f"At most {_MAX_VIEW_MODES} view mode entries are allowed")
+        normalized: dict[str, str] = {}
+        for raw_key, raw_mode in v.items():
+            key = raw_key.strip().lower()
+            mode = raw_mode.strip().lower()
+            if not _VIEW_MODE_KEY_RE.match(key):
+                raise ValueError(f"Invalid view mode key '{raw_key}'")
+            if mode not in _ALLOWED_VIEW_MODES:
+                raise ValueError(f"Invalid view mode '{raw_mode}'")
+            normalized[key] = mode
+        return normalized
+
+
 _CONFIG_MODELS = {
     "hero_all": HeroConfig,
     "hero_page": HeroConfig,
     SLOT_QUOTE: QuoteBannerConfig,
     SLOT_WEATHER: WeatherConfig,
     SLOT_SIDEBAR: SidebarConfig,
+    SLOT_VIEW_MODES: ViewModesConfig,
 }
 
 
-def validate_slot_config(slot_key: str, raw: Dict[str, Any]) -> Dict[str, Any]:
+def validate_slot_config(slot_key: str, raw: dict[str, Any]) -> dict[str, Any]:
     """Validate ``raw`` for ``slot_key`` and return the normalized dict to store.
 
     Raises ``ValueError`` for an unknown slot and pydantic ``ValidationError`` for bad data.
@@ -183,16 +208,16 @@ def validate_slot_config(slot_key: str, raw: Dict[str, Any]) -> Dict[str, Any]:
 
 class CustomizationSlotResponse(BaseModel):
     slot_key: str
-    config: Dict[str, Any]
-    updated_at: Optional[str] = None
+    config: dict[str, Any]
+    updated_at: str | None = None
 
 
 class CustomizationsMapResponse(BaseModel):
     success: bool = True
-    data: Dict[str, Dict[str, Any]]
+    data: dict[str, dict[str, Any]]
 
 
 class CustomizationSaveResponse(BaseModel):
     success: bool = True
-    data: Dict[str, Dict[str, Any]]
+    data: dict[str, dict[str, Any]]
     message: str = "Customization saved"

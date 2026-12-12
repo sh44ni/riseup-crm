@@ -1,5 +1,4 @@
-from typing import Dict, List, Any, Optional
-from math import floor, ceil
+from typing import Any
 
 ROOFING_MATERIALS = [
     {
@@ -49,7 +48,7 @@ ROOFING_MATERIALS = [
     },
 ]
 
-PITCH_MULTIPLIERS: Dict[str, float] = {
+PITCH_MULTIPLIERS: dict[str, float] = {
     "4:12": 1.0,
     "5:12": 1.03,
     "6:12": 1.07,
@@ -59,19 +58,19 @@ PITCH_MULTIPLIERS: Dict[str, float] = {
     "10:12+": 1.35,
 }
 
-STORY_MULTIPLIERS: Dict[int, float] = {
+STORY_MULTIPLIERS: dict[int, float] = {
     1: 1.0,
     2: 1.1,
     3: 1.25,
 }
 
-TEAROFF_COSTS_PER_SQ: Dict[int, int] = {
+TEAROFF_COSTS_PER_SQ: dict[int, int] = {
     0: 0,
     1: 45,
     2: 85,
 }
 
-DEFAULT_ADDONS: List[Dict[str, Any]] = [
+DEFAULT_ADDONS: list[dict[str, Any]] = [
     {"id": "plywood", "name": "4x8 CDX Plywood Sheathing", "unit": "sheet", "unitPrice": 95},
     {"id": "dryrot_fascia", "name": "Fascia Board / Dry Rot Repair", "unit": "LF", "unitPrice": 28},
     {"id": "gutters", "name": "Seamless 5\" Aluminum Gutters", "unit": "LF", "unitPrice": 18},
@@ -82,8 +81,8 @@ DEFAULT_ADDONS: List[Dict[str, Any]] = [
     {"id": "dumpster", "name": "Dumpster Haul-Away & Disposal", "unit": "flat", "unitPrice": 850},
 ]
 
-def calculate_roof_estimate(data: Optional[Dict[str, Any]] = None, **kwargs) -> Dict[str, Any]:
-    merged: Dict[str, Any] = {}
+def calculate_roof_estimate(data: dict[str, Any] | None = None, **kwargs) -> dict[str, Any]:
+    merged: dict[str, Any] = {}
     if data and isinstance(data, dict):
         merged.update(data)
     merged.update(kwargs)
@@ -171,7 +170,7 @@ def calculate_roof_estimate(data: Optional[Dict[str, Any]] = None, **kwargs) -> 
     }
 
 
-FALLBACK_SERVICE_RATES: Dict[str, Dict[str, Any]] = {
+FALLBACK_SERVICE_RATES: dict[str, dict[str, Any]] = {
     "residential": {
         "price_per_sqft_low": 4.00,
         "price_per_sqft_high": 6.20,
@@ -202,7 +201,7 @@ FALLBACK_SERVICE_RATES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-SERVICE_ALIAS_MAP: Dict[str, str] = {
+SERVICE_ALIAS_MAP: dict[str, str] = {
     "residential": "residential",
     "tile": "residential",
     "shingle": "residential",
@@ -228,7 +227,7 @@ SERVICE_ALIAS_MAP: Dict[str, str] = {
     "solar detach & reset (r&r)": "solar",
 }
 
-def resolve_service_slug(service_name_or_slug: Optional[str]) -> str:
+def resolve_service_slug(service_name_or_slug: str | None) -> str:
     if not service_name_or_slug:
         return "residential"
     s = service_name_or_slug.strip().lower()
@@ -239,11 +238,11 @@ def resolve_service_slug(service_name_or_slug: Optional[str]) -> str:
 
 def calculate_lead_estimated_value(
     sqft: float,
-    service_type: Optional[str] = None,
-    pitch: Optional[str] = None,
+    service_type: str | None = None,
+    pitch: str | None = None,
     stories: int = 1,
-    db_rule: Optional[Dict[str, Any]] = None
-) -> Dict[str, Any]:
+    db_rule: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """
     Computes low, high, and midpoint estimated value for a lead or deal based on roof size and service type.
     Formula:
@@ -262,6 +261,7 @@ def calculate_lead_estimated_value(
     b_low = float(rule.get("base_fee_low", 500.0))
     b_high = float(rule.get("base_fee_high", 950.0))
     term = int(rule.get("financing_term_months") or rule.get("term_months") or 60)
+    apr = float(rule.get("financing_apr") or rule.get("apr") or 0.0)
 
     pitch_mult = PITCH_MULTIPLIERS.get(str(pitch), 1.0)
     story_mult = STORY_MULTIPLIERS.get(int(stories or 1), 1.0)
@@ -270,8 +270,14 @@ def calculate_lead_estimated_value(
     low = round((b_low + (sqft * p_low)) * multiplier)
     high = round((b_high + (sqft * p_high)) * multiplier)
     midpoint = round((low + high) / 2.0)
-    monthly_low = round(low / term)
-    monthly_high = round(high / term)
+    if apr > 0:
+        r_rate = (apr / 100.0) / 12.0
+        factor = (r_rate * ((1.0 + r_rate) ** term)) / (((1.0 + r_rate) ** term) - 1.0)
+        monthly_low = round(low * factor)
+        monthly_high = round(high * factor)
+    else:
+        monthly_low = round(low / term)
+        monthly_high = round(high / term)
 
     return {
         "sqft": sqft,
@@ -283,5 +289,6 @@ def calculate_lead_estimated_value(
         "monthly_low": monthly_low,
         "monthly_high": monthly_high,
         "financing_term_months": term,
+        "financing_apr": apr,
     }
 

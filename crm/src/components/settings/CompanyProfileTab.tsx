@@ -55,7 +55,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
             href="https://www.cslb.ca.gov"
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-bold text-[#1878B8] dark:text-sky-400 hover:underline flex items-center gap-1 shrink-0"
+            className="text-xs font-bold text-[#087CAE] dark:text-sky-400 hover:underline flex items-center gap-1 shrink-0"
           >
             <span>Verify on CSLB.ca.gov</span>
             <ExternalLink size={12} />
@@ -72,7 +72,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.licenseNumber}
               onChange={(e) => handleChange('licenseNumber', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-mono font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-mono font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
             />
             <p className="text-[10px] text-slate-400 dark:text-slate-500">Class C-39 Roofing Contractor</p>
           </div>
@@ -86,7 +86,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.licenseExpiration}
               onChange={(e) => handleChange('licenseExpiration', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
             />
             <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
               <CheckCircle2 size={11} />
@@ -103,7 +103,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.bondNumber}
               onChange={(e) => handleChange('bondNumber', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-mono text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-mono text-slate-900 dark:text-white outline-none shadow-2xs"
             />
             <p className="text-[10px] text-slate-400 dark:text-slate-500">$25,000 State Bond Filed</p>
           </div>
@@ -117,7 +117,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.workersCompPolicy}
               onChange={(e) => handleChange('workersCompPolicy', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-mono text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-mono text-slate-900 dark:text-white outline-none shadow-2xs"
             />
             <p className="text-[10px] text-slate-400 dark:text-slate-500">California State Compensation Insurance Fund</p>
           </div>
@@ -131,7 +131,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.epaLeadCert}
               onChange={(e) => handleChange('epaLeadCert', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-semibold text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-semibold text-slate-900 dark:text-white outline-none shadow-2xs"
             />
             <p className="text-[10px] text-slate-400 dark:text-slate-500">Required for pre-1978 residential roof tear-offs</p>
           </div>
@@ -143,7 +143,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
           ================================================================ */}
       <div className="light-glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs space-y-6">
         <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-white/5">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/15 to-indigo-500/20 text-[#1878B8] dark:text-sky-400 flex items-center justify-center border border-blue-300/40 dark:border-sky-500/30">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/15 to-indigo-500/20 text-[#087CAE] dark:text-sky-400 flex items-center justify-center border border-blue-300/40 dark:border-sky-500/30">
             <Building2 size={20} />
           </div>
           <div>
@@ -166,7 +166,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.legalName}
               onChange={(e) => handleChange('legalName', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
@@ -179,21 +179,21 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.dba}
               onChange={(e) => handleChange('dba', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
           {/* Oceanside HQ Address */}
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <MapPin size={12} className="text-[#1878B8] dark:text-sky-400" />
+              <MapPin size={12} className="text-[#087CAE] dark:text-sky-400" />
               <span>Oceanside Executive HQ Address</span>
             </label>
             <input
               type="text"
               value={company.hqAddress}
               onChange={(e) => handleChange('hqAddress', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
@@ -207,21 +207,21 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="text"
               value={company.yardAddress}
               onChange={(e) => handleChange('yardAddress', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
           {/* Contact Numbers */}
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Phone size={12} className="text-[#1878B8] dark:text-sky-400" />
+              <Phone size={12} className="text-[#087CAE] dark:text-sky-400" />
               <span>Public Sales & Client Line</span>
             </label>
             <input
               type="tel"
               value={company.publicPhone}
               onChange={(e) => handleChange('publicPhone', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
@@ -235,21 +235,21 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="tel"
               value={company.dispatchHotline}
               onChange={(e) => handleChange('dispatchHotline', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
           {/* Primary Inbound Email */}
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Mail size={12} className="text-[#1878B8] dark:text-sky-400" />
+              <Mail size={12} className="text-[#087CAE] dark:text-sky-400" />
               <span>Primary Business Email</span>
             </label>
             <input
               type="email"
               value={company.primaryEmail}
               onChange={(e) => handleChange('primaryEmail', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
 
@@ -263,7 +263,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
               type="url"
               value={company.websiteUrl}
               onChange={(e) => handleChange('websiteUrl', e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 text-slate-900 dark:text-white outline-none shadow-2xs"
             />
           </div>
         </div>
@@ -333,7 +333,7 @@ export function CompanyProfileTab({ company, onChange }: CompanyProfileTabProps)
         {/* Brand Assets Card */}
         <div className="light-glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-xs space-y-4">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-white/5">
-            <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-[#1878B8] dark:text-sky-400 flex items-center justify-center border border-sky-300/40 dark:border-sky-500/30">
+            <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-[#087CAE] dark:text-sky-400 flex items-center justify-center border border-sky-300/40 dark:border-sky-500/30">
               <Palette size={18} />
             </div>
             <div>

@@ -1,23 +1,23 @@
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel
 
 
 class ActivityActor(BaseModel):
-    user_id: Optional[int] = None
-    name: Optional[str] = None
-    email: Optional[str] = None
-    role: Optional[str] = None
+    user_id: int | None = None
+    name: str | None = None
+    email: str | None = None
+    role: str | None = None
     type: str = "system"
-    ip_address: Optional[str] = None
+    ip_address: str | None = None
 
 
 class ActivityRecord(BaseModel):
     type: str
-    id: Optional[str] = None
-    label: Optional[str] = None
-    client_id: Optional[int] = None
+    id: str | None = None
+    label: str | None = None
+    client_id: int | None = None
     deleted: bool = False
 
 
@@ -28,20 +28,20 @@ class ActivityEntry(BaseModel):
     action: str
     actor: ActivityActor
     record: ActivityRecord
-    changed_fields: List[str] = []
-    categories: List[str] = []
-    changes: Optional[Dict[str, Any]] = None
+    changed_fields: list[str] = []
+    categories: list[str] = []
+    changes: dict[str, Any] | None = None
 
 
 class ActivityDetail(ActivityEntry):
-    old_values: Optional[Dict[str, Any]] = None
-    new_values: Optional[Dict[str, Any]] = None
+    old_values: dict[str, Any] | None = None
+    new_values: dict[str, Any] | None = None
 
 
 class ActivityPage(BaseModel):
     success: bool = True
-    items: List[ActivityEntry]
-    next_cursor: Optional[str] = None
+    items: list[ActivityEntry]
+    next_cursor: str | None = None
 
 
 class ActivityDetailResponse(BaseModel):
@@ -51,16 +51,16 @@ class ActivityDetailResponse(BaseModel):
 
 class ActivityEmployee(BaseModel):
     user_id: int
-    name: Optional[str] = None
-    email: Optional[str] = None
+    name: str | None = None
+    email: str | None = None
 
 
 class ActivityFilterOptions(BaseModel):
     success: bool = True
-    employees: List[ActivityEmployee]
-    record_types: List[str]
-    categories: List[str]
-    actions: List[str]
+    employees: list[ActivityEmployee]
+    record_types: list[str]
+    categories: list[str]
+    actions: list[str]
 
 
 class ActivityDay(BaseModel):
@@ -82,4 +82,4 @@ class ActivitySummary(BaseModel):
     deletes: int
     security: int
     active_employees: int
-    daily: List[ActivityDay]
+    daily: list[ActivityDay]

@@ -27,14 +27,15 @@ export function CalendarSwimlanesView({
   onSelectEvent,
   onQuickSchedule,
 }: CalendarSwimlanesViewProps) {
-  const year = currentYear || 2026;
-  const month = currentMonth || 9;
+  const now = new Date();
+  const year = currentYear || now.getFullYear();
+  const month = currentMonth || now.getMonth() + 1;
   const daysInMonth = new Date(year, month, 0).getDate();
 
   const teamMembersList = teamMembers && teamMembers.length > 0 ? teamMembers : [];
 
   // Dynamic 7 days of the active week (Monday to Sunday)
-  const targetDate = new Date(year, month - 1, Math.min(selectedDay || 15, daysInMonth));
+  const targetDate = new Date(year, month - 1, Math.min(selectedDay || now.getDate(), daysInMonth));
   const dayOfWeek = targetDate.getDay(); // 0 is Sunday, 1 is Monday...
   const distanceToMonday = (dayOfWeek + 6) % 7;
   const mondayDate = new Date(targetDate);
@@ -45,10 +46,14 @@ export function CalendarSwimlanesView({
       const d = new Date(mondayDate);
       d.setDate(mondayDate.getDate() + i);
       const dayNum = d.getDate();
+      const dayMonth = d.getMonth() + 1;
+      const dayYear = d.getFullYear();
       const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-      const fullDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      const fullDateStr = `${dayYear}-${String(dayMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
       return {
         day: dayNum,
+        month: dayMonth,
+        year: dayYear,
         label: dayLabel,
         fullDateStr,
       };
@@ -67,7 +72,11 @@ export function CalendarSwimlanesView({
           e.status !== 'completed'
       );
       weekDays.forEach((w) => {
-        const dEvts = memberEvents.filter((e) => e.dayNumber === w.day || e.date === w.fullDateStr);
+        const dEvts = memberEvents.filter((e) =>
+          e.date && e.date.length >= 10
+            ? e.date.slice(0, 10) === w.fullDateStr
+            : e.dayNumber === w.day && (!e.month || e.month === w.month) && (!e.year || e.year === w.year)
+        );
         if (dEvts.length > 1) {
           count += 1;
         }
@@ -77,7 +86,7 @@ export function CalendarSwimlanesView({
   }, [teamMembersList, events, weekDays]);
 
   return (
-    <div className="bg-white/85 dark:bg-slate-900/60 light-glass-panel rounded-3xl border border-white/90 dark:border-white/10 shadow-sm p-2.5 sm:p-3.5 select-none flex flex-col h-full min-h-0 overflow-hidden space-y-2">
+    <div className="light-glass-panel glossy-sheen rounded-3xl border border-white/90 dark:border-white/10 shadow-sm p-2.5 sm:p-3.5 select-none flex flex-col h-full min-h-0 overflow-hidden space-y-2">
       {/* Swimlanes Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-white/10 shrink-0">
         <div>
@@ -127,7 +136,7 @@ export function CalendarSwimlanesView({
                   onClick={() => onSelectDay(w.day)}
                   className={`py-1 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
                     selectedDay === w.day
-                      ? 'bg-[#1878B8] text-white shadow-xs'
+                      ? 'bg-[#087CAE] text-white shadow-xs'
                       : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -180,8 +189,10 @@ export function CalendarSwimlanesView({
                   {/* 7 Day Blocks for this Member */}
                   <div className="col-span-8 grid grid-cols-7 gap-1 min-h-[46px] items-center">
                     {weekDays.map((w) => {
-                      const dayEvts = memberEvents.filter(
-                        (e) => e.dayNumber === w.day || e.date === w.fullDateStr
+                      const dayEvts = memberEvents.filter((e) =>
+                        e.date && e.date.length >= 10
+                          ? e.date.slice(0, 10) === w.fullDateStr
+                          : e.dayNumber === w.day && (!e.month || e.month === w.month) && (!e.year || e.year === w.year)
                       );
 
                       if (dayEvts.length === 0) {
@@ -252,4 +263,4 @@ export function CalendarSwimlanesView({
   );
 }
 
-export default CalendarSwimlanesView;
+

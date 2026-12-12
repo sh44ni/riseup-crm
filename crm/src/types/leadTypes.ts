@@ -1,6 +1,8 @@
 // Rise Up CRM - Unified Lead Types
 
 export interface Lead {
+  aiReviewStatus?: string | null;
+  aiReviewReason?: string | null;
   id: string | number;
   name: string;
   phone: string;
@@ -11,7 +13,7 @@ export interface Lead {
   clientId?: number | string;
   client_id?: number | string;
   service: string;
-  serviceColor: 'sky' | 'amber' | 'blue' | 'coral' | 'purple' | 'emerald';
+  serviceColor: 'sky' | 'amber' | 'blue' | 'coral' | 'purple' | 'emerald' | 'indigo';
   score?: number;
   status: 'new_lead' | 'contacted' | 'inspection_scheduled' | 'proposal_sent' | 'contract_won' | 'lost';
   stageId?: string;
@@ -45,5 +47,5 @@ export interface Lead {
   notes?: string;
 }
 
-export type LeadStatus = Lead['status'];
-export type LeadLossReason = NonNullable<Lead['lossReason']>;
+type LeadStatus = Lead['status'];
+type LeadLossReason = NonNullable<Lead['lossReason']>;

@@ -1,7 +1,10 @@
-from typing import Callable
-from fastapi import Request, HTTPException, status
-from app.core.redis import check_rate_limit
+from collections.abc import Callable
+
+from fastapi import HTTPException, Request, status
+
 from app.core.audit import get_client_ip
+from app.core.redis import check_rate_limit
+
 
 def rate_limit(namespace: str, limit: int, window_seconds: int) -> Callable:
     """

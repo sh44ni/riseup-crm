@@ -2,19 +2,29 @@ import { http, HttpResponse } from 'msw';
 
 export const leadHandlers = [
   http.get('*/api/admin/leads', () => {
-    return HttpResponse.json([
-      {
-        id: 1,
-        full_name: 'John Doe',
-        email: 'john@example.com',
-        phone: '760-555-0101',
-        pipeline_stage: 'new_leads',
-        service_type: 'Tile Roofing',
-        address: '123 Coast Hwy',
-        city: 'Oceanside',
-        zip: '92054',
+    return HttpResponse.json({
+      leads: [
+        {
+          id: 1,
+          full_name: 'John Doe',
+          email: 'john@example.com',
+          phone: '760-555-0101',
+          pipeline_stage: 'new_leads',
+          service_type: 'Tile Roofing',
+          address: '123 Coast Hwy',
+          city: 'Oceanside',
+          zip: '92054',
+        },
+      ],
+      total: 1,
+      counts: {
+        all: 1,
+        leads: 1,
+        new_clients: 0,
+        existing_clients: 0,
+        lost_leads: 0,
       },
-    ]);
+    });
   }),
 
   http.post('*/api/admin/leads', async ({ request }) => {

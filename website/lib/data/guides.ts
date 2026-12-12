@@ -37,11 +37,11 @@ export const GUIDES: Guide[] = [
   {
     slug: 'tile-roof-relay-vs-replacement',
     title: 'Tile Roof Relay vs Replacement: The Complete San Diego Guide',
-    seoTitle: 'Tile Roof Relay vs Replacement San Diego | Costs & Process Guide',
+    seoTitle: 'Tile Roof Relay vs Replacement San Diego | Rise Up',
     seoDescription: 'Discover why San Diego homeowners choose tile roof relay (lift and reset) over full replacement. Compare costs, underlayment lifespans, and 50% savings.',
     summary:
       'Concrete and Spanish clay roof tiles can last 50 to 100 years, but the asphalt felt underlayment beneath them deteriorates in just 18 to 25 years. Learn how a tile relay restores watertight security at half the cost of replacement.',
-    coverImage: 'https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/tile-roofing.jpg',
     category: 'Residential Roofing',
     publishedAt: '2026-01-10T08:00:00Z',
     updatedAt: '2026-09-01T10:00:00Z',
@@ -83,7 +83,7 @@ Once new 26-gauge galvanized or copper flashings, eave bird stops, and elevated 
         highlights: [
           'Preserves 85% to 95% of your original, structurally sound tiles.',
           'Upgrades the waterproof membrane from fragile felt to commercial-grade synthetic rubberized asphalt.',
-          'Restores roof life expectancy by 30 to 50 years at a fraction of full replacement pricing.',
+          'Restores roof life expectancy by 25+ years at a fraction of full replacement pricing.',
         ],
       },
       {
@@ -95,7 +95,7 @@ On an average 2,800-square-foot San Diego residence:
 - **Full Tile Replacement:** Involves purchasing thousands of pounds of new concrete or clay tiles, freight charges, disposal fees for heavy old tiles, and complete labor. Total cost typically ranges from **$28,000 to $52,000+**.
 - **Tile Relay (Lift & Reset):** Eliminates tile material purchases and landfill weight charges. Total investment typically ranges from **$14,000 to $24,000**.
 
-Homeowners typically save between **40% and 55%** while receiving the exact same 30-year to lifetime waterproof warranty on the underlying system.`,
+Homeowners typically save between **40% and 55%** while receiving the exact same 25-year non-prorated waterproof warranty on the underlying system.`,
       },
       {
         id: 'when-to-relay',
@@ -152,11 +152,11 @@ During a tile relay, we can apply Title 24 compliant reflective coatings or inst
   {
     slug: 'commercial-flat-roof-solutions',
     title: 'Commercial Flat Roof Solutions: TPO, PVC & Silicone Coatings Compared',
-    seoTitle: 'Commercial Flat Roof Solutions San Diego | TPO vs PVC vs Silicone',
-    seoDescription: 'Compare commercial flat roofing systems in San Diego: TPO, PVC single-ply membranes, and fluid-applied silicone roof restoration. Costs, warranties & Title 24.',
+    seoTitle: 'Commercial Flat Roofs San Diego: TPO vs PVC | Rise Up',
+    seoDescription: 'Compare commercial flat roofs in San Diego: TPO, PVC & silicone coatings. Compare costs, 25-yr NDL warranties & Title 24 cool roof rules. Free audit.',
     summary:
       'Evaluate single-ply TPO, chemical-resistant PVC, and 100% silicone roof coatings. Learn how commercial property owners save 50% on CapEx while securing California Title 24 compliance.',
-    coverImage: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/img/projects/sd-commercial-tpo-after.webp',
     category: 'Commercial Roofing',
     publishedAt: '2026-01-22T08:00:00Z',
     updatedAt: '2026-09-02T11:00:00Z',
@@ -255,7 +255,7 @@ Under IRS guidelines:
     seoDescription: 'Comprehensive guide to built-up roofing (BUR) and modified bitumen in San Diego. Multi-ply tar and gravel layers, repair procedures, and maintenance.',
     summary:
       'What is built up roofing? Explore the multi-ply architecture of traditional BUR and modern polymer-modified bitumen. Learn how redundant asphalt plies deliver decades of puncture-resistant performance.',
-    coverImage: 'https://images.unsplash.com/photo-1541888946425-d0fbb186c5f8?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/modified-bitumen.jpg',
     category: 'Commercial Roofing',
     publishedAt: '2026-02-05T08:00:00Z',
     updatedAt: '2026-09-03T09:00:00Z',
@@ -348,11 +348,11 @@ By installing high-albedo mineral cap sheets or applying bright white fluid sili
   {
     slug: 'california-title-24-cool-roof-guide',
     title: 'California Title 24 Cool Roof Requirements: Compliance Guide for San Diego',
-    seoTitle: 'California Title 24 Cool Roof Guide San Diego | Standards & Savings',
+    seoTitle: 'CA Title 24 Cool Roof Guide San Diego | Rise Up Roofing',
     seoDescription: 'Complete homeowner and commercial guide to California Title 24 Cool Roof mandates in San Diego. Climate zones 7 & 10, solar reflectance, and rebates.',
     summary:
       'Understand California Title 24 Part 6 cool roof mandates for San Diego County. Learn required Solar Reflectance Index (SRI) values, compliant materials, and utility bill reductions.',
-    coverImage: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/residential-roofing.jpg',
     category: 'Energy Efficiency',
     publishedAt: '2026-02-14T08:00:00Z',
     updatedAt: '2026-09-04T10:00:00Z',
@@ -432,11 +432,11 @@ Combined with SDG&E time-of-use rate structures, homeowners in inland valleys of
   {
     slug: 'home-remodeling-costs-san-diego',
     title: 'San Diego Home Remodeling & Addition Costs: 2026 Price & Permitting Guide',
-    seoTitle: 'San Diego Home Remodeling Costs 2026 | Additions, Kitchens & Decks',
+    seoTitle: 'San Diego Home Remodeling Costs 2026 | Rise Up Roofing',
     seoDescription: 'Comprehensive guide to San Diego home remodeling and addition costs. Room additions ($275-$450/sq ft), ADUs, kitchen remodels, and deck building.',
     summary:
       'Planning a home remodel or addition in San Diego? Get realistic 2026 price benchmarks for room additions, ADU construction, kitchen remodels, and custom Trex decks, plus permitting requirements.',
-    coverImage: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/home-additions.jpg',
     category: 'Home Construction',
     publishedAt: '2026-03-01T08:00:00Z',
     updatedAt: '2026-09-05T12:00:00Z',
@@ -529,10 +529,10 @@ In San Diego’s rental market, a modern 1-bedroom ADU commands **$2,200 to $3,4
   {
     slug: 'emergency-roof-leak-triage-san-diego',
     title: 'Emergency Roof Leak Triage in San Diego: First 60 Minutes Protocol',
-    seoTitle: 'Emergency Roof Leak Repair San Diego | 60-Minute Triage Protocol',
-    seoDescription: 'Active roof leak in San Diego? Follow this 60-minute emergency homeowner protocol to prevent drywall collapse, trace water with infrared, and document for insurance.',
+    seoTitle: 'Roof Leaking Now? 60-Min San Diego Triage | Rise Up',
+    seoDescription: 'Active roof leak in San Diego? Follow our 60-minute triage checklist to stop drywall collapse, trace moisture & document insurance claims. 24/7 dispatch.',
     summary: 'When storm rains trigger a sudden ceiling leak, taking immediate emergency action protects structural framing and prevents thousands in drywall damage. Step-by-step triage guide from licensed C-39 roofers.',
-    coverImage: 'https://images.unsplash.com/photo-1517646287270-a5a9ca602e5c?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/roof-repair.jpg',
     category: 'Residential Roofing',
     publishedAt: '2026-02-15T08:00:00Z',
     updatedAt: '2026-10-11T12:00:00Z',
@@ -653,10 +653,10 @@ Follow this documentation checklist before cleaning up:
   {
     slug: 'commercial-tpo-vs-pvc-roofing-san-diego',
     title: 'Commercial TPO vs PVC Roofing in San Diego: The Engineering Comparison',
-    seoTitle: 'TPO vs PVC Commercial Roofing San Diego | Title 24 & Cost Guide',
-    seoDescription: 'Compare commercial TPO vs PVC single-ply roofing in San Diego. Thermal reflectivity, chemical resistance, California Title 24 SRI cool roof compliance & 30-yr NDL warranties.',
+    seoTitle: 'TPO vs PVC Flat Roofs San Diego | Title 24 | Rise Up',
+    seoDescription: 'Compare commercial TPO vs PVC single-ply roofing in San Diego: Title 24 SRI cool roofs, grease & chemical resistance, costs & 25-yr NDL warranties.',
     summary: 'Detailed engineering breakdown of TPO vs PVC single-ply membranes for San Diego commercial warehouses, retail centers, restaurant properties, and industrial facilities.',
-    coverImage: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/commercial-roofing.jpg',
     category: 'Commercial Roofing',
     publishedAt: '2026-03-01T08:00:00Z',
     updatedAt: '2026-10-11T12:00:00Z',
@@ -671,7 +671,7 @@ Follow this documentation checklist before cleaning up:
       { id: 'title-24-cool-roofs', title: 'California Title 24 Solar Reflectance (SRI) Mandates' },
       { id: 'chemical-grease-resistance', title: 'Chemical, Grease & Acid Resistance for Industrial Uses' },
       { id: 'welding-seam-integrity', title: 'Hot-Air Seam Welding: Robotic Varimat vs Hand Welds' },
-      { id: 'ndl-warranties', title: '20 to 30-Year NDL (No Dollar Limit) Manufacturer Coverage' },
+      { id: 'ndl-warranties', title: '20 to 25-Year NDL (No Dollar Limit) Manufacturer Coverage' },
       { id: 'cost-lifecycle-roi', title: 'Installed Cost per Sq Ft & 30-Year Lifecycle Analysis' },
     ],
     sections: [
@@ -724,17 +724,17 @@ In peel tests, properly hot-air welded seams exhibit "film tearing" bond strengt
       },
       {
         id: 'ndl-warranties',
-        title: '20 to 30-Year NDL (No Dollar Limit) Manufacturer Coverage',
+        title: '20 to 25-Year NDL (No Dollar Limit) Manufacturer Coverage',
         content: `For commercial property owners and institutional real estate asset managers, the true value of a commercial roof installation is the manufacturer warranty.
 
-As certified commercial installers for Carlisle SynTec, GAF Commercial, and Elevate (Firestone), Rise Up Roofing provides manufacturer-inspected No Dollar Limit (NDL) warranties ranging from 20, 25, to 30 years.
+As certified commercial installers for Carlisle SynTec, GAF Commercial, and Elevate (Firestone), Rise Up Roofing provides manufacturer-inspected No Dollar Limit (NDL) warranties ranging from 20 to 25 years.
 
 Key benefits of an NDL warranty:
 - **Zero Financial Cap:** Unlike standard prorated material warranties that decline in value each year, an NDL warranty pays 100% of the cost to repair roof leaks, regardless of cost.
 - **Both Labor & Materials Included:** Covers both defective membrane materials and certified contractor installation labor.
 - **Rigorous Third-Party Inspection:** Prior to warranty issuance, a technical field inspector from Carlisle or GAF conducts a comprehensive roof audit, verifying seam welds, flashing details, and fastening densities.`,
         highlights: [
-          'NDL warranties provide complete balance-sheet protection with zero out-of-pocket caps for 20 to 30 years.',
+          'NDL warranties provide complete balance-sheet protection with zero out-of-pocket caps for 20 to 25 years.',
           'Requires certified contractor status and third-party manufacturer quality sign-off.',
           'Fully transferable to new building purchasers, enhancing property valuation during sales.',
         ],
@@ -744,7 +744,7 @@ Key benefits of an NDL warranty:
         title: 'Installed Cost per Sq Ft & 30-Year Lifecycle Analysis',
         content: `In Southern California commercial construction:
 - **60-Mil TPO System:** Typically $6.50 to $10.50 per square foot installed (including mechanically fastened insulation and single-ply membrane).
-- **80-Mil Extreme TPO:** Typically $8.00 to $12.50 per square foot, providing enhanced puncture resistance and 30-year NDL eligibility.
+- **80-Mil Extreme TPO:** Typically $8.00 to $12.50 per square foot, providing enhanced puncture resistance and 25-year NDL eligibility.
 - **60-to-80-Mil PVC System:** Typically $9.50 to $14.50 per square foot due to higher raw chemical resin costs.
 - **Flute-Fill Metal Retrofit:** For aging corrugated metal warehouses, installing flute-fill polyiso insulation and an overlay TPO membrane costs $5.50 to $8.50/sq ft, saving 40% compared to complete metal tear-offs.`,
       },
@@ -752,7 +752,7 @@ Key benefits of an NDL warranty:
     faqs: [
       {
         question: 'Which is better for a San Diego warehouse roof: TPO or PVC?',
-        answer: 'For commercial warehouses and distribution centers without restaurant grease exhaust, 60-mil or 80-mil TPO is generally the superior choice. It provides exceptional tensile strength, outstanding Title 24 cool-roof energy savings, and 20-to-30 year NDL warranties at a lower cost than PVC.',
+        answer: 'For commercial warehouses and distribution centers without restaurant grease exhaust, 60-mil or 80-mil TPO is generally the superior choice. It provides exceptional tensile strength, outstanding Title 24 cool-roof energy savings, and 20-to-25 year NDL warranties at a lower cost than PVC.',
       },
       {
         question: 'Can you install TPO or PVC over an existing flat roof without tearing it off?',
@@ -774,10 +774,10 @@ Key benefits of an NDL warranty:
   {
     slug: 'rancho-san-diego-deck-building-permits-materials',
     title: 'Deck Building in Rancho San Diego: County Permits, WUI Fire Codes & Trex',
-    seoTitle: 'Deck Builder Rancho San Diego | Permits, Fire Codes & Trex Decks',
-    seoDescription: 'Complete guide to custom deck building in Rancho San Diego & East County. San Diego County building permit rules, Class A WUI fire codes, Trex vs redwood, and hillside caissons.',
+    seoTitle: 'Rancho San Diego Deck Permits, WUI Codes & Costs',
+    seoDescription: 'Guide to custom deck building in Rancho San Diego & East County: County permit rules, Class A WUI fire codes, Trex vs redwood & hillside caissons.',
     summary: 'Navigating County of San Diego building permits, high wildfire severity WUI requirements, and selecting high-performance composite decking for hillside Rancho San Diego homes.',
-    coverImage: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
+    coverImage: '/images/services/deck-builder.jpg',
     category: 'Home Construction',
     publishedAt: '2026-03-15T08:00:00Z',
     updatedAt: '2026-10-11T12:00:00Z',
@@ -834,7 +834,7 @@ In these designated fire zones, traditional softwoods like pine or untreated ced
 
 Comparison of materials in Rancho San Diego:
 - **Natural Redwood:** Requires power washing, stripping, sanding, and restaining every 12 to 18 months. Within 4 to 7 years, redwood boards exposed to direct East County sun begin to check, warp, cup, and develop painful splinters. Total 20-year maintenance costs frequently exceed the initial build price.
-- **Trex Transcend Composite:** Engineered with a 95% recycled core encapsulated in a protective polymer shell. Trex never splinters, warps, or rots, and requires zero sanding, staining, or chemical sealing—just an occasional rinse with soapy water. It is backed by a 25-to-50 year fade and stain manufacturer warranty.`,
+- **Trex Transcend Composite:** Engineered with a 95% recycled core encapsulated in a protective polymer shell. Trex never splinters, warps, or rots, and requires zero sanding, staining, or chemical sealing—just an occasional rinse with soapy water. It is backed by a 25-year fade and stain manufacturer warranty.`,
       },
       {
         id: 'hillside-caissons',
@@ -893,10 +893,10 @@ Because Rise Up holds both a C-39 Roofing License and a Class B General Building
   {
     slug: 'coastal-tile-roof-underlayment-lifespan',
     title: 'Coastal Tile Roof Underlayment: Why 20-Year Leaks Happen & How to Fix Them',
-    seoTitle: 'Coastal Tile Roof Underlayment Replacement Oceanside & Carlsbad',
-    seoDescription: 'Why tile roofs in Oceanside, Carlsbad & Encinitas leak after 20 years. Learn how marine layer moisture and coastal heat bake felt paper, and how tile relays save 50%.',
-    summary: 'An in-depth technical analysis of why coastal North County San Diego tile roofs develop hidden underlayment leaks, and how an engineered lift-and-relay restores 30+ years of watertight protection.',
-    coverImage: 'https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?auto=format&fit=crop&w=1200&q=80',
+    seoTitle: 'Why Coastal Tile Roofs Leak at 20 Years | Rise Up',
+    seoDescription: 'Why tile roofs in Oceanside, Carlsbad & Encinitas leak at 20 years: marine fog & heat bake felt paper. Learn how a tile relay saves up to 50%.',
+    summary: 'An in-depth technical analysis of why coastal North County San Diego tile roofs develop hidden underlayment leaks, and how an engineered lift-and-relay restores 25+ years of watertight protection.',
+    coverImage: '/images/services/tile-roofing.jpg',
     category: 'Residential Roofing',
     publishedAt: '2026-04-01T08:00:00Z',
     updatedAt: '2026-10-11T12:00:00Z',
@@ -941,13 +941,13 @@ The actual waterproof envelope of your home is the underlayment installed over t
       {
         id: 'synthetic-vs-peel-stick',
         title: 'Modern SBS Modified Bitumen & Synthetic Underlayments',
-        content: `When Rise Up performs a tile roof restoration, we replace failed organic felt with engineered commercial-grade underlayments designed for 50-year longevity:
+        content: `When Rise Up performs a tile roof restoration, we replace failed organic felt with engineered commercial-grade underlayments designed for 25+ year longevity:
 - **Dual-Layer High-Temp Synthetic Underlayment:** Engineered with woven polymer scrims and UV-stabilized coatings. Synthetic underlayments do not rot, dry out, or crack, and maintain elasticity under 240°F thermal loads.
 - **SBS Self-Adhering Modified Bitumen (Peel-and-Stick):** For low-pitch tile roofs (under 4:12) or critical eaves and valleys, rubberized asphalt peel-and-stick membranes adhere directly to wood sheathing. When tile fasteners penetrate the membrane, the rubberized SBS asphalt seals tightly around the nail shank, creating an impenetrable gasket seal.`,
         highlights: [
           'Synthetic underlayment will not crack, rot, or degrade under coastal humidity and UV heat.',
           'Self-adhering SBS modified bitumen creates gasket seals around fastener penetrations.',
-          'Provides 30-year to lifetime non-prorated waterproof warranties.',
+          'Provides 25-year non-prorated waterproof warranties.',
         ],
       },
       {
@@ -985,7 +985,7 @@ Rise Up provides integrated solar detach-and-reset with tile underlayment relays
     faqs: [
       {
         question: 'How much does a tile roof lift and relay cost in Oceanside and Carlsbad?',
-        answer: 'A tile roof relay typically costs between $5.50 and $9.50 per square foot, ranging from $14,000 to $24,000 for a standard 2,500 sq ft home. This saves homeowners 40% to 55% compared to purchasing new tiles, while delivering the same 30-year to lifetime waterproof security.',
+        answer: 'A tile roof relay typically costs between $5.50 and $9.50 per square foot, ranging from $14,000 to $24,000 for a standard 2,500 sq ft home. This saves homeowners 40% to 55% compared to purchasing new tiles, while delivering the same 25-year non-prorated waterproof security.',
       },
       {
         question: 'How long does a tile roof lift and relay take to complete?',
@@ -1002,6 +1002,475 @@ Rise Up provides integrated solar detach-and-reset with tile underlayment relays
       { name: 'Solar Roofing & Detach/Reset', slug: 'solar-roofing' },
     ],
     tags: ['Tile Roof Relay', 'Tile Underlayment', 'Oceanside Roofing', 'Carlsbad Roof Repair', 'Coastal Roofing'],
+  },
+  {
+    slug: 'roof-replacement-cost-san-diego',
+    title: 'San Diego Roof Replacement Cost & Estimate Guide (2026–2027)',
+    seoTitle: 'San Diego Roof Replacement Cost & Estimate Guide | Rise Up',
+    seoDescription:
+      '2026–2027 San Diego roof replacement cost guide: Title 24 cool shingles, tile relays, standing seam metal, flat TPO, deck rot & free estimates.',
+    summary:
+      'Itemized 2026–2027 San Diego County residential roof replacement and tile relay pricing: Title 24 cool shingles, concrete and Spanish clay tile, standing seam metal, TPO/SBS flat roofs, CRC R908 decking, DSD/PDS permits, and $0-down financing.',
+    coverImage: '/images/services/residential-roofing.jpg',
+    category: 'Residential Roofing',
+    publishedAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-01T08:00:00Z',
+    readTimeMinutes: 8,
+    author: {
+      name: 'Rise Up Technical Team',
+      role: 'C-39 Roofing & Class B Estimators',
+      license: 'CSLB #1096492 (Class B & C-39)',
+    },
+    tableOfContents: [
+      { id: 'san-diego-roof-cost-summary', title: '2026–2027 San Diego Roof Replacement Cost by System' },
+      { id: 'shingle-tile-metal-flat-pricing', title: 'Cool Shingles vs. Tile Relay, Standing Seam Metal & Flat TPO' },
+      { id: 'crc-r908-decking-fascia-drivers', title: 'CRC R908 Tear-Off, CDX Decking & Class B Fascia Allowances' },
+      { id: 'pitch-access-permits-microclimate', title: 'Pitch, Two-Story Scaffolding, DSD/PDS Permits & Hardware' },
+      { id: 'certified-inspection-and-financing', title: '$650 Certified Inspection Credit, Estimates & $0-Down Financing' },
+      { id: 'comparing-san-diego-roof-quotes', title: 'How to Audit a San Diego Roof Estimate Line by Line' },
+    ],
+    sections: [
+      {
+        id: 'san-diego-roof-cost-summary',
+        title: '2026–2027 San Diego Roof Replacement Cost by System',
+        content: `Across San Diego County in 2026 and 2027, most residential roof replacements range from $10,500 to $38,000, depending on roof square footage (16 to 32 roofing squares), slope steepness, tear-off layers, and California Title 24 Cool Roof assembly selection.
+
+Materials account for roughly 35% to 45% of total project pricing, while in-house C-39 labor, C&D landfill weight fees, flashing metal, and Class B carpentry drive the remainder. Unlike room additions or ADUs, re-roofing must satisfy California Residential Code (CRC R908) bare-deck rules and Climate Zone 7 or 10 solar reflectance mandates.`,
+        highlights: [
+          'Architectural Title 24 Cool Shingles (Owens Corning Duration Cool): ~$10,500–$13,500 on compact single-story homes; $14,000–$18,500+ on 2,200–2,800 sq ft roofs.',
+          'Tile Underlayment Lift-and-Reset Relay: $14,000–$24,000 reusing 85%–95% of intact concrete or clay tiles.',
+          'Full New Spanish Clay Tile: $28,000–$52,000+ including new kiln-fired tile freight, heavy disposal, and framing verification.',
+          'Standing Seam Metal & Flat TPO/SBS: $24,000–$42,000+ for 24-gauge Kynar metal; $9,500–$19,500+ for low-slope TPO or 2-ply SBS assemblies.',
+        ],
+      },
+      {
+        id: 'shingle-tile-metal-flat-pricing',
+        title: 'Cool Shingles vs. Tile Relay, Standing Seam Metal & Flat TPO',
+        content: `1. Owens Corning Duration Cool Shingles ($5.50–$8.25/sq ft): CRRC-rated cool granules satisfy Title 24 reflectance rules in Coastal Zone 7 and Inland Zone 10. Turn-key installations average $10,500–$13,500 on 1,400–1,800 sq ft homes and $14,000–$18,500+ on larger multi-gable homes, backed by up to 25-year non-prorated system and workmanship coverage.
+
+2. Tile Relay vs. Full Spanish Clay Tile: In Poway, Carlsbad, Rancho Bernardo, and Oceanside, concrete and clay tiles outlast their 18–25-year #30 felt. A lift-and-reset relay ($14,000–$24,000) swaps failed felt for dual-layer 250°F SBS synthetic membrane and new 26-gauge valleys, saving 40%–55% over new tile. Full Spanish clay tile replacement runs $28,000–$52,000+ due to clay freight, heavy dump fees, and Class B dead-load engineering when converting from shingles.
+
+3. Standing Seam Metal ($24,000–$42,000+): Concealed-fastener 24-gauge Kynar 500 panels deliver WUI Class A non-combustible ember protection for canyon and foothill properties in Ramona, Alpine, Fallbrook, and Scripps Ranch.
+
+4. Low-Slope TPO & SBS Flat Roofs ($9,500–$19,500+): Mid-century ranches and ADUs under 2:12 pitch require tapered polyiso drainage, white 60-mil Title 24 TPO, or 2-ply granulated SBS modified bitumen.`,
+      },
+      {
+        id: 'crc-r908-decking-fascia-drivers',
+        title: 'CRC R908 Tear-Off, CDX Decking & Class B Fascia Allowances',
+        content: `Under CRC R908, roofs with two legacy shingle layers, brittle tile felt, or moisture staining must be stripped to clean wood decking before new membranes go down. Hauling 3 to 10+ tons of composition debris or concrete tile adds $1,200 to $3,500 in labor and C&D landfill fees.
+
+Many 1950s–1980s homes in La Mesa, El Cajon, and Escondido still have spaced 1x4 or 1x6 skip-sheeting. Re-decking with 1/2-inch or 5/8-inch structural CDX plywood—or replacing delaminated sheets around valleys and pipe boots—typically costs $95 to $145 per 4x8 sheet installed.
+
+Because Rise Up holds dual CSLB #1096492 C-39 Roofing and Class B General Building licenses, our in-house framing carpenters also replace rotted Douglas Fir fascia boards and rafter tails ($1,200–$3,800 typical allowance) without subcontractor markups.`,
+        highlights: [
+          'CRC R908 bare-deck tear-off prevents trapped moisture and protects up to 25-year system warranties.',
+          'CDX plywood re-decking runs $95–$145 per 4x8 sheet; skip-sheeting requires solid CDX conversion for shingle nailing.',
+          'Dual C-39 + Class B licensing handles fascia, rafter-tail, and cricket framing under one schedule.',
+        ],
+      },
+      {
+        id: 'pitch-access-permits-microclimate',
+        title: 'Pitch, Two-Story Scaffolding, DSD/PDS Permits & Hardware',
+        content: `Steep 7:12 to 10:12 roof pitches, two-story eaves, tight La Jolla or Coronado lot lines, and hillside access require roof jacks, harness staging, or perimeter scaffolding—adding $1,500 to $4,500 in safety setup. Solar detach-and-reset with waterproof tile-replacement stanchions typically adds $3,000 to $6,500 when coordinated during reroofing.
+
+Permitting depends on jurisdiction: City of San Diego projects route through DSD (Development Services Department), unincorporated communities like Fallbrook, Lakeside, and Valley Center route through County PDS (Planning & Development Services), and North County cities run municipal portals. Permit fees, Title 24 CF1R/CF2R Cool Roof filings, and mid-roof sheathing inspections typically add $450 to $950.
+
+Microclimate hardware matters too: homes within three miles of the coast require 316 stainless steel fasteners and 16-oz copper or Kynar-coated flashings (+$900–$2,400) against salt spray, while 100°F+ inland valleys rely on balanced ridge ventilation and 250°F SBS membranes.`,
+      },
+      {
+        id: 'certified-inspection-and-financing',
+        title: '$650 Certified Inspection Credit, Estimates & $0-Down Financing',
+        content: `Homeowners ready to compare replacement scopes receive free satellite-assisted ballpark estimates and itemized written proposals from Rise Up.
+
+When you need forensic documentation first—for real estate escrow, HOA review, or storm insurance—we perform a $650 certified C-39 + Class B photo inspection covering roof planes, valleys, flashings, fascia, and attic sheathing moisture readings. If you contract a roof replacement with Rise Up within 60 days, 100% of that $650 fee is credited toward your project total.
+
+To prevent winter rain from compounding deck rot, qualified homeowners can also pair replacement contracts with $0-down monthly financing or progress-billing schedules.`,
+      },
+      {
+        id: 'comparing-san-diego-roof-quotes',
+        title: 'How to Audit a San Diego Roof Estimate Line by Line',
+        content: `Before signing any roofing contract, confirm these items appear in writing:
+1. Active CSLB C-39 and Class B license numbers (#1096492) with current Workers' Compensation coverage.
+2. Explicit CRC R908 bare-deck tear-off scope rather than vague overlay language.
+3. Written unit pricing per 4x8 CDX plywood sheet and per linear foot for Class B fascia rot repairs.
+4. High-temperature synthetic or 250°F SBS underlayment rating, flashing gauge, and CRRC Cool Roof ID.
+5. Full inclusion of City DSD or County PDS permits, dump fees, and up to 25-year written warranty registration.`,
+      },
+    ],
+    faqs: [
+      {
+        question: 'How much does a roof replacement cost in San Diego County in 2026–2027?',
+        answer:
+          'Most San Diego single-family roof replacements cost $10,500–$13,500 for compact Title 24 cool shingle roofs and $14,000–$18,500+ for 2,200–2,800 sq ft shingle homes. Concrete/clay tile relays average $14,000–$24,000, standing seam metal runs $24,000–$42,000+, and new Spanish clay tile runs $28,000–$52,000+.',
+      },
+      {
+        question: 'Why do two San Diego roof estimates differ by $5,000 or more?',
+        answer:
+          'Large price gaps usually reflect omitted scope: skipping CRC R908 bare-deck tear-off, substituting 15-lb felt for 250°F SBS tile underlayment, leaving out City DSD or County PDS permits, omitting 316 stainless coastal fasteners, or hiding CDX plywood and fascia rot charges until tear-off.',
+      },
+      {
+        question: 'Are CDX plywood repairs, fascia rot, and DSD/PDS permits included in a quote?',
+        answer:
+          'An itemized estimate includes municipal permits and Title 24 inspections ($450–$950 typical) in the base price and lists transparent unit rates ($95–$145 per 4x8 CDX sheet; $1,200–$3,800 typical eave rot ranges) for hidden damage uncovered during tear-off.',
+      },
+      {
+        question: 'How do the $650 certified inspection credit and $0-down financing work?',
+        answer:
+          'Our $650 certified C-39 + Class B photo inspection documents roof and attic conditions for escrow, insurance, or budgeting, and 100% of the fee is credited toward a roof replacement contracted within 60 days. Qualified homeowners can also use $0-down monthly financing or progress payments.',
+      },
+    ],
+    relatedServices: [
+      { name: 'Residential Roofing', slug: 'residential' },
+      { name: 'Tile Underlayment Replacement', slug: 'tile-roof-underlayment-replacement' },
+      { name: 'Flat Roof Replacement', slug: 'flat-roof-repair-replacement' },
+      { name: 'Certified Roof Inspection', slug: 'roof-inspection' },
+    ],
+    tags: [
+      'San Diego Roof Replacement Cost',
+      'Roof Estimate San Diego',
+      'Title 24 Cool Shingles',
+      'Tile Roof Relay Cost',
+      'CRC R908',
+    ],
+  },
+  {
+    slug: 'solar-detach-and-reset-roofing-san-diego',
+    title: 'Solar Detach & Reset for Roof Replacement in San Diego (NEM 2.0 / 3.0 Guide)',
+    seoTitle: 'San Diego Solar Detach & Reset Roofing Guide | Rise Up',
+    seoDescription:
+      'San Diego solar detach & reset for roof replacement: protect NEM 2.0 status, upgrade QuickMount/IronRidge flashings & keep one C-39/Class B warranty.',
+    summary:
+      'How San Diego homeowners with active rooftop solar arrays avoid 8–12 week split-contractor delays, voided warranties, and stanchion leaks—covering NEC rapid shutdown, CRC R908 re-decking, QuickMount/IronRidge flashings, Enphase/SolarEdge commissioning, and SDG&E NEM 2.0 protection.',
+    coverImage: '/images/services/solar-roofing.jpg',
+    category: 'Residential Roofing',
+    publishedAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-01T08:00:00Z',
+    readTimeMinutes: 8,
+    author: {
+      name: 'Rise Up Technical Team',
+      role: 'C-39 Roofing & Solar R&R Specialists',
+      license: 'CSLB #1096492 (Class B & C-39)',
+    },
+    tableOfContents: [
+      { id: 'split-contractor-warranty-trap', title: 'The Split-Contractor Trap: Voided Solar & Roof Warranties' },
+      { id: 'disconnect-mapping-and-protection', title: 'Rapid Shutdown, Serial Mapping & Crated Array Storage' },
+      { id: 'crc-r908-decking-and-stanchions', title: 'CRC R908 Re-Decking & QuickMount/IronRidge Stanchions' },
+      { id: 'recommission-critter-guard-sdge-nem', title: 'Enphase/SolarEdge Commissioning & SDG&E NEM 2.0 Protection' },
+      { id: 'solar-rr-cost-and-timeline', title: 'San Diego Solar R&R Pricing, Timeline & Single-Source Warranty' },
+    ],
+    sections: [
+      {
+        id: 'split-contractor-warranty-trap',
+        title: 'The Split-Contractor Trap: Voided Solar & Roof Warranties',
+        content: `Across San Diego County, tens of thousands of homes in Oceanside, Carlsbad, Poway, Mira Mesa, and Chula Vista carry rooftop solar arrays installed over aging 18-to-25-year roofs. When that roof finally requires a CRC R908 shingle tear-off or tile underlayment relay, hiring two separate companies creates an immediate liability gap.
+
+Most traditional C-39 roofers refuse to disconnect live solar panels, leaving homeowners to coordinate an outside solar contractor. Third-party solar R&R (remove and reinstall) crews routinely quote 8-to-12-week scheduling backlogs between detach and reset—leaving roofs tarped through coastal fog or winter rain—and frequently walk across newly laid concrete tiles without C-39 waterproofing accountability.
+
+Worse, if a roof penetration leaks two years later, the roofer blames the solar stanchion mounts while the solar installer blames the roof underlayment. Keeping roof replacement and solar R&R under one dual-licensed contractor (CSLB #1096492) closes that finger-pointing loop completely.`,
+        highlights: [
+          'Split-contractor scheduling routinely leaves San Diego roofs exposed or tarped for 8–12 weeks between detach and reset.',
+          'Single-source C-39 + Class B accountability eliminates finger-pointing between roof underlayment and solar stanchion leaks.',
+          'Preserves up to 25-year non-prorated waterproofing coverage across every solar roof penetration.',
+        ],
+      },
+      {
+        id: 'disconnect-mapping-and-protection',
+        title: 'Rapid Shutdown, Serial Mapping & Crated Array Storage',
+        content: `Safe solar detachment begins before a single bolt is loosened. Our in-house solar R&R technicians initiate NEC rapid shutdown, isolate AC breakers and DC strings, and record baseline array production from your monitoring portal so any pre-existing faulted panel or optimizer is documented upfront.
+
+Every module is photographed, labeled with its exact string position and serial number, and unclipped carefully to protect MC4 connectors, grounding lugs, and module backsheets. Rather than stacking solar glass directly onto concrete driveways or landscaping, panels and extruded aluminum rails are padded, strapped, and stored in upright protective crates on-site while roof tear-off proceeds.`,
+      },
+      {
+        id: 'crc-r908-decking-and-stanchions',
+        title: 'CRC R908 Re-Decking & QuickMount/IronRidge Stanchions',
+        content: `Many 2010s-era solar installations used exposed lag bolts, mastic-smeared L-feet, or surface-drilled concrete tiles that crack under foot traffic and thermal expansion. During a full roof replacement or tile relay, reusing compromised legacy mounts guarantees future leaks.
+
+Once the array is cleared, our C-39 and Class B crew executes a complete CRC R908 bare-deck tear-off beneath the entire array footprint. Any moisture-softened CDX plywood or split rafters caused by old lag bolts are replaced in-house before installing new Title 24 Cool Roof shingles or dual-layer 250°F SBS synthetic tile underlayment.
+
+We then discard legacy fasteners and install code-compliant waterproof stanchions: QuickMount or IronRidge FlashFoot2 sealed mounts on Owens Corning Duration Cool shingle roofs, and stainless steel tile-replacement hooks with sub-flashed waterproof bases on S-tile and Spanish clay roofs. Every structural lag penetrates solid rafter framing and seals tightly into the underlayment plane.`,
+        highlights: [
+          'Bare-deck CRC R908 inspection catches hidden lag-bolt deck rot before new shingles or tile go down.',
+          'Upgrades legacy drilled tiles and caulked L-feet to QuickMount, IronRidge FlashFoot2, or stainless tile-replacement hooks.',
+        ],
+      },
+      {
+        id: 'recommission-critter-guard-sdge-nem',
+        title: 'Enphase/SolarEdge Commissioning & SDG&E NEM 2.0 Protection',
+        content: `After roof flashings, valley metal, and tiles or shingles pass municipal inspection, we reset your original racking and modules back onto the newly flashed mounts. Because coastal pigeons and inland squirrels frequently nest beneath raised arrays, we install or replace PVC-coated galvanized steel critter guard along the array perimeter without drilling through module frames.
+
+Electrical re-commissioning includes verifying grounding continuity, checking Enphase microinverter or SolarEdge optimizer DC voltage readings per string, and confirming full grid-tie output on your inverter monitoring app. Crucially for San Diego Gas & Electric (SDG&E) customers, a like-for-like detach and reset alters zero panel count, inverter AC capacity, or system kW rating—meaning your grandfathered NEM 2.0 (or existing NEM 3.0) interconnection tariff remains completely untouched without triggering a utility re-application.`,
+      },
+      {
+        id: 'solar-rr-cost-and-timeline',
+        title: 'San Diego Solar R&R Pricing, Timeline & Single-Source Warranty',
+        content: `Coordinated in-house solar detach-and-reset in San Diego County typically adds $3,000 to $6,500 for standard 14-to-28 panel residential systems when performed alongside a roof replacement or tile underlayment relay—often $1,500 to $2,500 less than standalone third-party solar R&R quotes because staging, safety harnesses, and tile handling happen under one mobilization.
+
+Timeline stays predictable: Day 1 covers rapid shutdown, serial mapping, and crated detach; Days 2 through 5 cover CRC R908 tear-off, Class B CDX decking repairs, Title 24 Cool Roof or SBS tile relay installation, and municipal inspection; the final day completes array reset, critter guard, and string commissioning. Every penetration and roof plane is backed by up to 25-year single-source workmanship and system protection under CSLB #1096492.`,
+      },
+    ],
+    faqs: [
+      {
+        question: 'Will detaching and resetting my solar panels affect my SDG&E NEM 2.0 status?',
+        answer:
+          'No. Because a solar detach and reset reinstalls your existing panels and inverters at the exact same kW DC and AC capacity without modifying your utility interconnection, your grandfathered SDG&E NEM 2.0 rate schedule stays intact without triggering NEM 3.0.',
+      },
+      {
+        question: 'How much does solar detach and reset cost during a San Diego roof replacement?',
+        answer:
+          'For most 14-to-28 panel San Diego residential arrays, in-house solar detach and reset ranges from $3,000 to $6,500 when bundled with a roof replacement or tile relay, including new QuickMount, IronRidge FlashFoot2, or stainless tile-replacement flashings and electrical commissioning.',
+      },
+      {
+        question: 'Can you replace cracked lag-bolt mounts and damaged decking under my solar panels?',
+        answer:
+          'Yes. Once modules and rails are safely crated, our dual-licensed C-39 and Class B crew strips the roof down to bare sheathing per CRC R908, replaces any rotted CDX plywood or rafters, and upgrades old caulked lag bolts to sealed waterproof stanchion flashings.',
+      },
+      {
+        question: 'How long is my solar system offline during a combined roof and solar R&R project?',
+        answer:
+          'Because Rise Up handles both roofing and solar R&R in-house, your array is typically offline for only 4 to 7 business days—avoiding the 8-to-12-week scheduling delays common when hiring separate roofing and solar subcontractors.',
+      },
+    ],
+    relatedServices: [
+      { name: 'Solar Roofing Integration', slug: 'solar-roofing' },
+      { name: 'Residential Roofing', slug: 'residential' },
+      { name: 'Tile Underlayment Replacement', slug: 'tile-roof-underlayment-replacement' },
+      { name: 'Roof Repair & Flashing', slug: 'roof-repair' },
+    ],
+    tags: [
+      'Solar Detach and Reset',
+      'San Diego Solar Roofing',
+      'NEM 2.0 Roof Replacement',
+      'QuickMount IronRidge Flashing',
+      'CRC R908',
+    ],
+  },
+  {
+    slug: 'c39-vs-class-b-roofing-contractor-california',
+    title: 'C-39 Roofing vs. Class B License in California: Why Dual Licensing Matters',
+    seoTitle: 'C-39 vs. Class B Roofing License California | Rise Up',
+    seoDescription:
+      'California C-39 Roofing vs Class B license guide: avoid mid-reroof stop-work orders, framing & fascia rot markups, and verify active CSLB credentials.',
+    summary:
+      'A practical California field guide comparing CSLB C-39 Roofing and Class B General Building licenses—explaining what C-39 covers vs. where structural rafter, ledger, fascia, skylight curb, stucco, and gutter tie-in repairs require Class B authority to prevent stop-work delays.',
+    coverImage: '/img/standard/craft.webp',
+    category: 'Residential Roofing',
+    publishedAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-01T08:00:00Z',
+    readTimeMinutes: 8,
+    author: {
+      name: 'Rise Up Technical Team',
+      role: 'Dual C-39 Roofing & Class B Estimators',
+      license: 'CSLB #1096492 (Class B & C-39)',
+    },
+    tableOfContents: [
+      { id: 'c39-vs-class-b-legal-scope', title: 'C-39 Roofing vs. Class B General Building: Legal CSLB Scope' },
+      { id: 'where-c39-only-stops-at-tearoff', title: 'Where C-39 Authority Stops After CRC R908 Tear-Off' },
+      { id: 'dsd-pds-inspection-speed', title: 'Accelerating DSD, Oceanside, Carlsbad & County PDS Inspections' },
+      { id: 'how-to-verify-cslb-insurance', title: 'How to Verify CSLB License Status, Workers’ Comp & $2M Bond' },
+      { id: 'dual-license-contract-checklist', title: 'Single-Contract Accountability for Roof & Structural Scope' },
+    ],
+    sections: [
+      {
+        id: 'c39-vs-class-b-legal-scope',
+        title: 'C-39 Roofing vs. Class B General Building: Legal CSLB Scope',
+        content: `When comparing San Diego roofing bids, most homeowners look only at the shingle brand or total price—overlooking the license classification printed beside the CSLB number. Under California Contractors State License Board (CSLB) rules, a C-39 Roofing license and a Class B General Building license authorize very different scopes of work.
+
+A C-39 Roofing Contractor is licensed to install, repair, and replace waterproofing membranes, Title 24 Cool Shingles, concrete and clay tiles, standing seam metal panels, TPO/SBS flat roofs, roof flashings, and localized incidental plywood sheathing swaps directly tied to roof fastening.
+
+A Class B General Building Contractor is authorized to execute multi-trade structural construction and framing work involving at least two unrelated building trades—such as structural carpentry, load-bearing beams, exterior stucco and lath repairs, drywall, and full roof-to-wall tie-ins. Holding both classifications under CSLB #1096492 lets one contractor legally complete both waterproofing and structural carpentry without crossing licensing boundaries.`,
+        highlights: [
+          'C-39 covers roof membranes, shingles, tiles, metal panels, flashings, and localized sheathing swaps.',
+          'Class B covers structural rafters, ledger beams, extensive fascia/eave rebuilds, stucco tie-ins, and multi-trade construction.',
+          'Dual licensing (CSLB #1096492) eliminates mid-project subcontractor handoffs when hidden rot appears.',
+        ],
+      },
+      {
+        id: 'where-c39-only-stops-at-tearoff',
+        title: 'Where C-39 Authority Stops After CRC R908 Tear-Off',
+        content: `Under California Residential Code (CRC R908), residential re-roofing requires stripping old roofing down to bare sheathing for inspection. On San Diego homes built in the 1960s through 1990s, tear-off routinely exposes wood damage that exceeds incidental C-39 sheathing repair:
+
+1. Sistered Douglas Fir Rafters & Load-Bearing Ledger Beams: Water intrusion along valleys, patio ties, and chimney crickets frequently softens rafter tails or wall ledgers that carry roof dead loads.
+2. Extensive Fascia, Sub-Fascia & Exposed Eave Tongue-and-Groove Rebuilds: Coastal fog in Oceanside and Carlsbad or termite damage inland often requires replacing full perimeter fascia runs and 2x6 tongue-and-groove eaves.
+3. Parapet Stucco/Lath Tie-Ins & Structural Skylight Curbing: Cutting back stucco along parapet walls to install proper Z-bar and counter-flashing, or framing new headers and curbs for larger skylights, crosses into multi-trade Class B work.
+4. Seamless Gutter, Soffit & Patio/ADU Roof Ties: Integrating Kynar aluminum gutters with drip-edge aprons, rebuilding vented soffits, or tying a patio cover or ADU roof cleanly into a main residence requires structural framing and exterior finish coordination.
+
+When a C-39-only contractor hits these conditions mid-tear-off, the job either stalls under a municipal stop-work order, gets patched poorly without permits, or waits weeks while an outside framer adds steep change-order markups.`,
+      },
+      {
+        id: 'dsd-pds-inspection-speed',
+        title: 'Accelerating DSD, Oceanside, Carlsbad & County PDS Inspections',
+        content: `Once an existing roof is stripped down to raw wood, every day of delay exposes interior ceilings to coastal marine moisture or sudden winter storms. If a C-39-only roofer has to pause production for two weeks while you hire—or they subcontract—a framing carpenter to sister rafters or rebuild eaves, your open roof deck sits under temporary tarps awaiting two separate scheduling queues.
+
+Dual C-39 and Class B licensing keeps framing carpenters and C-39 roofers mobilized on the same jobsite. Whether your permit runs through City of San Diego DSD (Development Services Department), Oceanside, Carlsbad, or County of San Diego PDS (Planning & Development Services), structural wood corrections, sheathing nailing, Title 24 Cool Roof components, and flashing details are built to pass mid-roof and final inspections in one continuous sequence.`,
+        highlights: [
+          'In-house Class B framing keeps open roof decks from sitting tarped for 1–2 weeks waiting on framing subs.',
+          'Seamless gutter aprons, soffits, stucco counter-flashings, and roof membranes pass DSD and PDS inspections under one permit.',
+        ],
+      },
+      {
+        id: 'how-to-verify-cslb-insurance',
+        title: 'How to Verify CSLB License Status, Workers’ Comp & $2M Bond',
+        content: `Before signing any San Diego roofing contract, run a two-minute check on the official CSLB license lookup portal using the contractor's license number:
+
+1. Confirm Active Classifications: Verify both C-39 and Class B (if wood framing, fascia, stucco, or patio/ADU tie-ins are in scope) show "Active" status with zero suspensions.
+2. Check Workers’ Compensation Insurance: Never hire a contractor claiming a Workers’ Compensation exemption if a crew will climb onto your roof. Active Workers’ Comp protects homeowners from personal injury liability on two-story jobsites.
+3. Verify General Liability & Contractor Bond: Confirm active $2M+ General Liability coverage alongside the statutory CSLB contractor license bond, and request a certificate of insurance naming your property address before tear-off begins.
+4. Confirm In-House Crews & Warranty Terms: Ask whether installation crews are W-2 employees or brokered day labor, and confirm written workmanship and manufacturer system warranties up to 25 years.`,
+      },
+      {
+        id: 'dual-license-contract-checklist',
+        title: 'Single-Contract Accountability for Roof & Structural Scope',
+        content: `A single dual-licensed contract under CSLB #1096492 protects your schedule, budget, and building envelope. Unit rates for CDX plywood sheets, sistered Douglas Fir rafters, primed fascia boards, stucco patch tie-ins, and seamless gutters are documented upfront—so there is never a finger-pointing dispute between a roofer, a framer, and a gutter installer if moisture ever tests your eaves.`,
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can a C-39 roofing contractor legally replace rotted rafters, fascia, and stucco tie-ins in California?',
+        answer:
+          'A C-39 contractor can replace roof membranes and localized incidental sheathing, but extensive structural framing—such as sistering Douglas Fir rafters, rebuilding load-bearing ledgers, framing skylight headers, or cutting and patching exterior stucco/lath—falls under Class B General Building authority or requires subcontracting a licensed framing/stucco trade.',
+      },
+      {
+        question: 'Why does hiring a dual C-39 and Class B contractor prevent mid-reroof delays?',
+        answer:
+          'When CRC R908 bare-deck tear-off uncovers termite-damaged fascia, rotted rafter tails, or failing parapet stucco, a dual-licensed C-39 + Class B crew performs structural framing and waterproofing immediately in-house—avoiding 1-to-2-week stop-work delays waiting for an outside framing subcontractor.',
+      },
+      {
+        question: 'How do I check if a San Diego roofer carries active Workers’ Compensation and liability coverage?',
+        answer:
+          'Enter the contractor’s CSLB number on the official California CSLB website to confirm active license classifications (such as C-39 and Class B under #1096492), active Workers’ Compensation policy details (never an exemption for crewed jobs), active bond status, and request a $2M General Liability certificate.',
+      },
+      {
+        question: 'Does dual licensing cover seamless gutters, soffits, and patio or ADU roof tie-ins?',
+        answer:
+          'Yes. Under Class B + C-39 licensing, one team coordinates roof drip-edge aprons, .032 seamless aluminum or copper gutters, vented soffit rebuilds, and structural patio cover or ADU roof tie-ins so City DSD or County PDS inspections sign off cleanly under one contract.',
+      },
+    ],
+    relatedServices: [
+      { name: 'Residential Roofing', slug: 'residential' },
+      { name: 'Rain Gutters & Seamless Downspouts', slug: 'gutters' },
+      { name: 'General Construction & Remodeling', slug: 'construction' },
+      { name: 'Certified Roof Inspection', slug: 'roof-inspection' },
+    ],
+    tags: [
+      'C-39 vs Class B California',
+      'CSLB Roofing License',
+      'San Diego Roofing Contractor',
+      'Structural Roof Framing',
+      'CRC R908',
+    ],
+  },
+  {
+    slug: 'san-diego-home-insurance-roof-inspection-guide',
+    title: 'San Diego Home Insurance Roof Inspection & Non-Renewal Guide',
+    seoTitle: 'San Diego Home Insurance Roof Inspection Guide | Rise Up',
+    seoDescription:
+      'Resolve San Diego home insurance roof non-renewal & FAIR Plan audits with a $650 certified C-39 + Class B photo inspection, FLIR scan & WUI compliance.',
+    summary:
+      'How San Diego homeowners respond to 60-day homeowners insurance non-renewal and California FAIR Plan roof audits—covering what drone underwriters flag across WUI and coastal zones, WUI Chapter 7A Class A requirements, and how a $650 certified C-39 + Class B inspection resolves disputes.',
+    coverImage: '/images/services/roof-inspection.jpg',
+    category: 'Residential Roofing',
+    publishedAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-01T08:00:00Z',
+    readTimeMinutes: 8,
+    author: {
+      name: 'Rise Up Technical Team',
+      role: 'C-39 Roofing & Class B Inspectors',
+      license: 'CSLB #1096492 (Class B & C-39)',
+    },
+    tableOfContents: [
+      { id: 'why-insurers-issue-non-renewals', title: 'Why Insurers & FAIR Plan Issue 60-Day Roof Non-Renewals' },
+      { id: 'what-underwriters-flag-in-san-diego', title: 'Six Roof Defects Underwriters Flag Across San Diego Zones' },
+      { id: 'certified-650-roof-inspection-dossier', title: 'How the $650 Certified C-39 + Class B Inspection Works' },
+      { id: 'targeted-repairs-vs-full-relay', title: 'Corrective Repairs vs. Tile Relay or Class A Reroof' },
+      { id: 'deadline-and-permit-documentation', title: 'Meeting Your 60-Day Carrier Deadline with DSD/PDS Proof' },
+    ],
+    sections: [
+      {
+        id: 'why-insurers-issue-non-renewals',
+        title: 'Why Insurers & FAIR Plan Issue 60-Day Roof Non-Renewals',
+        content: `Across San Diego County, private homeowners insurance carriers and the California FAIR Plan have shifted from passive policy renewals to automated aerial drone imagery and 4-point exterior underwriting audits. Homeowners in Wildland-Urban Interface (WUI) corridors like Poway, Ramona, Scripps Ranch, Escondido, and Fallbrook—as well as coastal salt zones—increasingly receive 60-day non-renewal warnings or steep surcharges even when interior ceilings show zero leaks.
+
+Underwriters rely on high-resolution overhead photos and third-party exterior drive-by reports. Because a remote reviewer cannot see whether your roof has solid CDX sheathing or intact underlayment, surface weathering, slipped tiles, or missing permit records routinely trigger blanket cancellation notices unless a licensed C-39 and Class B contractor documents actual roof condition.`,
+        highlights: [
+          'Carriers use aerial imagery and 4-point audits across Poway, Ramona, Scripps Ranch, Escondido, Fallbrook, and coastal corridors.',
+          'Many 60-day non-renewal notices stem from surface photo flags that can be cleared or repaired before policy expiration.',
+        ],
+      },
+      {
+        id: 'what-underwriters-flag-in-san-diego',
+        title: 'Six Roof Defects Underwriters Flag Across San Diego Zones',
+        content: `When reviewing San Diego underwriting letters, the same six physical and paperwork triggers appear repeatedly:
+
+1. Exposed #30 Felt & Slipped Concrete Tiles: Wind-shifted S-tiles or cracked ridge mortar exposing sun-baked asphalt underlayment.
+2. Shingle Granule Loss & Cupping Over 20 Years Old: Balding fiberglass mats, curled shingle tabs, or lifted seal strips flagged as end-of-life wear.
+3. Organic Moss, Lichen & Debris Dams: Accumulated eucalyptus leaves, pine needles, or moss retaining moisture along valleys and eaves.
+4. Missing Bird-Stops & WUI Chapter 7A Ember Gaps: Open terracotta eave channels lacking metal bird-stops or Class A non-combustible ember-blocking closures in high-fire zones.
+5. Corroded Coastal Valleys & Pipe Boots: Rusted galvanized valley pans, lifted chimney counter-flashings, and split neoprene plumbing collars.
+6. Missing Installation & Material Documentation: Policies lacking proof of reroof year, Class A fire assembly rating, or City DSD / County PDS final permit sign-off.`,
+      },
+      {
+        id: 'certified-650-roof-inspection-dossier',
+        title: 'How the $650 Certified C-39 + Class B Inspection Works',
+        content: `Generic handyman checklists rarely satisfy insurance underwriters. To dispute an inaccurate aerial flag or document corrective repairs, carriers require formal evidence signed by an active California C-39 Roofing and Class B General Building contractor (CSLB #1096492).
+
+Rise Up's $650 certified roof inspection provides a complete underwriting dossier:
+- GPS-Stamped Close-Up Photography: Detailed photos of every roof slope, ridge cap, valley pan, plumbing flashing, and eave bird-stop—proving physical condition where grainy satellite shots failed.
+- FLIR Thermal & Attic Sheathing Audit: Interior infrared moisture scanning and CDX plywood/rafter inspection verifying dry structural framing.
+- Remaining Useful Life (RUL) & Class A Certification: Written technical assessment stating roof age indicators, Title 24 / Class A fire rating compliance, and exact repair scope if defects exist.
+- 100% Project Credit Within 60 Days: If your inspection confirms the roof needs corrective flashing repairs, a tile underlayment relay, or a full CRC R908 replacement, 100% of the $650 inspection fee is credited directly toward any work contracted with Rise Up within 60 days.`,
+        highlights: [
+          'Includes GPS-stamped slope/flashing photos, attic FLIR moisture scan, and Remaining Useful Life certification.',
+          '100% of the $650 certified inspection fee credits toward any contracted repair or replacement within 60 days.',
+        ],
+      },
+      {
+        id: 'targeted-repairs-vs-full-relay',
+        title: 'Corrective Repairs vs. Tile Relay or Class A Reroof',
+        content: `An honest certified inspection separates minor cosmetic flags from true waterproofing failure. If your shingles or concrete tile underlayment still hold measurable remaining life, targeted C-39 corrective work—re-securing slipped tiles, packing fresh ridge mortar, installing metal eave bird-stops, swapping rusted coastal valleys, and clearing valley debris—often resolves carrier objections in one to two days.
+
+Conversely, when #30 felt beneath 22-year-old tiles has turned brittle or 25-year-old shingles show widespread mat exposure, patching will not pass reinspection. In those cases, executing a dual-layer 250°F SBS tile underlayment relay or a CRC R908 Title 24 Cool Roof replacement (such as Owens Corning Duration Cool) provides WUI Chapter 7A Class A documentation and up to 25-year written warranty proof.`,
+      },
+      {
+        id: 'deadline-and-permit-documentation',
+        title: 'Meeting Your 60-Day Carrier Deadline with DSD/PDS Proof',
+        content: `Insurance carriers enforce strict 30-to-60-day cure windows. Delaying until week five leaves little room for material staging or municipal sign-offs. Rise Up prioritizes underwriting inspections and delivers itemized before-and-after photo logs, CSLB #1096492 certifications, Title 24 CF1R/CF2R filings, Class A product data sheets, and City DSD or County PDS final permit cards formatted for immediate submission to your broker or California FAIR Plan underwriter.`,
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can a $650 certified roof inspection overturn a San Diego insurance non-renewal notice?',
+        answer:
+          'Yes, when aerial imagery misreads surface moss, shadows, or isolated slipped tiles on an otherwise sound roof. Our GPS-stamped C-39 + Class B photo report, FLIR attic moisture scan, and Remaining Useful Life certification under CSLB #1096492 give underwriters the verified proof needed to clear or rescope a notice.',
+      },
+      {
+        question: 'What happens if the inspection shows my roof needs repairs or replacement to keep coverage?',
+        answer:
+          'You receive an itemized repair or CRC R908 replacement scope immediately, and 100% of the $650 inspection fee is credited toward any contracted repair, tile relay, or roof replacement signed with Rise Up within 60 days.',
+      },
+      {
+        question: 'What do California FAIR Plan and WUI underwriters look for on San Diego tile and shingle roofs?',
+        answer:
+          'Underwriters specifically check for Class A WUI Chapter 7A fire compliance, intact eave bird-stops that block wind-blown embers, zero exposed #30 felt under shifted tiles, intact shingle granules without curling, clean debris-free valleys, and City DSD or County PDS permit proof.',
+      },
+      {
+        question: 'How fast can Rise Up complete corrective roof work before my 60-day policy deadline?',
+        answer:
+          'Targeted flashing, valley, and tile-reset repairs typically finish within 1 to 2 days after approval, while full shingle replacements and tile underlayment relays generally take 3 to 7 working days plus municipal inspection sign-off and final warranty documentation.',
+      },
+    ],
+    relatedServices: [
+      { name: 'Certified Roof Inspection', slug: 'roof-inspection' },
+      { name: 'Tile Underlayment Replacement', slug: 'tile-roof-underlayment-replacement' },
+      { name: 'Roof Repair & Flashing', slug: 'roof-repair' },
+      { name: 'Residential Roofing', slug: 'residential' },
+    ],
+    tags: [
+      'Home Insurance Roof Inspection',
+      'San Diego FAIR Plan Roof',
+      'WUI Class A Roof Certification',
+      'Roof Non-Renewal San Diego',
+      'CSLB 1096492',
+    ],
   },
 ];
 

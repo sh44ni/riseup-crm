@@ -1,86 +1,129 @@
-from app.core.logger import get_logger
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile, File, Form, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-from typing import Optional, Dict, Any, List
-import secrets
+import json
 import os
+import secrets
 import uuid
-from datetime import datetime, timezone, timedelta, date
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
+import orjson
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from pydantic import BaseModel, Field
+from fastapi.responses import RedirectResponse
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import require_permission, require_any_permission, has_permission, build_scope_filter, check_resource_access
+from app.core.logger import get_logger
+from app.core.permissions import (
+    build_scope_filter,
+    check_resource_access,
+    get_permission_scope,
+    has_permission,
+    require_any_permission,
+    require_permission,
+)
+from app.core.uow import UnitOfWork
+from app.schemas.estimates import EstimateCreate, EstimateUpdate
 from app.services.calculator import calculate_roof_estimate
-from app.services.sync import find_or_create_client, recalculate_client_stats, parse_address_components
+from app.services.email_service import send_estimate_proposal_email
+from app.services.pdf_generator import generate_estimate_proposal_pdf, save_estimate_pdf_file
+from app.services.reminders import schedule_follow_up_reminder
+from app.services.sync import (
+    find_or_create_client,
+    parse_address_components,
+    recalculate_client_stats,
+)
+from app.shared.numbering import next_document_number
 from app.utils.formatting import (
+    format_city_name,
     format_person_name,
     format_street_address,
-    format_city_name,
     format_zip_code,
 )
-from app.services.pdf_generator import generate_estimate_proposal_pdf, save_estimate_pdf_file
-from app.services.email_service import send_estimate_proposal_email
-from app.services.reminders import schedule_follow_up_reminder
-from app.schemas.estimates import EstimateCreate, EstimateUpdate, EstimateResponse
-from app.core.uow import UnitOfWork
-from app.shared.numbering import next_document_number
-import orjson
-import json
+
 
 class GenerateEstimatePdfPayload(BaseModel):
-    proposalData: Optional[Any] = None
-    estimateId: Optional[int] = None
-    templateKey: Optional[str] = None
-    template_key: Optional[str] = None
+    proposalData: Any | None = None
+    estimateId: int | None = None
+    templateKey: str | None = None
+    template_key: str | None = None
 
 class SendEstimateEmailPayload(BaseModel):
     customerEmail: str = Field(..., min_length=1)
-    customerName: Optional[str] = "Valued Homeowner"
-    estimateNumber: Optional[str] = None
-    estimateId: Optional[int] = None
-    templateKey: Optional[str] = "multi_option_proposal"
-    proposalData: Optional[Any] = None
-    subject: Optional[str] = None
-    message: Optional[str] = None
-    pdfUrl: Optional[str] = None
-    leadId: Optional[int] = None
-    clientId: Optional[int] = None
-    customerPhone: Optional[str] = None
+    customerName: str | None = "Valued Homeowner"
+    estimateNumber: str | None = None
+    estimateId: int | None = None
+    templateKey: str | None = "multi_option_proposal"
+    proposalData: Any | None = None
+    subject: str | None = None
+    message: str | None = None
+    pdfUrl: str | None = None
+    leadId: int | None = None
+    clientId: int | None = None
+    customerPhone: str | None = None
 
 class CalculateUniversalPricingPayload(BaseModel):
-    roofSquares: Optional[float] = 25.0
-    subcontractorLabor: Optional[float] = 8500.0
-    roofingMaterials: Optional[float] = 7200.0
-    disposalFees: Optional[float] = 850.0
-    permitFees: Optional[float] = 650.0
-    plywoodAllowance: Optional[float] = 500.0
-    otherCosts: Optional[float] = 400.0
-    salesCommission: Optional[float] = 10.0
-    commissionIsPct: Optional[bool] = True
-    marginPct: Optional[float] = 30.0
+    roofSquares: float | None = 25.0
+    subcontractorLabor: float | None = 8500.0
+    roofingMaterials: float | None = 7200.0
+    disposalFees: float | None = 850.0
+    permitFees: float | None = 650.0
+    plywoodAllowance: float | None = 500.0
+    otherCosts: float | None = 400.0
+    salesCommission: float | None = 10.0
+    commissionIsPct: bool | None = True
+    marginPct: float | None = 30.0
 
 class SendTwoOptionsEstimatePayload(BaseModel):
-    customerEmail: Optional[str] = None
-    customerName: Optional[str] = None
-    leadId: Optional[int] = None
+    customerEmail: str | None = None
+    customerName: str | None = None
+    leadId: int | None = None
 
 
 router = APIRouter()
 
+
+async def _require_legacy_mutation(db, estimate_id, user, permission="estimates:create"):
+    from app.services.proposal_crm import is_studio_estimate
+
+    row = (await db.execute(text("SELECT * FROM estimates WHERE id=:id"), {"id": estimate_id})).mappings().first()
+    if row is None:
+        raise HTTPException(404, "Estimate not found")
+    await _assert_estimate_access(db, dict(row), user, permission)
+    if is_studio_estimate(dict(row)):
+        raise HTTPException(409, "Use Proposal Studio for this estimate; earlier revisions are retained")
+
+
+def _require_legacy_payload(data, template_key=None):
+    from app.services.estimate_document_formats import require_legacy_estimate_payload
+
+    try:
+        require_legacy_estimate_payload(data, template_key)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+
 @router.get("/estimates")
 async def get_estimates(
     request: Request,
-    status: Optional[str] = None,
-    lead_id: Optional[int] = None,
-    user: Dict[str, Any] = Depends(require_permission("estimates:view")),
+    status: str | None = None,
+    lead_id: int | None = None,
+    user: dict[str, Any] = Depends(require_permission("estimates:view")),
     db: AsyncSession = Depends(get_db)
 ):
     can_view_margins = has_permission(user, "estimates:view_margins")
 
-    conditions: List[str] = []
-    params: Dict[str, Any] = {}
+    conditions: list[str] = []
+    params: dict[str, Any] = {}
 
     scope = build_scope_filter(
         user=user,
@@ -157,9 +200,10 @@ async def get_estimates(
 @router.post("/estimates")
 async def create_estimate(
     payload: EstimateCreate,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
+    _require_legacy_payload(payload.proposal_data, payload.template_key)
     customer_name = format_person_name(payload.customer_name)
     if not customer_name:
         raise HTTPException(status_code=400, detail="Customer name is required")
@@ -241,7 +285,7 @@ async def create_estimate(
 
     estimate_number = await next_document_number(UnitOfWork(db), "estimate")
 
-    valid_until = (datetime.now(timezone.utc) + timedelta(days=valid_days)).date()
+    valid_until = (datetime.now(UTC) + timedelta(days=valid_days)).date()
     access_token = secrets.token_hex(16)
 
     insert_stmt = text("""
@@ -330,7 +374,7 @@ async def create_estimate(
 
     if target_lead_id:
         if is_sent:
-            now_dt = datetime.now(timezone.utc)
+            now_dt = datetime.now(UTC)
             first_due_at = now_dt + timedelta(hours=24)
             await db.execute(
                 text("""
@@ -411,10 +455,32 @@ async def create_estimate(
     await db.commit()
     return {"ok": True, "estimate": new_estimate, "estimate_number": estimate_number}
 
+async def _assert_estimate_access(
+    db: AsyncSession,
+    est: dict[str, Any],
+    user: Any,
+    perm: str = "estimates:view",
+) -> None:
+    check_perm = "estimates:view" if get_permission_scope(user, "estimates:view") in ("own", "assigned") else perm
+    if not check_resource_access(user, check_perm, creator_id=est.get("created_by")):
+        lead_access = False
+        if est.get("lead_id"):
+            l_row = (
+                await db.execute(
+                    text("SELECT created_by_user_id, assigned_to_user_id FROM leads WHERE id = :lid"),
+                    {"lid": est["lead_id"]},
+                )
+            ).first()
+            if l_row and check_resource_access(user, "leads:view", creator_id=l_row[0], assigned_id=l_row[1]):
+                lead_access = True
+        if not lead_access:
+            raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this estimate")
+
+
 @router.get("/estimates/{estimate_id}")
 async def get_estimate(
     estimate_id: int,
-    user: Dict[str, Any] = Depends(require_permission("estimates:view")),
+    user: dict[str, Any] = Depends(require_permission("estimates:view")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": estimate_id})
@@ -423,14 +489,7 @@ async def get_estimate(
         raise HTTPException(status_code=404, detail="Estimate not found")
 
     est = dict(row._mapping)
-    if not check_resource_access(user, "estimates:view", creator_id=est.get("created_by")):
-        lead_access = False
-        if est.get("lead_id"):
-            l_row = (await db.execute(text("SELECT created_by_user_id, assigned_to_user_id FROM leads WHERE id = :lid"), {"lid": est["lead_id"]})).first()
-            if l_row and check_resource_access(user, "leads:view", creator_id=l_row[0], assigned_id=l_row[1]):
-                lead_access = True
-        if not lead_access:
-            raise HTTPException(status_code=403, detail="Forbidden: You do not have access to this estimate")
+    await _assert_estimate_access(db, est, user, "estimates:view")
 
     if not has_permission(user, "estimates:view_margins"):
         est.pop("material_cost", None)
@@ -443,9 +502,20 @@ async def get_estimate(
 async def update_estimate(
     estimate_id: int,
     payload: EstimateUpdate,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
+    await _require_legacy_mutation(db, estimate_id, user)
+    _require_legacy_payload(payload.proposal_data, payload.template_key)
+    existing_res = await db.execute(
+        text("SELECT id, created_by, lead_id FROM estimates WHERE id = :id"),
+        {"id": estimate_id},
+    )
+    existing_row = existing_res.first()
+    if not existing_row:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    await _assert_estimate_access(db, dict(existing_row._mapping), user, "estimates:create")
+
     payload_dict = payload.model_dump(exclude_unset=True)
     allowed = [
         "status", "customer_name", "customer_phone", "customer_email",
@@ -457,7 +527,7 @@ async def update_estimate(
     ]
 
     updates = []
-    params: Dict[str, Any] = {"id": estimate_id}
+    params: dict[str, Any] = {"id": estimate_id}
 
     for f in allowed:
         if f in payload_dict:
@@ -491,6 +561,13 @@ async def update_estimate(
 
     est = dict(row._mapping)
 
+    # Sync lead estimated_value if total changed and estimate is linked to a lead
+    if "total" in payload_dict and est.get("lead_id") and float(est.get("total") or 0) > 0:
+        await db.execute(
+            text("UPDATE leads SET estimated_value = GREATEST(COALESCE(estimated_value, 0), :total), updated_at = NOW() WHERE id = :lid"),
+            {"total": float(est["total"]), "lid": int(est["lead_id"])},
+        )
+
     # If estimate was sent, advance lead to estimate_sent (48h review window)
     if payload.status == "sent":
         target_lead_id = est.get("lead_id")
@@ -502,7 +579,7 @@ async def update_estimate(
 
         if target_lead_id:
             total_val = float(est.get("total") or 0)
-            now_dt = datetime.now(timezone.utc)
+            now_dt = datetime.now(UTC)
             first_due_at = now_dt + timedelta(hours=24)
             await db.execute(
                 text("""
@@ -540,6 +617,8 @@ async def update_estimate(
                     "cid": est.get("client_id")
                 }
             )
+        if est.get("client_id"):
+            await recalculate_client_stats(db, int(est["client_id"]))
 
     await db.commit()
     return {"ok": True, "estimate": est}
@@ -548,9 +627,11 @@ async def update_estimate(
 @router.post("/estimates/{estimate_id}/convert")
 async def convert_estimate_to_job(
     estimate_id: int,
-    user: Dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "estimates:create"])),
+    user: dict[str, Any] = Depends(require_any_permission(["jobs:change_stage", "estimates:create"])),
     db: AsyncSession = Depends(get_db)
 ):
+    permission = "estimates:create" if has_permission(user, "estimates:create") else "jobs:change_stage"
+    await _require_legacy_mutation(db, estimate_id, user, permission)
     res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": estimate_id})
     est_row = res.first()
     if not est_row:
@@ -572,16 +653,19 @@ async def convert_estimate_to_job(
             client_id = int(l_row[0])
 
     if not client_id and (est.get("customer_phone") or est.get("customer_email")):
-        client_id = await find_or_create_client(
-            db=db,
-            full_name=est["customer_name"],
-            phone=est.get("customer_phone"),
-            email=est.get("customer_email"),
-            address=est.get("customer_address"),
-            city=est.get("customer_city"),
-            zip=est.get("customer_zip"),
-            leadSource="estimate_conversion",
+        c_res = await find_or_create_client(
+            db,
+            {
+                "full_name": est["customer_name"],
+                "phone": est.get("customer_phone"),
+                "email": est.get("customer_email"),
+                "address": est.get("customer_address"),
+                "city": est.get("customer_city"),
+                "zip": est.get("customer_zip"),
+                "lead_source": "estimate_conversion",
+            },
         )
+        client_id = int(getattr(c_res, "id", c_res))
         await db.execute(text("UPDATE estimates SET client_id = :cid WHERE id = :eid"), {"cid": client_id, "eid": estimate_id})
 
     job_created_by = est.get("created_by")
@@ -602,10 +686,7 @@ async def convert_estimate_to_job(
         job_created_by = user["id"]
         job_role_snapshot = ", ".join([r["name"] for r in user.get("roles", [])]) if user.get("roles") else user.get("role", "Staff")
 
-    year = datetime.now(timezone.utc).year
-    job_count_res = await db.execute(text("SELECT COUNT(*) FROM jobs"))
-    seq = str(int(job_count_res.scalar() or 0) + 1).zfill(4)
-    job_number = f"JOB-{year}-{seq}"
+    job_number = await next_document_number(UnitOfWork(db), "job")
 
     insert_job = text("""
         INSERT INTO jobs (
@@ -650,7 +731,7 @@ async def convert_estimate_to_job(
             text("""
                 UPDATE leads 
                 SET status = 'won', 
-                    pipeline_stage = 'stage_5_completion_followup',
+                    pipeline_stage = 'active_jobs',
                     stage_entered_at = NOW(),
                     contract_signed_at = COALESCE(contract_signed_at, NOW()),
                     estimated_value = GREATEST(COALESCE(estimated_value, 0), :val),
@@ -667,7 +748,7 @@ async def convert_estimate_to_job(
             {
                 "lid": lead_id,
                 "title": f"Deal Won! Converted to {job_number}",
-                "desc": f"Contract Value: ${total_val:,.2f} — Moved to Stage 5 (Job Completion & Follow-up)",
+                "desc": f"Contract Value: ${total_val:,.2f} — Moved to Active Jobs",
                 "cid": client_id,
             }
         )
@@ -693,17 +774,21 @@ async def convert_estimate_to_job(
 async def generate_estimate_pdf_endpoint(
     payload: GenerateEstimatePdfPayload,
     download: bool = False,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
     payload_dict = payload.model_dump(exclude_unset=True)
     proposal_data = payload_dict.get("proposalData") or payload_dict
     estimate_id = payload_dict.get("estimateId")
+    if estimate_id:
+        await _require_legacy_mutation(db, estimate_id, user)
     template_key = payload_dict.get("templateKey") or payload_dict.get("template_key") or (proposal_data.get("templateKey") if isinstance(proposal_data, dict) else None) or "multi_option_proposal"
     
     try:
         # Generate PDF via Playwright
         pdf_bytes = await generate_estimate_proposal_pdf(proposal_data, template_key=template_key)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception:
         error_id = uuid.uuid4().hex[:12]
         logger.exception("GENERATE_PDF_ERROR (request_id=%s)", error_id)
@@ -756,7 +841,7 @@ async def generate_estimate_pdf_endpoint(
 @router.get("/estimates/{estimate_id}/pdf")
 async def get_estimate_pdf(
     estimate_id: int,
-    user: Dict[str, Any] = Depends(require_permission("estimates:view")),
+    user: dict[str, Any] = Depends(require_permission("estimates:view")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": estimate_id})
@@ -764,7 +849,21 @@ async def get_estimate_pdf(
     if not est_row:
         raise HTTPException(status_code=404, detail="Estimate not found")
     est = dict(est_row._mapping)
+    await _assert_estimate_access(db, est, user, "estimates:view")
     template_key = est.get("template_key") or "multi_option_proposal"
+    if template_key == "proposal_studio":
+        link = await db.scalar(text("SELECT document_id FROM proposal_estimate_links WHERE estimate_id=:id"), {"id": estimate_id})
+        if link is None:
+            raise HTTPException(404, "Canonical proposal not found")
+        revision = await db.scalar(text("""
+            SELECT COALESCE(
+                (SELECT revision FROM proposal_acceptances WHERE estimate_id=:id),
+                (SELECT revision FROM proposal_publications WHERE estimate_id=:id AND token=:token),
+                (SELECT revision FROM proposal_documents WHERE id=:document))
+        """), {"id": estimate_id, "token": est.get("access_token"), "document": link})
+        return RedirectResponse(
+            f"/api/admin/proposal-studio/{link}/pdf?revision={revision}", status_code=307
+        )
     
     proposal_data = {
         "proposal_date": est.get("created_at").strftime("%m/%d/%Y") if est.get("created_at") else datetime.now().strftime("%m/%d/%Y"),
@@ -822,7 +921,7 @@ async def get_estimate_pdf(
 @router.post("/estimates/calculate")
 async def calculate_universal_pricing(
     payload: CalculateUniversalPricingPayload,
-    user: Dict[str, Any] = Depends(require_permission("estimates:view")),
+    user: dict[str, Any] = Depends(require_permission("estimates:view")),
 ):
     payload_dict = payload.model_dump(exclude_unset=True)
     squares = float(payload_dict.get("roofSquares", 25))
@@ -884,46 +983,45 @@ async def calculate_universal_pricing(
 @router.post("/estimates/upload-photo")
 async def upload_estimate_client_photo(
     file: UploadFile = File(...),
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
 ):
     """
     Upload a client's property/roof photo for use on the estimate proposal cover and overview.
     """
-    ext = file.filename.split(".")[-1].lower() if file.filename and "." in file.filename else "jpg"
-    valid_exts = {"jpg", "jpeg", "png", "webp", "avif", "heic", "heif"}
-    allowed_types = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"}
-    
-    if (not file.content_type or file.content_type.lower() not in allowed_types) or (ext not in valid_exts):
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported image format. Please upload JPG, PNG, WebP, or AVIF."
-        )
+    from app.services.estimate_photo_assets import MAX_UPLOAD_BYTES, normalize_estimate_photo
 
-    safe_ext = "jpg" if ext in ("jpg", "jpeg") else ("png" if ext == "png" else ("webp" if ext == "webp" else "jpg"))
-    unique_name = f"client_roof_{uuid.uuid4().hex[:10]}.{safe_ext}"
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    try:
+        normalized = normalize_estimate_photo(content)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    unique_name = f"client_roof_{uuid.uuid4().hex}.{normalized.extension}"
 
     from app.services.pdf_generator import STATIC_DIR
     upload_dir = os.path.join(STATIC_DIR, "uploads", "estimates", "client_photos")
     os.makedirs(upload_dir, exist_ok=True)
 
     file_path = os.path.join(upload_dir, unique_name)
-    content = await file.read()
     with open(file_path, "wb") as f:
-        f.write(content)
+        f.write(normalized.content)
 
     public_url = f"/static/uploads/estimates/client_photos/{unique_name}"
     return {
         "ok": True,
         "url": public_url,
         "filename": unique_name,
-        "sizeBytes": len(content),
+        "sizeBytes": len(normalized.content),
+        "contentType": normalized.content_type,
+        "width": normalized.width,
+        "height": normalized.height,
+        "sha256": normalized.sha256,
     }
 
 
 @router.post("/estimates/send-email")
 async def send_estimate_email(
     payload: SendEstimateEmailPayload,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -937,6 +1035,8 @@ async def send_estimate_email(
     customer_name = payload_dict.get("customerName", "Valued Homeowner")
     estimate_number = payload_dict.get("estimateNumber", f"EST-{datetime.now().year}-{secrets.token_hex(2).upper()}")
     estimate_id = payload_dict.get("estimateId")
+    if estimate_id:
+        await _require_legacy_mutation(db, estimate_id, user)
     template_key = payload_dict.get("templateKey", "multi_option_proposal")
     proposal_data = payload_dict.get("proposalData")
     subject = payload_dict.get("subject")
@@ -1027,7 +1127,7 @@ async def send_estimate_email(
         # 3. Advance lead to estimate_sent stage
         if t_lead_id:
             try:
-                now_dt = datetime.now(timezone.utc)
+                now_dt = datetime.now(UTC)
                 first_due_at = now_dt + timedelta(hours=24)
                 await db.execute(
                     text("""
@@ -1037,10 +1137,11 @@ async def send_estimate_email(
                             proposal_sent_at = NOW(),
                             stage_entered_at = NOW(),
                             follow_up_at = :due_at,
+                            estimated_value = GREATEST(COALESCE(estimated_value, 0), :total),
                             updated_at = NOW()
                         WHERE id = :lid
                     """),
-                    {"lid": t_lead_id, "due_at": first_due_at}
+                    {"lid": t_lead_id, "due_at": first_due_at, "total": float(est_amount or 0)}
                 )
                 await schedule_follow_up_reminder(
                     db=db,
@@ -1070,7 +1171,7 @@ async def send_estimate_email(
             except Exception as ex:
                 logger.error(f"Lead sync error: {ex}")
 
-        # 4. Log client activity
+        # 4. Log client activity & recalculate stats
         if t_client_id:
             try:
                 await db.execute(
@@ -1088,15 +1189,17 @@ async def send_estimate_email(
                         "meta": json.dumps(meta_dict)
                     }
                 )
+                await recalculate_client_stats(db, int(t_client_id))
             except Exception:
                 pass
 
         await db.commit()
         try:
-            from app.core.redis import cache_delete
-            await cache_delete("crm:dashboard:stats")
+            from app.core.redis import invalidate_dashboard_cache
+            await invalidate_dashboard_cache()
         except Exception:
             pass
+
 
     # 2. Transmit via Resend Email Service
     email_res = await send_estimate_proposal_email(
@@ -1115,10 +1218,10 @@ async def send_estimate_email(
             return {
                 "ok": True,
                 "mock": True,
-                "message": f"Proposal PDF compiled successfully! Note: Add RESEND_API_KEY in Settings/env to enable live email delivery.",
+                "message": "Proposal PDF compiled successfully! Note: Add RESEND_API_KEY in Settings/env to enable live email delivery.",
                 "emailId": f"sim_{secrets.token_hex(4)}",
                 "pdfUrl": pdf_url,
-                "sentAt": datetime.now(timezone.utc).isoformat(),
+                "sentAt": datetime.now(UTC).isoformat(),
                 "recipient": customer_email,
             }
         raise HTTPException(
@@ -1133,7 +1236,7 @@ async def send_estimate_email(
         "message": f"Proposal successfully delivered to {customer_email}",
         "emailId": email_res.get("data", {}).get("id"),
         "pdfUrl": pdf_url,
-        "sentAt": datetime.now(timezone.utc).isoformat(),
+        "sentAt": datetime.now(UTC).isoformat(),
         "recipient": customer_email,
     }
 
@@ -1146,9 +1249,9 @@ async def upload_and_send_estimate(
     customerPhone: str = Form(default=""),
     subject: str = Form(default=""),
     message: str = Form(default=""),
-    leadId: Optional[Any] = Form(default=None),
-    clientId: Optional[Any] = Form(default=None),
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    leadId: Any | None = Form(default=None),
+    clientId: Any | None = Form(default=None),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -1172,21 +1275,21 @@ async def upload_and_send_estimate(
         raise HTTPException(status_code=400, detail="PDF file exceeds the 50 MB size limit.")
 
     # ── Parse IDs safely ─────────────────────────────────────────────────────
-    clean_lead_id: Optional[int] = None
+    clean_lead_id: int | None = None
     if leadId is not None and str(leadId).strip():
         try:
             clean_lead_id = int(str(leadId).strip())
         except (ValueError, TypeError):
             clean_lead_id = None
 
-    clean_client_id: Optional[int] = None
+    clean_client_id: int | None = None
     if clientId is not None and str(clientId).strip():
         try:
             clean_client_id = int(str(clientId).strip())
         except (ValueError, TypeError):
             clean_client_id = None
 
-    customer_addr: Optional[str] = None
+    customer_addr: str | None = None
     if clean_lead_id:
         try:
             l_row = (await db.execute(
@@ -1214,10 +1317,7 @@ async def upload_and_send_estimate(
     saved_url = f"/static/uploads/estimates/{safe_name}"
 
     # ── Generate an estimate number ──────────────────────────────────────────
-    year = datetime.now().year
-    count_res = await db.execute(text("SELECT COUNT(*) FROM estimates"))
-    count_val = (count_res.scalar() or 0) + 1
-    est_num = f"EST-{year}-{count_val:04d}-U"  # '-U' marks it as uploaded
+    est_num = f"{await next_document_number(UnitOfWork(db), 'estimate')}-U"  # '-U' marks it as uploaded
 
     # ── Insert estimate record with all required non-null fields ─────────────
     author_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
@@ -1301,7 +1401,7 @@ async def upload_and_send_estimate(
     if clean_lead_id:
         try:
             author_name = (user.get("name") if isinstance(user, dict) else getattr(user, "name", None)) or "Staff"
-            now_dt = datetime.now(timezone.utc)
+            now_dt = datetime.now(UTC)
             first_due_at = now_dt + timedelta(hours=24)
             logger.info(f"[upload-and-send] Updating lead {clean_lead_id} stage")
             await db.execute(
@@ -1314,7 +1414,7 @@ async def upload_and_send_estimate(
                 """),
                 {"lid": clean_lead_id, "due_at": first_due_at}
             )
-            logger.info(f"[upload-and-send] Lead updated, scheduling reminder")
+            logger.info("[upload-and-send] Lead updated, scheduling reminder")
             await schedule_follow_up_reminder(
                 db=db, lead_id=clean_lead_id, due_at=first_due_at,
                 title=f"First Follow-Up: Estimate {est_num}",
@@ -1322,7 +1422,7 @@ async def upload_and_send_estimate(
                 client_id=clean_client_id, created_by_user_id=author_id
             )
             meta_dict = {"estimate_number": est_num, "customer_email": clean_email, "simulated": is_simulated, "source": "upload"}
-            logger.info(f"[upload-and-send] Inserting activity log")
+            logger.info("[upload-and-send] Inserting activity log")
             await db.execute(
                 text("""
                     INSERT INTO activities (entity_type, entity_id, activity_type, title, description,
@@ -1336,11 +1436,11 @@ async def upload_and_send_estimate(
                     "meta": orjson.dumps(meta_dict).decode("utf-8")
                 }
             )
-            logger.info(f"[upload-and-send] Lead sync complete")
+            logger.info("[upload-and-send] Lead sync complete")
         except Exception as ex:
             logger.error(f"[upload-and-send] Lead sync error: {ex}", exc_info=True)
 
-    logger.info(f"[upload-and-send] Committing transaction")
+    logger.info("[upload-and-send] Committing transaction")
     await db.commit()
 
     msg = (
@@ -1360,19 +1460,14 @@ async def upload_and_send_estimate(
 
 
 
-from app.services.estimate_template_registry import get_all_templates
 from app.services.estimate_caps import validate_estimate_data
 
 logger = get_logger(__name__)
 
-@router.get("/estimates/templates")
-async def get_estimate_templates(user: Dict[str, Any] = Depends(require_permission("estimates:view"))):
-    return {"ok": True, "templates": get_all_templates()}
-
 @router.get("/estimates/draft-by-lead/{lead_id}")
 async def get_draft_estimate_by_lead(
     lead_id: int,
-    user: Dict[str, Any] = Depends(require_permission("estimates:view")),
+    user: dict[str, Any] = Depends(require_permission("estimates:view")),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -1382,6 +1477,7 @@ async def get_draft_estimate_by_lead(
         text("""
             SELECT * FROM estimates
             WHERE lead_id = :lead_id AND status = 'draft' AND is_archived = false
+              AND template_key = 'two_options_estimate'
             ORDER BY updated_at DESC
             LIMIT 1
         """),
@@ -1392,6 +1488,7 @@ async def get_draft_estimate_by_lead(
         return {"exists": False, "estimate": None}
 
     est = dict(row._mapping)
+    await _assert_estimate_access(db, est, user, "estimates:view")
     for k, v in est.items():
         if isinstance(v, (datetime, date)):
             est[k] = v.isoformat()
@@ -1400,12 +1497,14 @@ async def get_draft_estimate_by_lead(
 @router.patch("/estimates/{estimate_id}/archive")
 async def archive_estimate(
     estimate_id: int,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
-    res = await db.execute(text("SELECT id FROM estimates WHERE id = :id"), {"id": estimate_id})
-    if not res.first():
+    res = await db.execute(text("SELECT id, created_by, lead_id FROM estimates WHERE id = :id"), {"id": estimate_id})
+    row = res.first()
+    if not row:
         raise HTTPException(status_code=404, detail="Estimate not found")
+    await _assert_estimate_access(db, dict(row._mapping), user, "estimates:create")
 
     await db.execute(text("UPDATE estimates SET is_archived = true, updated_at = NOW() WHERE id = :id"), {"id": estimate_id})
     await db.commit()
@@ -1414,12 +1513,14 @@ async def archive_estimate(
 @router.patch("/estimates/{estimate_id}/unarchive")
 async def unarchive_estimate(
     estimate_id: int,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
-    res = await db.execute(text("SELECT id FROM estimates WHERE id = :id"), {"id": estimate_id})
-    if not res.first():
+    res = await db.execute(text("SELECT id, created_by, lead_id FROM estimates WHERE id = :id"), {"id": estimate_id})
+    row = res.first()
+    if not row:
         raise HTTPException(status_code=404, detail="Estimate not found")
+    await _assert_estimate_access(db, dict(row._mapping), user, "estimates:create")
 
     await db.execute(text("UPDATE estimates SET is_archived = false, updated_at = NOW() WHERE id = :id"), {"id": estimate_id})
     await db.commit()
@@ -1429,20 +1530,22 @@ async def unarchive_estimate(
 async def delete_estimate(
     estimate_id: int,
     request: Request,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
+    await _require_legacy_mutation(db, estimate_id, user)
     """
     Delete an estimate draft. Only draft estimates can be hard-deleted.
     Sent or accepted estimates must be archived instead.
     """
     res = await db.execute(
-        text("SELECT id, estimate_number, status, lead_id FROM estimates WHERE id = :id"),
+        text("SELECT id, estimate_number, status, lead_id, created_by FROM estimates WHERE id = :id"),
         {"id": estimate_id}
     )
     est = res.mappings().first()
     if not est:
         raise HTTPException(status_code=404, detail=f"Estimate {estimate_id} not found")
+    await _assert_estimate_access(db, dict(est), user, "estimates:create")
 
     if est["status"] != "draft":
         raise HTTPException(
@@ -1458,7 +1561,7 @@ async def delete_estimate(
 @router.post("/estimates/two-options")
 async def create_two_options_estimate(
     request: Request,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
     payload = await request.json()
@@ -1475,6 +1578,31 @@ async def create_two_options_estimate(
     customer_address = parsed_addr["address"] or raw_addr or ""
     lead_id = client.get("leadId")
     parsed_lead_id = int(lead_id) if lead_id and str(lead_id).isdigit() else None
+    raw_client_id = client.get("clientId")
+    resolved_client_id = int(raw_client_id) if raw_client_id and str(raw_client_id).isdigit() else None
+
+    if not resolved_client_id and parsed_lead_id:
+        l_row = (await db.execute(text("SELECT client_id FROM leads WHERE id = :lid"), {"lid": parsed_lead_id})).first()
+        if l_row and l_row[0]:
+            resolved_client_id = int(l_row[0])
+
+    if not resolved_client_id and (customer_phone or customer_email) and customer_name != "Draft":
+        try:
+            c_res = await find_or_create_client(
+                db,
+                {
+                    "full_name": customer_name,
+                    "phone": customer_phone,
+                    "email": customer_email,
+                    "address": customer_address,
+                    "city": parsed_addr.get("city") if isinstance(parsed_addr, dict) else None,
+                    "zip": parsed_addr.get("zip") if isinstance(parsed_addr, dict) else None,
+                    "lead_source": "two_options_estimate",
+                },
+            )
+            resolved_client_id = int(getattr(c_res, "id", c_res))
+        except Exception:
+            resolved_client_id = None
 
     pricing = proposal_data.get("pricing", {})
     total_val = 0.0
@@ -1495,6 +1623,7 @@ async def create_two_options_estimate(
             text("""
                 SELECT * FROM estimates
                 WHERE lead_id = :lead_id AND status = 'draft' AND is_archived = false
+                  AND template_key = 'two_options_estimate'
                 ORDER BY updated_at DESC
                 LIMIT 1
             """),
@@ -1506,7 +1635,8 @@ async def create_two_options_estimate(
             await db.execute(
                 text("""
                     UPDATE estimates
-                    SET customer_name = :c_name,
+                    SET client_id = COALESCE(:cid, client_id),
+                        customer_name = :c_name,
                         customer_phone = :c_phone,
                         customer_email = :c_email,
                         customer_address = :c_addr,
@@ -1517,6 +1647,7 @@ async def create_two_options_estimate(
                 """),
                 {
                     "id": existing_est["id"],
+                    "cid": resolved_client_id,
                     "c_name": customer_name,
                     "c_phone": customer_phone,
                     "c_email": customer_email,
@@ -1525,6 +1656,13 @@ async def create_two_options_estimate(
                     "proposal_data": orjson.dumps(proposal_data).decode("utf-8"),
                 }
             )
+            if total_val > 0:
+                await db.execute(
+                    text("UPDATE leads SET estimated_value = GREATEST(COALESCE(estimated_value, 0), :total), updated_at = NOW() WHERE id = :lid"),
+                    {"total": total_val, "lid": parsed_lead_id},
+                )
+            if resolved_client_id or existing_est.get("client_id"):
+                await recalculate_client_stats(db, int(resolved_client_id or existing_est["client_id"]))
             await db.commit()
             updated_res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": existing_est["id"]})
             return {"ok": True, "estimate": dict(updated_res.first()._mapping)}
@@ -1532,11 +1670,11 @@ async def create_two_options_estimate(
     estimate_number = await next_document_number(UnitOfWork(db), "estimate")
 
     access_token = secrets.token_hex(16)
-    valid_until = (datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=30)).date()
+    valid_until = (datetime.now(UTC).replace(tzinfo=None) + timedelta(days=30)).date()
 
     insert_stmt = text("""
         INSERT INTO estimates (
-            lead_id, estimate_number, status, template_key,
+            lead_id, client_id, estimate_number, status, template_key,
             customer_name, customer_phone, customer_email, customer_address,
             service_type,
             roof_squares, roof_pitch, stories, tearoff_layers, material_type,
@@ -1544,7 +1682,7 @@ async def create_two_options_estimate(
             valid_until,
             proposal_data, access_token, created_by
         ) VALUES (
-            :lead_id, :est_num, 'draft', 'two_options_estimate',
+            :lead_id, :client_id, :est_num, 'draft', 'two_options_estimate',
             :c_name, :c_phone, :c_email, :c_addr,
             'Roofing',
             0, '4:12', 1, 0, 'N/A',
@@ -1556,6 +1694,7 @@ async def create_two_options_estimate(
 
     res = await db.execute(insert_stmt, {
         "lead_id": parsed_lead_id,
+        "client_id": resolved_client_id,
         "est_num": estimate_number,
         "c_name": customer_name,
         "c_phone": customer_phone,
@@ -1569,13 +1708,22 @@ async def create_two_options_estimate(
     })
     new_estimate = dict(res.first()._mapping)
 
+    if parsed_lead_id and total_val > 0:
+        await db.execute(
+            text("UPDATE leads SET estimated_value = GREATEST(COALESCE(estimated_value, 0), :total), updated_at = NOW() WHERE id = :lid"),
+            {"total": total_val, "lid": parsed_lead_id},
+        )
+    if resolved_client_id:
+        await recalculate_client_stats(db, int(resolved_client_id))
+
     await db.execute(
         text("""
-            INSERT INTO activities (entity_type, entity_id, activity_type, title, description, performed_by)
-            VALUES ('estimate', :eid, 'note', :title, :desc, :pby)
+            INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, performed_by)
+            VALUES ('estimate', :eid, :cid, 'note', :title, :desc, :pby)
         """),
         {
             "eid": new_estimate["id"],
+            "cid": resolved_client_id,
             "title": f"Estimate Created: {estimate_number}",
             "desc": "Created new Two Options Estimate.",
             "pby": user.get("name") or "Staff",
@@ -1589,9 +1737,15 @@ async def create_two_options_estimate(
 async def autosave_two_options_estimate(
     estimate_id: int,
     request: Request,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
+    existing = (await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": estimate_id})).mappings().first()
+    if not existing:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    await _assert_estimate_access(db, dict(existing), user, "estimates:create")
+    if existing.get("template_key") != "two_options_estimate":
+        raise HTTPException(status_code=409, detail="Use the editor for this estimate template")
     payload = await request.json()
     errors = validate_estimate_data(payload)
 
@@ -1600,6 +1754,8 @@ async def autosave_two_options_estimate(
     pricing = payload.get("pricing", {}) if isinstance(payload, dict) else {}
     lead_id = client.get("leadId")
     parsed_lead_id = int(lead_id) if lead_id and str(lead_id).isdigit() else None
+    raw_client_id = client.get("clientId")
+    resolved_client_id = int(raw_client_id) if raw_client_id and str(raw_client_id).isdigit() else None
     raw_name = client.get("name")
     customer_name = format_person_name(raw_name) if raw_name else None
     customer_phone = client.get("phone")
@@ -1607,6 +1763,11 @@ async def autosave_two_options_estimate(
     raw_addr = client.get("property") or client.get("address")
     parsed_addr = parse_address_components(raw_addr) if raw_addr else None
     customer_address = (parsed_addr["address"] if parsed_addr else None) or raw_addr
+
+    if not resolved_client_id and parsed_lead_id:
+        l_row = (await db.execute(text("SELECT client_id FROM leads WHERE id = :lid"), {"lid": parsed_lead_id})).first()
+        if l_row and l_row[0]:
+            resolved_client_id = int(l_row[0])
 
     total_val = None
     if pricing.get("total") is not None:
@@ -1620,12 +1781,15 @@ async def autosave_two_options_estimate(
         except Exception:
             pass
 
-    updates = ["proposal_data = CAST(:proposal_data AS jsonb)", "updated_at = NOW()"]
+    updates = ["proposal_data = CAST(:proposal_data AS jsonb)", "pdf_url = NULL", "updated_at = NOW()"]
     params = {"id": estimate_id, "proposal_data": orjson.dumps(payload).decode("utf-8")}
 
     if parsed_lead_id is not None:
         updates.append("lead_id = :lead_id")
         params["lead_id"] = parsed_lead_id
+    if resolved_client_id is not None:
+        updates.append("client_id = COALESCE(:client_id, client_id)")
+        params["client_id"] = resolved_client_id
     if customer_name:
         updates.append("customer_name = :c_name")
         params["c_name"] = customer_name
@@ -1649,14 +1813,31 @@ async def autosave_two_options_estimate(
     if not row:
         raise HTTPException(status_code=404, detail="Estimate not found")
 
+    updated_est = dict(row._mapping)
+    eff_lid = parsed_lead_id or updated_est.get("lead_id")
+    eff_cid = resolved_client_id or updated_est.get("client_id")
+    if not eff_cid and eff_lid:
+        l_row = (await db.execute(text("SELECT client_id FROM leads WHERE id = :lid"), {"lid": int(eff_lid)})).first()
+        if l_row and l_row[0]:
+            eff_cid = int(l_row[0])
+            await db.execute(text("UPDATE estimates SET client_id = :cid WHERE id = :id"), {"cid": eff_cid, "id": estimate_id})
+
+    if eff_lid and total_val is not None and total_val > 0:
+        await db.execute(
+            text("UPDATE leads SET estimated_value = GREATEST(COALESCE(estimated_value, 0), :total), updated_at = NOW() WHERE id = :lid"),
+            {"total": float(total_val), "lid": int(eff_lid)},
+        )
+    if eff_cid:
+        await recalculate_client_stats(db, int(eff_cid))
+
     await db.commit()
     return {"ok": True, "errors": errors}
 
 @router.get("/estimates/{estimate_id}/render-html")
 async def render_html_preview(
     estimate_id: int,
-    page: Optional[int] = Query(None),
-    user: Dict[str, Any] = Depends(require_permission("estimates:view")),
+    page: int | None = Query(None),
+    user: dict[str, Any] = Depends(require_permission("estimates:view")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": estimate_id})
@@ -1665,23 +1846,21 @@ async def render_html_preview(
         raise HTTPException(status_code=404, detail="Estimate not found")
     est = dict(row._mapping)
     
-    from app.services.pdf_generator import render_two_options_html
-    rows_res = await db.execute(text("SELECT key, value FROM app_settings WHERE key = 'company_profile'"))
-    sett_row = rows_res.first()
-    company = orjson.loads(sett_row.value) if sett_row else {}
-    
-    html = await render_two_options_html(
-        proposal_data=est.get("proposal_data", {}),
-        settings={"company_profile": company},
-        for_preview=True,
-        preview_page=page
-    )
+    from app.services.estimate_rendering import company_settings, render_saved_estimate_html
+
+    await _assert_estimate_access(db, est, user, "estimates:view")
+    try:
+        html = await render_saved_estimate_html(
+            est, await company_settings(db), page, for_preview=True
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(content=html, media_type='text/html')
 
 @router.post("/estimates/{estimate_id}/render-pdf")
 async def generate_two_options_pdf(
     estimate_id: int,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(text("SELECT * FROM estimates WHERE id = :id"), {"id": estimate_id})
@@ -1690,22 +1869,14 @@ async def generate_two_options_pdf(
         raise HTTPException(status_code=404, detail="Estimate not found")
     est = dict(row._mapping)
     
-    from app.services.pdf_generator import render_two_options_html, _sync_generate_pdf_worker, save_estimate_pdf_file
-    import asyncio
-    
-    rows_res = await db.execute(text("SELECT key, value FROM app_settings WHERE key = 'company_profile'"))
-    sett_row = rows_res.first()
-    company = {}
-    if sett_row and sett_row.value:
-        company = orjson.loads(sett_row.value) if isinstance(sett_row.value, (str, bytes)) else sett_row.value
-    
-    html_content = await render_two_options_html(
-        proposal_data=est.get("proposal_data", {}),
-        settings={"company_profile": company},
-        for_preview=False
-    )
-    pdf_bytes = await asyncio.to_thread(_sync_generate_pdf_worker, html_content)
-    
+    from app.services.estimate_rendering import company_settings, generate_saved_estimate_pdf
+
+    await _assert_estimate_access(db, est, user, "estimates:create")
+    try:
+        pdf_bytes = await generate_saved_estimate_pdf(est, await company_settings(db))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     est_num = est.get("estimate_number") or f"EST_{estimate_id}"
     saved_url = save_estimate_pdf_file(est_num, pdf_bytes)
     
@@ -1720,8 +1891,8 @@ async def generate_two_options_pdf(
 @router.post("/estimates/{estimate_id}/send-estimate")
 async def send_two_options_estimate(
     estimate_id: int,
-    payload: Optional[SendTwoOptionsEstimatePayload] = None,
-    user: Dict[str, Any] = Depends(require_permission("estimates:create")),
+    payload: SendTwoOptionsEstimatePayload | None = None,
+    user: dict[str, Any] = Depends(require_permission("estimates:create")),
     db: AsyncSession = Depends(get_db)
 ):
     payload_dict = payload.model_dump(exclude_unset=True) if payload else {}
@@ -1739,46 +1910,20 @@ async def send_two_options_estimate(
         except Exception:
             prop_data = {}
 
-    pdf_url = est.get("pdf_url")
-    pdf_bytes = None
-    
-    if pdf_url:
-        # Try to load PDF bytes from disk
-        clean_path = pdf_url.lstrip("/")
-        backend_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-        full_path = os.path.join(backend_root, clean_path)
-        if os.path.exists(full_path):
-            with open(full_path, "rb") as f:
-                pdf_bytes = f.read()
-        else:
-            from app.services.pdf_generator import STATIC_DIR
-            alt_path = os.path.join(STATIC_DIR, clean_path.replace("static/", "", 1) if clean_path.startswith("static/") else clean_path)
-            if os.path.exists(alt_path):
-                with open(alt_path, "rb") as f:
-                    pdf_bytes = f.read()
+    from app.services.estimate_rendering import company_settings, generate_saved_estimate_pdf
 
-    if not pdf_bytes:
-        from app.services.pdf_generator import render_two_options_html, _sync_generate_pdf_worker, save_estimate_pdf_file
-        import asyncio
-        rows_res = await db.execute(text("SELECT key, value FROM app_settings WHERE key = 'company_profile'"))
-        sett_row = rows_res.first()
-        company = {}
-        if sett_row and sett_row.value:
-            company = orjson.loads(sett_row.value) if isinstance(sett_row.value, (str, bytes)) else sett_row.value
-        
-        html_content = await render_two_options_html(
-            proposal_data=prop_data,
-            settings={"company_profile": company},
-            for_preview=False
-        )
-        pdf_bytes = await asyncio.to_thread(_sync_generate_pdf_worker, html_content)
-        est_num = est.get("estimate_number") or f"EST_{estimate_id}"
-        pdf_url = save_estimate_pdf_file(est_num, pdf_bytes)
-        
-        await db.execute(
-            text("UPDATE estimates SET pdf_url = :pdf_url WHERE id = :id"),
-            {"id": estimate_id, "pdf_url": pdf_url}
-        )
+    await _assert_estimate_access(db, est, user, "estimates:create")
+    # Re-render the current saved data; a previously generated PDF may predate recent edits.
+    try:
+        pdf_bytes = await generate_saved_estimate_pdf(est, await company_settings(db))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    est_num = est.get("estimate_number") or f"EST_{estimate_id}"
+    pdf_url = save_estimate_pdf_file(est_num, pdf_bytes)
+    await db.execute(
+        text("UPDATE estimates SET pdf_url = :url WHERE id = :id"),
+        {"id": estimate_id, "url": pdf_url},
+    )
 
     # Send via Resend / email service
     from app.services.email_service import send_estimate_proposal_email
@@ -1847,10 +1992,17 @@ async def send_two_options_estimate(
     )
     
     t_lead_id = est.get("lead_id") or payload_dict.get("leadId") or (prop_data.get("client", {}).get("leadId") if isinstance(prop_data, dict) else None)
+    resolved_client_id = est.get("client_id")
     if t_lead_id:
         try:
             lid_int = int(t_lead_id)
-            now_dt = datetime.now(timezone.utc)
+            if not resolved_client_id:
+                lead_cid_res = await db.execute(text("SELECT client_id FROM leads WHERE id = :lid"), {"lid": lid_int})
+                lead_cid_row = lead_cid_res.first()
+                if lead_cid_row and lead_cid_row[0]:
+                    resolved_client_id = lead_cid_row[0]
+            est_total = float(est.get("total") or est.get("total_amount") or 0)
+            now_dt = datetime.now(UTC)
             first_due_at = now_dt + timedelta(hours=24)
             await db.execute(
                 text("""
@@ -1860,10 +2012,11 @@ async def send_two_options_estimate(
                         proposal_sent_at = NOW(),
                         stage_entered_at = NOW(),
                         follow_up_at = :due_at,
+                        estimated_value = CASE WHEN :total > 0 THEN GREATEST(COALESCE(estimated_value, 0), :total) ELSE estimated_value END,
                         updated_at = NOW()
                     WHERE id = :lid
                 """),
-                {"lid": lid_int, "due_at": first_due_at}
+                {"lid": lid_int, "due_at": first_due_at, "total": est_total}
             )
             author_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
             author_name = user.get("name") if isinstance(user, dict) else (getattr(user, "name", None) or "Staff")
@@ -1874,7 +2027,7 @@ async def send_two_options_estimate(
                 due_at=first_due_at,
                 title=f"First Follow-Up: Estimate {est_num}",
                 description=f"First follow-up reminder (24h after estimate dispatched). Proposal dispatched to {customer_email}.",
-                client_id=est.get("client_id"),
+                client_id=resolved_client_id,
                 created_by_user_id=author_id
             )
             
@@ -1885,11 +2038,12 @@ async def send_two_options_estimate(
             }
             await db.execute(
                 text("""
-                    INSERT INTO activities (entity_type, entity_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
-                    VALUES ('lead', :lid, 'estimate_sent', :title, :desc, :pby, :uid, :uname, CAST(:meta AS jsonb), NOW())
+                    INSERT INTO activities (entity_type, entity_id, client_id, activity_type, title, description, performed_by, user_id, user_name, metadata, created_at)
+                    VALUES ('lead', :lid, :cid, 'estimate_sent', :title, :desc, :pby, :uid, :uname, CAST(:meta AS jsonb), NOW())
                 """),
                 {
                     "lid": lid_int,
+                    "cid": resolved_client_id,
                     "title": f"Estimate Sent: {est_num}",
                     "desc": f"Official proposal {'dispatched' if not is_simulated else 'simulated'} to {customer_email}. First follow-up scheduled for 24h.",
                     "pby": author_name,
@@ -1900,6 +2054,12 @@ async def send_two_options_estimate(
             )
         except Exception as ex:
             logger.error(f"Lead sync error: {ex}")
+
+    if resolved_client_id:
+        try:
+            await recalculate_client_stats(db, int(resolved_client_id))
+        except Exception as ex:
+            logger.warning(f"Failed to recalculate client stats after sending two-options estimate: {ex}")
         
     await db.commit()
     

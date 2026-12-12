@@ -55,11 +55,11 @@ describe('chunkReload', () => {
     expect(sessionStorage.getItem('chunk_reload_at')).toBe('1700000000000');
   });
 
-  it('vite:preloadError triggers the shared reload', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('a failed speculative preload never reloads Dashboard or discards the first click', () => {
     installPreloadErrorHandler();
-    window.dispatchEvent(new Event('vite:preloadError'));
-    expect(reload).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
+    const event = new Event('vite:preloadError', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(reload).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
   });
 });

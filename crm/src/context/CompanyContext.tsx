@@ -3,7 +3,7 @@ import { CompanyProfile } from '@/types/settingsTypes';
 import { INITIAL_COMPANY_PROFILE } from '@/shared/config/company';
 import { api } from '@/lib/api';
 
-export interface CompanyContextType {
+interface CompanyContextType {
   company: CompanyProfile;
   updateCompany: (updated: Partial<CompanyProfile> | CompanyProfile) => void;
   resetCompany: () => void;
@@ -131,10 +131,28 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
 }
 
+const DEFAULT_COMPANY_CONTEXT: CompanyContextType = {
+  company: INITIAL_COMPANY_PROFILE,
+  updateCompany: () => {},
+  resetCompany: () => {},
+  companyName: INITIAL_COMPANY_PROFILE.dba || INITIAL_COMPANY_PROFILE.legalName || 'Rise Up Roofing',
+  legalName: INITIAL_COMPANY_PROFILE.legalName || 'Rise Up Roofing & Solar LLC',
+  dba: INITIAL_COMPANY_PROFILE.dba || 'Rise Up Roofing',
+  licenseNumber: INITIAL_COMPANY_PROFILE.licenseNumber || 'CSLB #1115874',
+  licenseType: INITIAL_COMPANY_PROFILE.licenseType || 'Class C-39 Roofing Contractor',
+  hqAddress: INITIAL_COMPANY_PROFILE.hqAddress || '',
+  yardAddress: INITIAL_COMPANY_PROFILE.yardAddress || '',
+  publicPhone: INITIAL_COMPANY_PROFILE.publicPhone || '(760) 842-7890',
+  dispatchHotline: INITIAL_COMPANY_PROFILE.dispatchHotline || '(760) 842-7899',
+  primaryEmail: INITIAL_COMPANY_PROFILE.primaryEmail || 'info@riseuproofing.com',
+  dispatchEmail: INITIAL_COMPANY_PROFILE.dispatchEmail || 'dispatch@riseuproofing.com',
+  websiteUrl: INITIAL_COMPANY_PROFILE.websiteUrl || 'https://riseuproofing.com',
+  city: 'Oceanside',
+  taxRateDefault: INITIAL_COMPANY_PROFILE.taxRateDefault ?? 7.75,
+  taxRateOceanside: INITIAL_COMPANY_PROFILE.taxRateOceanside ?? 8.25,
+};
+
 export function useCompany() {
   const context = useContext(CompanyContext);
-  if (!context) {
-    throw new Error('useCompany must be used within a CompanyProvider');
-  }
-  return context;
+  return context ?? DEFAULT_COMPANY_CONTEXT;
 }

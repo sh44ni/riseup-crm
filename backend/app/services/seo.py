@@ -1,17 +1,16 @@
 import csv
 import io
-import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Any
-import httpx
-from sqlalchemy import select, func, desc, text
+from typing import Any
+
+from sqlalchemy import desc, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import engine
-from app.models.seo import SeoQuerySnapshot
-from app.models.analytics import AnalyticsEvent
 from app.core.logger import get_logger
+from app.models.analytics import AnalyticsEvent
+from app.models.seo import SeoQuerySnapshot
 
 logger = get_logger(__name__)
 
@@ -25,9 +24,9 @@ BASELINE_CSV = BUNDLED_CSV if BUNDLED_CSV.exists() else REPO_CSV
 def classify_tier(position: float, impressions: int, ctr_percent: float) -> str:
     if position <= 10.0 and impressions >= 50 and ctr_percent < 2.0:
         return "tier1"
-    elif 10.0 < position <= 20.0 and impressions >= 100:
+    if 10.0 < position <= 20.0 and impressions >= 100:
         return "tier2"
-    elif 20.0 < position <= 50.0 and impressions >= 200:
+    if 20.0 < position <= 50.0 and impressions >= 200:
         return "tier3"
     return "standard"
 
@@ -73,9 +72,9 @@ async def seed_baseline_if_empty(db: AsyncSession):
             logger.warning(f"Baseline CSV not found at {BASELINE_CSV}")
             return
 
-        baseline_date = datetime(2026, 10, 11, 0, 0, 0, tzinfo=timezone.utc)
+        baseline_date = datetime(2026, 10, 11, 0, 0, 0, tzinfo=UTC)
         records = []
-        with open(BASELINE_CSV, mode="r", encoding="utf-8-sig") as f:
+        with open(BASELINE_CSV, encoding="utf-8-sig") as f:
             reader = csv.DictReader(f)
             for row in reader:
                 q = row.get("Top queries", "").strip()
@@ -110,7 +109,7 @@ async def seed_baseline_if_empty(db: AsyncSession):
         logger.error(f"Error seeding baseline GSC records: {e}")
 
 
-async def get_seo_overview(db: AsyncSession) -> Dict[str, Any]:
+async def get_seo_overview(db: AsyncSession) -> dict[str, Any]:
     """Retrieve SEO summary and tiered queries."""
     await seed_baseline_if_empty(db)
 
@@ -179,11 +178,11 @@ async def get_seo_overview(db: AsyncSession) -> Dict[str, Any]:
     }
 
 
-async def parse_and_ingest_csv(csv_text: str, db: AsyncSession, snapshot_date: Optional[datetime] = None) -> int:
+async def parse_and_ingest_csv(csv_text: str, db: AsyncSession, snapshot_date: datetime | None = None) -> int:
     """Ingest a CSV export from Google Search Console."""
     await ensure_seo_tables()
     if not snapshot_date:
-        snapshot_date = datetime.now(timezone.utc)
+        snapshot_date = datetime.now(UTC)
 
     reader = csv.DictReader(io.StringIO(csv_text))
     records = []
@@ -217,7 +216,7 @@ async def parse_and_ingest_csv(csv_text: str, db: AsyncSession, snapshot_date: O
     return len(records)
 
 
-async def get_live_organic_visitors(db: AsyncSession, limit: int = 25) -> List[Dict[str, Any]]:
+async def get_live_organic_visitors(db: AsyncSession, limit: int = 25) -> list[dict[str, Any]]:
     """Fetch real-time organic search arrivals from analytics_events."""
     try:
         query = (
@@ -248,7 +247,7 @@ async def get_live_organic_visitors(db: AsyncSession, limit: int = 25) -> List[D
         return []
 
 
-async def check_live_serp_query(query: str, db: Optional[AsyncSession] = None) -> Dict[str, Any]:
+async def check_live_serp_query(query: str, db: AsyncSession | None = None) -> dict[str, Any]:
     """Check live search status and return exact SERP preview & GSC metrics for Rise Up Roofing."""
     clean_query = query.strip()
     q_lower = clean_query.lower()
@@ -370,6 +369,6 @@ async def check_live_serp_query(query: str, db: Optional[AsyncSession] = None) -
         "target_url": matched_url,
         "title": title,
         "description": description,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "note": f"Rank: {rank_indicator} · AggregateRating (5.0 ★★★★★) active.",
     }

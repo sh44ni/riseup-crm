@@ -6,10 +6,10 @@ export function serviceToColor(service: string | null | undefined): DealCard['se
   const s = (service || '').toLowerCase();
   if (s.includes('tile')) return 'amber';
   if (s.includes('shingle')) return 'blue';
-  if (s.includes('commercial') || s.includes('flat')) return 'sky';
-  if (s.includes('repair') || s.includes('maintenance')) return 'coral';
+  if (s.includes('commercial') || s.includes('flat') || s.includes('tpo')) return 'sky';
+  if (s.includes('repair') || s.includes('maintenance') || s.includes('emergency') || s.includes('leak') || s.includes('assessment')) return 'coral';
   if (s.includes('metal')) return 'indigo';
-  if (s.includes('solar') || s.includes('gc')) return 'purple';
+  if (s.includes('solar') || s.includes('gc') || s.includes('gutter')) return 'purple';
   return 'emerald';
 }
 
@@ -40,6 +40,18 @@ export function classifyToDashboardColumn(lead: BackendLead): string {
     job_id,
     job_status,
   } = lead;
+
+  // Closed lost leads are NOT shown on the active dashboard columns
+  if (
+    status === 'lost' ||
+    status === 'closed_lost' ||
+    pipeline_stage === 'closed_lost' ||
+    granular_stage === 'closed_lost' ||
+    pipeline_stage === 'lost' ||
+    granular_stage === 'lost'
+  ) {
+    return 'closed_lost';
+  }
 
   // Completed jobs are NOT shown on the active dashboard columns
   if (
@@ -112,14 +124,14 @@ export function classifyToDashboardColumn(lead: BackendLead): string {
 }
 
 export const COLUMN_CONFIG: Record<string, Omit<ColumnData, 'count' | 'cards'>> = {
-  new_leads:       { id: 'new_leads',       title: 'New Leads',          bgColor: '#F1F5F9', borderColor: '#CBD5E1', accentColor: '#475569', pillClass: 'bg-gradient-to-r from-slate-700 to-slate-800 text-white shadow-xs border border-slate-600/60', badgeClass: 'bg-black/30 text-white font-black', iconType: 'users' },
-  contacted:       { id: 'contacted',       title: 'Leads Contacted',    bgColor: '#E0F2FE', borderColor: '#7DD3FC', accentColor: '#0284c7', pillClass: 'bg-gradient-to-r from-[#0284c7] via-[#0ea5e9] to-[#38bdf8] text-white shadow-xs border border-sky-400/50', badgeClass: 'bg-black/20 text-white font-black', iconType: 'phone' },
-  est_scheduled:   { id: 'est_scheduled',   title: 'Estimate Scheduled', bgColor: '#F3E8FF', borderColor: '#D8B4FE', accentColor: '#7c3aed', pillClass: 'bg-gradient-to-r from-[#7c3aed] via-[#8b5cf6] to-[#a855f7] text-white shadow-xs border border-purple-400/50', badgeClass: 'bg-black/20 text-white font-black', iconType: 'calendar' },
-  est_sent:        { id: 'est_sent',        title: 'Estimate Sent',      bgColor: '#FEF9C3', borderColor: '#FDE047', accentColor: '#d97706', pillClass: 'bg-gradient-to-r from-[#f59e0b] via-[#eab308] to-[#facc15] text-slate-950 shadow-xs border border-amber-400/70 font-black', badgeClass: 'bg-black/15 text-slate-950 font-black', iconType: 'file-text' },
-  follow_up:       { id: 'follow_up',       title: 'Follow-Up',          bgColor: '#FAE8FF', borderColor: '#F0ABFC', accentColor: '#9333ea', pillClass: 'bg-gradient-to-r from-[#7c3aed] via-[#9333ea] to-[#a855f7] text-white shadow-xs border border-purple-400/50 font-black', badgeClass: 'bg-black/20 text-white font-black', iconType: 'clock' },
-  contract_sent:   { id: 'contract_sent',   title: 'Contract Sent',      bgColor: '#FFEDD5', borderColor: '#FDBA74', accentColor: '#d97706', pillClass: 'bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] text-white shadow-xs border border-amber-400/60 font-black', badgeClass: 'bg-black/20 text-white font-black', iconType: 'file-text' },
-  contract_signed: { id: 'contract_signed', title: 'Contract Signed',    bgColor: '#D1FAE5', borderColor: '#6EE7B7', accentColor: '#059669', pillClass: 'bg-gradient-to-r from-[#059669] via-[#10b981] to-[#34d399] text-white shadow-xs border border-emerald-400/60 font-black', badgeClass: 'bg-black/20 text-white font-black', iconType: 'trophy' },
-  active_jobs:     { id: 'active_jobs',     title: 'Active Jobs',        bgColor: '#CCFBF1', borderColor: '#5EEAD4', accentColor: '#0891b2', pillClass: 'bg-gradient-to-r from-[#0891b2] via-[#06b6d4] to-[#22d3ee] text-white shadow-xs border border-cyan-400/50', badgeClass: 'bg-black/20 text-white font-black', iconType: 'briefcase' },
+  new_leads:       { id: 'new_leads',       title: 'New Leads',          bgColor: 'rgba(241, 245, 249, 0.45)', borderColor: 'rgba(203, 213, 225, 0.72)', accentColor: '#475569', pillClass: 'bg-gradient-to-r from-slate-700 to-slate-800 text-white shadow-xs border border-slate-600/60', badgeClass: 'bg-black/30 text-white font-black', iconType: 'users' },
+  contacted:       { id: 'contacted',       title: 'Leads Contacted',    bgColor: 'rgba(224, 242, 254, 0.45)', borderColor: 'rgba(125, 211, 252, 0.72)', accentColor: '#0284c7', pillClass: 'bg-gradient-to-r from-[#0284c7] via-[#0ea5e9] to-[#38bdf8] text-white shadow-xs border border-sky-400/50', badgeClass: 'bg-black/20 text-white font-black', iconType: 'phone' },
+  est_scheduled:   { id: 'est_scheduled',   title: 'Estimate Scheduled', bgColor: 'rgba(243, 232, 255, 0.45)', borderColor: 'rgba(216, 180, 254, 0.72)', accentColor: '#7c3aed', pillClass: 'bg-gradient-to-r from-[#7c3aed] via-[#8b5cf6] to-[#a855f7] text-white shadow-xs border border-purple-400/50', badgeClass: 'bg-black/20 text-white font-black', iconType: 'calendar' },
+  est_sent:        { id: 'est_sent',        title: 'Estimate Sent',      bgColor: 'rgba(254, 249, 195, 0.42)', borderColor: 'rgba(253, 224, 71, 0.72)',  accentColor: '#d97706', pillClass: 'bg-gradient-to-r from-[#f59e0b] via-[#eab308] to-[#facc15] text-slate-950 shadow-xs border border-amber-400/70 font-black', badgeClass: 'bg-black/15 text-slate-950 font-black', iconType: 'file-text' },
+  follow_up:       { id: 'follow_up',       title: 'Follow-Up',          bgColor: 'rgba(250, 232, 255, 0.42)', borderColor: 'rgba(240, 171, 252, 0.72)', accentColor: '#9333ea', pillClass: 'bg-gradient-to-r from-[#7c3aed] via-[#9333ea] to-[#a855f7] text-white shadow-xs border border-purple-400/50 font-black', badgeClass: 'bg-black/20 text-white font-black', iconType: 'clock' },
+  contract_sent:   { id: 'contract_sent',   title: 'Contract Sent',      bgColor: 'rgba(255, 237, 213, 0.45)', borderColor: 'rgba(253, 186, 116, 0.72)', accentColor: '#d97706', pillClass: 'bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] text-white shadow-xs border border-amber-400/60 font-black', badgeClass: 'bg-black/20 text-white font-black', iconType: 'file-text' },
+  contract_signed: { id: 'contract_signed', title: 'Contract Signed',    bgColor: 'rgba(209, 250, 229, 0.45)', borderColor: 'rgba(110, 231, 183, 0.72)', accentColor: '#059669', pillClass: 'bg-gradient-to-r from-[#059669] via-[#10b981] to-[#34d399] text-white shadow-xs border border-emerald-400/60 font-black', badgeClass: 'bg-black/20 text-white font-black', iconType: 'trophy' },
+  active_jobs:     { id: 'active_jobs',     title: 'Active Jobs',        bgColor: 'rgba(204, 251, 241, 0.45)', borderColor: 'rgba(94, 234, 212, 0.72)',  accentColor: '#0891b2', pillClass: 'bg-gradient-to-r from-[#0891b2] via-[#06b6d4] to-[#22d3ee] text-white shadow-xs border border-cyan-400/50', badgeClass: 'bg-black/20 text-white font-black', iconType: 'briefcase' },
 };
 
 // Dashboard: 7 columns (contract_signed is Pipeline-only; signed leads hidden from dashboard)
@@ -150,6 +162,9 @@ export function normalizeStageId(rawStage: string | undefined): PipelineStageId 
   // closed_won → contract_signed (contract_signed is now the won state)
   if (rawStage === 'closed_won') {
     return 'contract_signed';
+  }
+  if (rawStage === 'lost') {
+    return 'closed_lost';
   }
 
   const valid: PipelineStageId[] = [

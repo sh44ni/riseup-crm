@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
-from fastapi import Depends
+from typing import Any
+
+from fastapi import Depends, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, AsyncSessionTransaction
 
 from app.core.database import async_session_factory, get_db
 from app.core.errors import DomainError
-from fastapi import HTTPException
-from sqlalchemy.exc import SQLAlchemyError
 
 
 class UnitOfWork:

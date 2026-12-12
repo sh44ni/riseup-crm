@@ -3,6 +3,7 @@ import { User, Calendar, Phone, Mail } from 'lucide-react';
 import type { UseFormRegister, FieldErrors, UseFormSetValue } from 'react-hook-form';
 import type { ExistingClientFormData } from './types';
 import { checkClientContact } from '@/api/clientsApi';
+import { formatPersonName } from '@/utils/formatters';
 import { CrmDatePicker } from '@/components/common/CrmDatePicker';
 
 interface HomeownerIdentitySectionProps {
@@ -96,7 +97,9 @@ export function HomeownerIdentitySection({
             <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              {...register('fullName')}
+              {...register('fullName', {
+                onBlur: (e) => setValue('fullName', formatPersonName(e.target.value), { shouldValidate: true }),
+              })}
               placeholder="e.g. Robert Henderson"
               className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-medium"
             />

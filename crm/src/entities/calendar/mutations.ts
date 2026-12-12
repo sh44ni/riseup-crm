@@ -45,25 +45,30 @@ export function useToggleCalendarTaskMutation() {
     // Sub-16ms instant checkmark toggle
     onMutate: async ({ id, completed }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.calendar.all() });
-      const prevEvents = queryClient.getQueryData<TeamOperationEvent[]>(queryKeys.calendar.events());
+      const prevQueries = queryClient.getQueriesData<TeamOperationEvent[]>({
+        queryKey: ['calendar', 'events'],
+      });
 
-      if (prevEvents) {
-        queryClient.setQueryData<TeamOperationEvent[]>(
-          queryKeys.calendar.events(),
-          prevEvents.map((evt) =>
-            String(evt.id) === String(id)
-              ? { ...evt, completed, status: completed ? 'completed' : 'scheduled' }
-              : evt
-          )
-        );
-      }
+      queryClient.setQueriesData<TeamOperationEvent[]>(
+        { queryKey: ['calendar', 'events'] },
+        (old) =>
+          old
+            ? old.map((evt) =>
+                String(evt.id) === String(id)
+                  ? { ...evt, completed, status: completed ? 'completed' : 'scheduled' }
+                  : evt
+              )
+            : old
+      );
 
-      return { prevEvents };
+      return { prevQueries };
     },
 
     onError: (_err, _vars, context) => {
-      if (context?.prevEvents) {
-        queryClient.setQueryData(queryKeys.calendar.events(), context.prevEvents);
+      if (context?.prevQueries) {
+        for (const [queryKey, data] of context.prevQueries) {
+          queryClient.setQueryData(queryKey, data);
+        }
       }
     },
 

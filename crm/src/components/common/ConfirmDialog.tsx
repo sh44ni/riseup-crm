@@ -51,10 +51,12 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-150"
+      onClick={onCancel}
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md modal-backdrop-enter"
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-[#0B1320] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-5 space-y-4 animate-in zoom-in-95 duration-150"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md modal-glass-shell modal-spring-enter rounded-2xl p-5 space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -64,7 +66,7 @@ export function ConfirmDialog({
                   ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-600'
                   : variant === 'warning'
                   ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-600'
-                  : 'bg-sky-100 dark:bg-sky-950/60 text-[#1878B8]'
+                  : 'bg-sky-100 dark:bg-sky-950/60 text-sky-600'
               }`}
             >
               {variant === 'danger' && <AlertCircle size={18} />}
@@ -78,7 +80,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer transition-colors"
             aria-label="Close dialog"
           >
             <X size={16} />
@@ -101,12 +103,12 @@ export function ConfirmDialog({
             ref={confirmBtnRef}
             type="button"
             onClick={onConfirm}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-xs ${
+            className={`btn-alive-sheen px-4 py-1.5 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-xs ${
               variant === 'danger'
                 ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
                 : variant === 'warning'
                 ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
-                : 'bg-[#1878B8] hover:bg-[#146399] shadow-sky-600/20'
+                : 'bg-sky-600 hover:bg-sky-700 shadow-sky-600/20'
             }`}
           >
             {confirmLabel}

@@ -4,7 +4,7 @@ import { Icon } from '@/components/shared/Icon';
 import {
   buildMetadata,
   buildFAQJsonLd,
-  buildLocalBusinessJsonLd,
+  serializeJsonLd,
 } from '@/lib/seo/metadata';
 import { Section, Container } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
@@ -118,23 +118,18 @@ const STEPS = [
   {
     step: '04',
     title: 'Flawless Installation & Warranty',
-    desc: 'Our master craftsmen install your new roof system to California Title 24 standards, backed by our lifetime warranty.',
+    desc: 'Our master craftsmen install your new roof system to California Title 24 standards, backed by our 25-year warranty.',
   },
 ];
 
 export default function RoofFinancingSanDiegoPage() {
   const faqJsonLd = buildFAQJsonLd(FINANCING_FAQS);
-  const localBusinessJsonLd = buildLocalBusinessJsonLd();
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
 
       {/* Hero Section */}
@@ -351,7 +346,7 @@ export default function RoofFinancingSanDiegoPage() {
                     <Icon name="shield-check" className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">Zero Obligation & Zero Pressure</h4>
+                    <h3 className="text-sm font-bold text-slate-900">Zero Obligation & Zero Pressure</h3>
                     <p className="text-xs text-slate-500">Quotes are 100% free and valid for 30 days.</p>
                   </div>
                 </div>
@@ -360,7 +355,7 @@ export default function RoofFinancingSanDiegoPage() {
                     <Icon name="clock" className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">Rapid 24-Hour Scheduling</h4>
+                    <h3 className="text-sm font-bold text-slate-900">Rapid 24-Hour Scheduling</h3>
                     <p className="text-xs text-slate-500">Same-day and next-day inspection slots across San Diego County.</p>
                   </div>
                 </div>

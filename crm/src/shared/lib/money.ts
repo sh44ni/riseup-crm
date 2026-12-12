@@ -51,19 +51,17 @@ export function autoSplitPayments(priceInput: string | number): PaymentScheduleR
       : parseFloat(String(priceInput).replace(/[^0-9.]/g, ''));
   if (isNaN(price) || price <= 0) return [];
 
-  const pct = (p: number) => Math.round(price * p * 100) / 100;
-
   // Downpayment milestone: $1,000 or 10% if price < $10,000 per CSLB limit
-  const p1 = price < 10000 ? pct(0.1) : 1000;
-  const rem = price - p1;
-  const p2 = Math.round(rem * 0.35 * 100) / 100;
-  const p3 = Math.round(rem * 0.35 * 100) / 100;
-  const p4 = Math.round((price - p1 - p2 - p3) * 100) / 100;
+  const p1 = Math.min(1000, Math.round(price * 0.1));
+  const rem = Math.max(0, price - p1);
+  const p2 = Math.round(rem * 0.3);
+  const p3 = Math.round(rem * 0.3);
+  const p4 = Math.max(0, Math.round((price - p1 - p2 - p3) * 100) / 100);
 
   return [
-    { number: '1', description: 'Contract Execution / Deposit', amount: String(p1) },
-    { number: '2', description: 'Materials Delivered to Site', amount: String(p2) },
-    { number: '3', description: 'Completion of Roofing Work', amount: String(p3) },
-    { number: '4', description: 'Final Inspection & Punch-List', amount: String(p4) },
+    { number: '1', description: 'Initial Downpayment (Contract execution / scheduling)', amount: String(p1) },
+    { number: '2', description: 'Progress Payment 1 (Teardown & delivery of materials)', amount: String(p2) },
+    { number: '3', description: 'Progress Payment 2 (Underlayment & waterproofing complete)', amount: String(p3) },
+    { number: '4', description: 'Final Payment (Installation complete & walkthrough)', amount: String(p4) },
   ];
 }

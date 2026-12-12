@@ -7,7 +7,8 @@ import {
   buildMetadata,
   buildTechArticleJsonLd,
   buildFAQJsonLd,
-  buildLocalBusinessJsonLd,
+  buildOrganizationRef,
+  serializeJsonLd,
 } from '@/lib/seo/metadata';
 import { getGuideBySlug, getAllGuideSlugs, GUIDES } from '@/lib/data/guides';
 import { Section, Container } from '@/components/shared/Container';
@@ -59,7 +60,7 @@ export default async function GuideDetailPage({ params }: PageProps) {
   });
 
   const faqJsonLd = guide.faqs.length > 0 ? buildFAQJsonLd(guide.faqs) : null;
-  const localBusinessJsonLd = buildLocalBusinessJsonLd(stats);
+  const orgJsonLd = { '@context': 'https://schema.org', ...buildOrganizationRef(stats) };
 
   const otherGuides = GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 3);
 
@@ -67,17 +68,17 @@ export default async function GuideDetailPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
       />
       {faqJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
         />
       )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgJsonLd) }}
       />
 
       {/* Hero Header */}
@@ -141,10 +142,10 @@ export default async function GuideDetailPage({ params }: PageProps) {
             <aside className="lg:col-span-4 order-2 lg:order-1">
               <div className="sticky top-28 space-y-8">
                 <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-6 shadow-xs">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-brand-blue mb-4 flex items-center gap-2">
+                  <h2 className="text-xs font-black uppercase tracking-widest text-brand-blue mb-4 flex items-center gap-2">
                     <Icon name="layers" className="w-4 h-4" />
                     <span>Table of Contents</span>
-                  </h3>
+                  </h2>
                   <nav className="space-y-2.5">
                     {guide.tableOfContents.map((item, idx) => (
                       <a
@@ -161,9 +162,9 @@ export default async function GuideDetailPage({ params }: PageProps) {
 
                 {/* Related Services Links */}
                 <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-6">
-                  <h4 className="text-xs font-black uppercase tracking-widest text-slate-800 mb-3">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-slate-800 mb-3">
                     Related Services
-                  </h4>
+                  </h3>
                   <div className="space-y-2">
                     {guide.relatedServices.map((svc) => (
                       <Link
@@ -179,7 +180,7 @@ export default async function GuideDetailPage({ params }: PageProps) {
 
                 {/* Direct Consultation Box */}
                 <div className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 shadow-md">
-                  <h4 className="text-sm font-bold text-white mb-2">Have Project Questions?</h4>
+                  <h3 className="text-sm font-bold text-white mb-2">Have Project Questions?</h3>
                   <p className="text-xs text-slate-300 leading-relaxed mb-4">
                     Speak directly with our San Diego project estimators for free advice.
                   </p>
@@ -266,7 +267,7 @@ export default async function GuideDetailPage({ params }: PageProps) {
       <Section className="py-16 bg-slate-50 border-t border-slate-200/80">
         <Container>
           <div className="flex items-center justify-between mb-8">
-            <h3 className="text-2xl font-black text-slate-900">Explore More Technical Guides</h3>
+            <h2 className="text-2xl font-black text-slate-900">Explore More Technical Guides</h2>
             <Link href="/guides" className="text-xs font-bold text-brand-blue hover:underline">
               View All Guides →
             </Link>
@@ -283,9 +284,9 @@ export default async function GuideDetailPage({ params }: PageProps) {
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-blue mb-2 block">
                     {og.category}
                   </span>
-                  <h4 className="font-bold text-slate-900 text-sm group-hover:text-brand-blue transition-colors line-clamp-2 mb-2">
+                  <h3 className="font-bold text-slate-900 text-sm group-hover:text-brand-blue transition-colors line-clamp-2 mb-2">
                     {og.title}
-                  </h4>
+                  </h3>
                   <p className="text-xs text-slate-500 line-clamp-2 mb-4">
                     {og.summary}
                   </p>

@@ -43,14 +43,14 @@ export function PipelineToolbar({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="relative w-full max-w-lg">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1878B8] dark:text-sky-400" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#087CAE] dark:text-sky-400" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search pipeline deals, clients, addresses, estimators..."
-            className="w-full h-9 pl-9 pr-8 rounded-xl bg-white/90 dark:bg-[#0B1320]/85 border border-slate-200/90 dark:border-white/12 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#1878B8] shadow-2xs"
+            className="w-full h-9 pl-9 pr-8 rounded-xl bg-white/90 dark:bg-[#0B1320]/85 border border-slate-200/90 dark:border-white/12 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087CAE] shadow-2xs"
           />
           {searchQuery && (
             <button
@@ -75,16 +75,16 @@ export function PipelineToolbar({
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="h-9 flex items-center gap-1.5 px-3 rounded-xl liquid-glass-btn text-xs font-bold text-slate-700 hover:text-slate-900 transition-all cursor-pointer shadow-2xs"
+            className="h-9 flex items-center gap-1.5 px-3 rounded-xl liquid-glass-btn text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-2xs"
             title="Refresh pipeline from database"
           >
-            <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-[#1878B8]' : ''} />
+            <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-[#087CAE]' : ''} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
           <button
             type="button"
             onClick={onExportCSV}
-            className="h-9 flex items-center gap-1.5 px-3.5 rounded-xl liquid-glass-btn text-xs font-bold text-slate-700 hover:text-slate-900 transition-all cursor-pointer shadow-2xs"
+            className="h-9 flex items-center gap-1.5 px-3.5 rounded-xl liquid-glass-btn text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-2xs"
           >
             <Download size={13} />
             <span>Export CSV</span>
@@ -93,7 +93,7 @@ export function PipelineToolbar({
             <button
               type="button"
               onClick={onCreateLead}
-              className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
+              className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
             >
               <Plus size={14} className="stroke-[3]" />
               <span>New Deal</span>
@@ -110,11 +110,11 @@ export function PipelineToolbar({
               onClick={() => onViewModeChange('kanban')}
               className={`w-full py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 viewMode === 'kanban'
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Kanban size={15} className={viewMode === 'kanban' ? 'text-white' : 'text-[#1878B8] dark:text-sky-400'} />
+              <Kanban size={15} className={viewMode === 'kanban' ? 'text-white' : 'text-[#087CAE] dark:text-sky-400'} />
               <span>8-Step Board</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${viewMode === 'kanban' ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                 {filteredDealsCount}
@@ -126,11 +126,11 @@ export function PipelineToolbar({
               onClick={() => onViewModeChange('table')}
               className={`w-full py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 viewMode === 'table'
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Layers size={15} className={viewMode === 'table' ? 'text-white' : 'text-[#1878B8] dark:text-sky-400'} />
+              <Layers size={15} className={viewMode === 'table' ? 'text-white' : 'text-[#087CAE] dark:text-sky-400'} />
               <span>Deals Table</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${viewMode === 'table' ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                 {filteredDealsCount}
@@ -142,11 +142,11 @@ export function PipelineToolbar({
               onClick={() => onViewModeChange('timeline')}
               className={`w-full py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 viewMode === 'timeline'
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Clock size={15} className={viewMode === 'timeline' ? 'text-white' : 'text-[#1878B8] dark:text-sky-400'} />
+              <Clock size={15} className={viewMode === 'timeline' ? 'text-white' : 'text-[#087CAE] dark:text-sky-400'} />
               <span>Process Timeline</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${viewMode === 'timeline' ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                 SLA
@@ -158,11 +158,11 @@ export function PipelineToolbar({
               onClick={() => onViewModeChange('calendar')}
               className={`w-full py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 viewMode === 'calendar'
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#0284c7] text-white shadow-md shadow-sky-500/20 ring-1 ring-white/30'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Calendar size={15} className={viewMode === 'calendar' ? 'text-white' : 'text-[#1878B8] dark:text-sky-400'} />
+              <Calendar size={15} className={viewMode === 'calendar' ? 'text-white' : 'text-[#087CAE] dark:text-sky-400'} />
               <span>Calendar Visits</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${viewMode === 'calendar' ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                 Schedule
@@ -174,7 +174,7 @@ export function PipelineToolbar({
         <div className="flex flex-wrap items-center justify-between gap-2.5 p-2.5 rounded-2xl light-glass-panel glossy-sheen border border-white/85 dark:border-white/10 shadow-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300">
-              <Filter size={12} className="text-[#1878B8] dark:text-sky-400" />
+              <Filter size={12} className="text-[#087CAE] dark:text-sky-400" />
               <span>Filter:</span>
             </div>
 
@@ -183,6 +183,8 @@ export function PipelineToolbar({
                 value={selectedEstimator}
                 onChange={onEstimatorChange}
                 size="xs"
+                searchable
+                searchPlaceholder="Search estimators..."
                 options={[
                   { value: 'all', label: 'All Estimators' },
                   ...availableEstimators.map((est) => ({ value: est, label: est })),

@@ -68,4 +68,4 @@ export interface JobActivityItem {
   created_at: string;
 }
 
-export type JobFilterTab = 'all_active' | 'in_progress' | 'completed' | 'all';
+type JobFilterTab = 'all_active' | 'in_progress' | 'completed' | 'all';

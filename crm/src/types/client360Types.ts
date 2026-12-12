@@ -1,6 +1,6 @@
 export type ClientStatus = 'active_job' | 'completed' | 'closed_lost' | 'lead_review';
 
-export interface AssignedRep {
+interface AssignedRep {
   name: string;
   role: string;
   badge: string;
@@ -24,6 +24,7 @@ export interface RoofSpecs {
 }
 
 export interface ActiveJob {
+  id?: number;
   jobId: string;
   title: string;
   stage: string;
@@ -58,6 +59,7 @@ export interface CompletedJob {
   installedDate: string;
   warrantyType: string;
   warrantyCertNumber: string;
+  warrantyExpires?: string;
   nextAnnualInspectionDate: string;
 }
 
@@ -117,6 +119,8 @@ export interface BillingSummary {
   invoices: ClientInvoice[];
 }
 
+export type WarrantyTemplateKey = 'combined_30_10' | 'material_30' | 'workmanship_10';
+
 export interface WarrantyCertificate {
   id: string;
   type: string;
@@ -125,9 +129,25 @@ export interface WarrantyCertificate {
   termYears: number;
   coverage: string;
   validUntil: string;
+  startDate?: string;
+  templateKey?: WarrantyTemplateKey;
+  projectTitle?: string;
+  materialSubtitle?: string;
+  representativeName?: string;
+  representativeEmail?: string;
+  signatureType?: 'typed' | 'drawn';
+  signatureData?: string | null;
+  pdfUrl?: string | null;
+  sentAt?: string | null;
+  sentToEmail?: string | null;
+  certificateNumber?: string;
+  provider?: string;
+  durationYears?: number;
+  coverageDetails?: string;
+  expiresAt?: string;
 }
 
-export interface InspectionPhoto {
+interface InspectionPhoto {
   id: string;
   title: string;
   url: string;
@@ -146,9 +166,12 @@ export interface WarrantySummary {
 export interface ClientTask {
   id: string;
   title: string;
+  description?: string;
   dueDate: string;
   completed: boolean;
   assignedTo: string;
+  assignedToUserId?: number;
+  createdByUserId?: number;
   isWinBackTask?: boolean;
   priority: 'high' | 'medium' | 'low';
 }
@@ -191,6 +214,7 @@ export interface Client360Record {
   email: string;
   address: string;
   city: string;
+  state?: string;
   zip: string;
   status: ClientStatus;
   statusLabel: string;

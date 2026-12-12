@@ -1,39 +1,46 @@
-import time
-import sys
-import platform
 import asyncio
-import secrets
 import hashlib
-import shutil
 import importlib.metadata
-import psutil
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Request, Response, HTTPException, status, Depends, Query
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text, select, update, delete
-import httpx
+import platform
+import secrets
+import shutil
+import sys
+import time
+from datetime import UTC, datetime
+from typing import Any
+
 import orjson
+import psutil
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import get_db, engine
-from app.core.redis import get_redis, cache_delete, cache_get, cache_set
+from app.core.database import engine, get_db
 from app.core.developer_auth import (
-    verify_seedphrase,
     create_developer_session,
-    revoke_developer_session,
     require_developer_session,
+    revoke_developer_session,
+    verify_seedphrase,
 )
-from app.models.api_key import ApiKey
+from app.core.logger import get_logger
+from app.core.redis import cache_delete, cache_get, get_redis
 from app.middlewares.telemetry import (
-    in_memory_logs,
     in_memory_counters,
     in_memory_latencies,
+    in_memory_logs,
     in_memory_rpm,
 )
-
-from app.core.logger import get_logger
+from app.models.api_key import ApiKey
+from app.services.developer_diagnostics import (
+    DEV_ERRORS,
+    fetch_active_sessions_data,
+    fetch_crm_stats_data,
+    fetch_database_overview_data,
+    fetch_developer_audit_logs_data,
+    kill_admin_session_data,
+)
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api/developer", tags=["Developer Dashboard & Telemetry"])
@@ -45,20 +52,20 @@ class DeveloperLoginRequest(BaseModel):
 class ApiKeyCreateRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     environment: str = Field(default="live", pattern="^(live|test)$")
-    scopes: List[str] = Field(default_factory=lambda: ["*"])
+    scopes: list[str] = Field(default_factory=lambda: ["*"])
     rate_limit_per_minute: int = Field(default=120, ge=10, le=10000)
-    allowed_origins: List[str] = Field(default_factory=lambda: ["*"])
+    allowed_origins: list[str] = Field(default_factory=lambda: ["*"])
 
 class ApiKeyUpdateRequest(BaseModel):
-    name: Optional[str] = None
-    is_active: Optional[bool] = None
-    scopes: Optional[List[str]] = None
-    rate_limit_per_minute: Optional[int] = Field(None, ge=10, le=10000)
-    allowed_origins: Optional[List[str]] = None
+    name: str | None = None
+    is_active: bool | None = None
+    scopes: list[str] | None = None
+    rate_limit_per_minute: int | None = Field(None, ge=10, le=10000)
+    allowed_origins: list[str] | None = None
 
 # ── 1. Developer Auth Endpoints ──
 
-@router.post("/auth/login")
+@router.post("/auth/login", response_model=dict[str, Any])
 async def developer_login(payload: DeveloperLoginRequest, request: Request, response: Response):
     client_ip = request.client.host if request.client else "unknown"
     is_valid = await verify_seedphrase(payload.seedphrase, client_ip)
@@ -87,7 +94,7 @@ async def developer_login(payload: DeveloperLoginRequest, request: Request, resp
         "message": "Developer access granted."
     }
 
-@router.post("/auth/logout")
+@router.post("/auth/logout", response_model=dict[str, Any])
 async def developer_logout(request: Request, response: Response):
     token = request.cookies.get(settings.DEVELOPER_COOKIE_NAME)
     if not token:
@@ -101,7 +108,7 @@ async def developer_logout(request: Request, response: Response):
     response.delete_cookie(settings.DEVELOPER_COOKIE_NAME)
     return {"ok": True, "message": "Developer session revoked."}
 
-@router.get("/auth/check")
+@router.get("/auth/check", response_model=dict[str, Any])
 async def developer_auth_check(request: Request):
     token = request.cookies.get(settings.DEVELOPER_COOKIE_NAME)
     if not token:
@@ -117,7 +124,7 @@ async def developer_auth_check(request: Request):
 
 # ── 2. System Status & Vitals ──
 
-@router.get("/status")
+@router.get("/status", response_model=dict[str, Any])
 async def get_system_status(
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
@@ -136,7 +143,7 @@ async def get_system_status(
             "total_mb": round(vm.total / (1024 * 1024), 2),
             "percent": vm.percent,
         }
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     # 2. PostgreSQL Connection Pool Vitals
@@ -153,7 +160,7 @@ async def get_system_status(
         t0 = time.perf_counter()
         await db.execute(text("SELECT 1"))
         db_ping_ms = round((time.perf_counter() - t0) * 1000, 2)
-    except Exception:
+    except DEV_ERRORS:
         logger.exception("Developer vitals: database ping failed")
         db_status = "error"
 
@@ -173,7 +180,7 @@ async def get_system_status(
             "total_commands_processed": info.get("total_commands_processed", 0),
             "uptime_in_days": info.get("uptime_in_days", 0),
         }
-    except Exception:
+    except DEV_ERRORS:
         redis_status = "offline (degraded)"
 
     # 4. Storage (MinIO / S3) status
@@ -181,7 +188,7 @@ async def get_system_status(
 
     return {
         "ok": True,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "runtime": {
             "python_version": sys.version.split()[0],
             "platform": platform.platform(),
@@ -208,15 +215,15 @@ async def get_system_status(
 
 # ── 3. System Metrics & Telemetry ──
 
-@router.get("/metrics")
+@router.get("/metrics", response_model=dict[str, Any])
 async def get_system_metrics(
     token: str = Depends(require_developer_session)
 ):
     """Aggregate latency percentiles (p50, p95, p99), error rates, and RPM time-series."""
     redis_available = False
     curr_min = int(time.time() // 60)
-    scores: List[float] = []
-    rpm_series: List[Dict[str, Any]] = []
+    scores: list[float] = []
+    rpm_series: list[dict[str, Any]] = []
 
     try:
         redis = get_redis()
@@ -254,11 +261,11 @@ async def get_system_metrics(
         for i, val in enumerate(rpm_vals):
             min_ts = (curr_min - 29 + i) * 60
             rpm_series.append({
-                "time": datetime.fromtimestamp(min_ts, tz=timezone.utc).strftime("%H:%M"),
+                "time": datetime.fromtimestamp(min_ts, tz=UTC).strftime("%H:%M"),
                 "rpm": int(val or 0),
             })
         redis_available = True
-    except Exception:
+    except DEV_ERRORS:
         # Fallback to in-memory telemetry structures when Redis is offline
         total_reqs = in_memory_counters["total_requests"]
         total_errs = in_memory_counters["total_errors"]
@@ -272,7 +279,7 @@ async def get_system_metrics(
             m = curr_min - i
             min_ts = m * 60
             rpm_series.append({
-                "time": datetime.fromtimestamp(min_ts, tz=timezone.utc).strftime("%H:%M"),
+                "time": datetime.fromtimestamp(min_ts, tz=UTC).strftime("%H:%M"),
                 "rpm": in_memory_rpm.get(m, 0),
             })
 
@@ -315,11 +322,11 @@ async def get_system_metrics(
 
 # ── 4. Live Request Debugger & Traceback Explorer ──
 
-@router.get("/logs")
+@router.get("/logs", response_model=dict[str, Any])
 async def get_debug_logs(
     status_filter: str = Query(default="all", pattern="^(all|2xx|4xx|5xx|errors)$"),
     min_duration: float = Query(default=0.0, ge=0.0),
-    path_search: Optional[str] = None,
+    path_search: str | None = None,
     limit: int = Query(default=100, ge=1, le=200),
     token: str = Depends(require_developer_session)
 ):
@@ -334,7 +341,7 @@ async def get_debug_logs(
             redis.lrange("telemetry:recent_requests", 0, limit * 2),
             timeout=0.25
         )
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     logs = []
@@ -344,7 +351,7 @@ async def get_debug_logs(
         for raw in raw_entries:
             try:
                 candidate_items.append(orjson.loads(raw))
-            except Exception:
+            except DEV_ERRORS:
                 pass
     else:
         candidate_items = list(in_memory_logs)
@@ -354,13 +361,7 @@ async def get_debug_logs(
             status_code = item.get("status", 200)
 
             # Apply Status Filter
-            if status_filter == "2xx" and not (200 <= status_code < 300):
-                continue
-            elif status_filter == "4xx" and not (400 <= status_code < 500):
-                continue
-            elif status_filter == "5xx" and status_code < 500:
-                continue
-            elif status_filter == "errors" and status_code < 400:
+            if status_filter == "2xx" and not (200 <= status_code < 300) or status_filter == "4xx" and not (400 <= status_code < 500) or status_filter == "5xx" and status_code < 500 or status_filter == "errors" and status_code < 400:
                 continue
 
             # Apply Duration Filter
@@ -374,7 +375,7 @@ async def get_debug_logs(
             logs.append(item)
             if len(logs) >= limit:
                 break
-        except Exception:
+        except DEV_ERRORS:
             continue
 
     return {
@@ -383,19 +384,19 @@ async def get_debug_logs(
         "logs": logs,
     }
 
-@router.post("/logs/clear")
+@router.post("/logs/clear", response_model=dict[str, Any])
 async def clear_debug_logs(token: str = Depends(require_developer_session)):
     try:
         redis = get_redis()
         await asyncio.wait_for(redis.delete("telemetry:recent_requests"), timeout=0.25)
-    except Exception:
+    except DEV_ERRORS:
         pass
     in_memory_logs.clear()
     return {"ok": True, "message": "Telemetry log buffer cleared."}
 
 # ── 5. Dynamic API Key Management ──
 
-@router.get("/api-keys")
+@router.get("/api-keys", response_model=dict[str, Any])
 async def list_api_keys(
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
@@ -416,14 +417,14 @@ async def list_api_keys(
             if live_hits:
                 d["total_requests"] = k.total_requests + int(live_hits)
             if live_last:
-                d["last_used_at"] = datetime.fromtimestamp(int(live_last), tz=timezone.utc).isoformat()
-        except Exception:
+                d["last_used_at"] = datetime.fromtimestamp(int(live_last), tz=UTC).isoformat()
+        except DEV_ERRORS:
             pass
         results.append(d)
 
     return {"ok": True, "api_keys": results}
 
-@router.post("/api-keys")
+@router.post("/api-keys", response_model=dict[str, Any])
 async def create_api_key(
     payload: ApiKeyCreateRequest,
     token: str = Depends(require_developer_session),
@@ -473,7 +474,7 @@ async def create_api_key(
         }
     }
 
-@router.patch("/api-keys/{key_id}")
+@router.patch("/api-keys/{key_id}", response_model=dict[str, Any])
 async def update_api_key(
     key_id: int,
     payload: ApiKeyUpdateRequest,
@@ -506,7 +507,7 @@ async def update_api_key(
 
     return {"ok": True, "api_key": key_obj.to_dict()}
 
-@router.delete("/api-keys/{key_id}")
+@router.delete("/api-keys/{key_id}", response_model=dict[str, Any])
 async def delete_api_key(
     key_id: int,
     token: str = Depends(require_developer_session),
@@ -526,7 +527,7 @@ async def delete_api_key(
     await db.commit()
     return {"ok": True, "message": f"API key '{key_obj.name}' deleted successfully."}
 
-@router.post("/api-keys/{key_id}/roll")
+@router.post("/api-keys/{key_id}/roll", response_model=dict[str, Any])
 async def roll_api_key(
     key_id: int,
     token: str = Depends(require_developer_session),
@@ -567,94 +568,13 @@ async def roll_api_key(
 
 # ── Phase 1 & 2 Endpoints ──
 
-@router.get("/crm-stats")
+@router.get("/crm-stats", response_model=dict[str, Any])
 async def get_crm_stats(token: str = Depends(require_developer_session), db: AsyncSession = Depends(get_db)):
-    leads_data = {"total": 0, "today": 0, "this_week": 0, "by_stage": [], "pipeline_value": 0}
-    clients_data = {"total": 0}
-    estimates_data = {"total": 0, "by_status": []}
-    sessions_data = {"active": 0}
-    calendar_data = {"events_this_week": 0}
-    tasks_data = {"pending": 0}
+    return await fetch_crm_stats_data(db)
 
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM leads"))
-        leads_data["total"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM leads WHERE created_at >= date_trunc('day', NOW())"))
-        leads_data["today"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM leads WHERE created_at >= date_trunc('week', NOW())"))
-        leads_data["this_week"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT pipeline_stage, COUNT(*) FROM leads GROUP BY pipeline_stage"))
-        leads_data["by_stage"] = [{"stage": row[0], "count": row[1]} for row in res.fetchall()]
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COALESCE(SUM(estimated_value), 0) FROM leads WHERE pipeline_stage NOT IN ('lost', 'closed_lost')"))
-        leads_data["pipeline_value"] = float(res.scalar() or 0)
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM clients"))
-        clients_data["total"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM estimates"))
-        estimates_data["total"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT status, COUNT(*) FROM estimates GROUP BY status"))
-        estimates_data["by_status"] = [{"status": row[0], "count": row[1]} for row in res.fetchall()]
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM admin_sessions WHERE expires_at > NOW()"))
-        sessions_data["active"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM crm_calendar_events WHERE start_time >= date_trunc('week', NOW()) AND start_time < date_trunc('week', NOW()) + interval '7 days'"))
-        calendar_data["events_this_week"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    try:
-        res = await db.execute(text("SELECT COUNT(*) FROM tasks WHERE completed_at IS NULL"))
-        tasks_data["pending"] = res.scalar() or 0
-    except Exception:
-        pass
-
-    return {
-        "ok": True,
-        "leads": leads_data,
-        "clients": clients_data,
-        "estimates": estimates_data,
-        "sessions": sessions_data,
-        "calendar": calendar_data,
-        "tasks": tasks_data,
-    }
-
-@router.get("/errors")
+@router.get("/errors", response_model=dict[str, Any])
 async def get_error_groups(token: str = Depends(require_developer_session)):
-    candidate_items = list(in_memory_logs)
+    candidate_items: list[dict[str, Any]] = []
     
     try:
         redis = get_redis()
@@ -662,18 +582,21 @@ async def get_error_groups(token: str = Depends(require_developer_session)):
         for raw in raw_entries:
             try:
                 candidate_items.append(orjson.loads(raw))
-            except Exception:
+            except DEV_ERRORS:
                 pass
-    except Exception:
+    except DEV_ERRORS:
         pass
+    if not candidate_items:
+        candidate_items = list(in_memory_logs)
     
     groups = {}
     for item in candidate_items:
         status_code = item.get("status", 200)
         if status_code >= 400:
             path = item.get("path", "unknown")
-            err_msg = item.get("error_message", "Unknown error")
-            first_line = err_msg.split("\\n")[0] if err_msg else "Unknown error"
+            err_msg = item.get("error") or item.get("error_message") or "Unknown error"
+            lines = str(err_msg).splitlines()
+            first_line = lines[0] if lines else "Unknown error"
             key = (path, status_code, first_line)
             
             if key not in groups:
@@ -684,11 +607,11 @@ async def get_error_groups(token: str = Depends(require_developer_session)):
                     "count": 0,
                     "first_seen": item.get("timestamp"),
                     "last_seen": item.get("timestamp"),
-                    "sample_traceback": item.get("error_traceback"),
+                    "sample_traceback": item.get("traceback") or item.get("error_traceback"),
                     "sample_request": {
                         "method": item.get("method"),
                         "query": item.get("query"),
-                        "client": item.get("client")
+                        "client": item.get("client_ip") or item.get("client")
                     }
                 }
             
@@ -706,170 +629,29 @@ async def get_error_groups(token: str = Depends(require_developer_session)):
     error_groups = sorted(list(groups.values()), key=lambda x: x["count"], reverse=True)
     return {"ok": True, "error_groups": error_groups}
 
-@router.post("/errors/clear")
+@router.post("/errors/clear", response_model=dict[str, Any])
 async def clear_errors(token: str = Depends(require_developer_session)):
     try:
         redis = get_redis()
         await asyncio.wait_for(redis.delete("telemetry:recent_requests"), timeout=0.25)
-    except Exception:
+    except DEV_ERRORS:
         pass
     in_memory_logs.clear()
     return {"ok": True, "message": "Error tracking cleared."}
 
-@router.get("/sessions")
+@router.get("/sessions", response_model=dict[str, Any])
 async def get_active_sessions(token: str = Depends(require_developer_session), db: AsyncSession = Depends(get_db)):
-    admin_sessions = []
-    try:
-        query = text("""
-            SELECT s.id, s.token, s.user_id, s.created_at, s.expires_at, s.ip_address, s.user_agent,
-                   u.name, u.email, u.role
-            FROM admin_sessions s
-            LEFT JOIN users u ON s.user_id = u.id
-            WHERE s.expires_at > NOW()
-            ORDER BY s.created_at DESC
-        """)
-        res = await db.execute(query)
-        for row in res.fetchall():
-            token_val = row[1]
-            masked_token = (token_val[:8] + "..." + token_val[-4:]) if token_val and len(token_val) >= 12 else (token_val or "")
-            admin_sessions.append({
-                "id": row[0],
-                "token": masked_token,
-                "user_id": row[2],
-                "created_at": row[3].isoformat() if row[3] else None,
-                "expires_at": row[4].isoformat() if row[4] else None,
-                "ip_address": row[5],
-                "user_agent": row[6],
-                "user_name": row[7],
-                "user_email": row[8],
-                "user_role": row[9]
-            })
-    except Exception:
-        pass
-    
-    dev_count = 0
-    try:
-        redis = get_redis()
-        keys = await asyncio.wait_for(redis.keys("dev_session:*"), timeout=0.25)
-        dev_count = len(keys)
-    except Exception:
-        pass
+    return await fetch_active_sessions_data(db)
 
-    return {"ok": True, "admin_sessions": admin_sessions, "developer_sessions_count": dev_count}
-
-@router.delete("/sessions/{session_id}")
+@router.delete("/sessions/{session_id}", response_model=dict[str, Any])
 async def kill_session(session_id: int, token: str = Depends(require_developer_session), db: AsyncSession = Depends(get_db)):
-    try:
-        res = await db.execute(text("SELECT token FROM admin_sessions WHERE id = :id"), {"id": session_id})
-        session_token = res.scalar()
-        if session_token:
-            redis = get_redis()
-            await asyncio.wait_for(redis.delete(f"session_user:{session_token}"), timeout=0.25)
-            
-        await db.execute(text("DELETE FROM admin_sessions WHERE id = :id"), {"id": session_id})
-        await db.commit()
-    except Exception:
-        pass
-    return {"ok": True, "message": "Session killed."}
+    return await kill_admin_session_data(session_id, db)
 
-@router.get("/database/overview")
+@router.get("/database/overview", response_model=dict[str, Any])
 async def get_database_overview(token: str = Depends(require_developer_session), db: AsyncSession = Depends(get_db)):
-    result = {
-        "ok": True,
-        "database_size": "0 B",
-        "database_size_bytes": 0,
-        "tables": [],
-        "active_connections": [],
-        "index_stats": [],
-    }
-    try:
-        # Total DB size
-        res = await db.execute(text("SELECT pg_database_size(current_database())"))
-        size_bytes = res.scalar() or 0
-        result["database_size_bytes"] = size_bytes
-        # Format human-readable
-        if size_bytes >= 1073741824:
-            result["database_size"] = f"{size_bytes / 1073741824:.1f} GB"
-        elif size_bytes >= 1048576:
-            result["database_size"] = f"{size_bytes / 1048576:.1f} MB"
-        elif size_bytes >= 1024:
-            result["database_size"] = f"{size_bytes / 1024:.1f} KB"
-        else:
-            result["database_size"] = f"{size_bytes} B"
-    except Exception:
-        pass
+    return await fetch_database_overview_data(db)
 
-    try:
-        # Table stats + sizes merged
-        res = await db.execute(text("""
-            SELECT 
-                s.relname as table_name,
-                s.n_live_tup as live_tuples,
-                s.n_dead_tup as dead_tuples,
-                s.last_vacuum,
-                s.last_autovacuum,
-                s.last_analyze,
-                pg_total_relation_size(s.schemaname||'.'||s.relname) as size_bytes
-            FROM pg_stat_user_tables s
-            WHERE s.schemaname = 'public'
-            ORDER BY s.n_live_tup DESC
-        """))
-        tables = []
-        for row in res.fetchall():
-            r = dict(row._mapping)
-            # Convert datetimes to strings
-            for key in ("last_vacuum", "last_autovacuum", "last_analyze"):
-                if r.get(key):
-                    r[key] = r[key].isoformat() if hasattr(r[key], 'isoformat') else str(r[key])
-                else:
-                    r[key] = None
-            # Format size
-            sb = r.get("size_bytes", 0) or 0
-            if sb >= 1048576:
-                r["size"] = f"{sb / 1048576:.1f} MB"
-            elif sb >= 1024:
-                r["size"] = f"{sb / 1024:.1f} KB"
-            else:
-                r["size"] = f"{sb} B"
-            tables.append(r)
-        result["tables"] = tables
-    except Exception:
-        pass
-
-    try:
-        # Active connections
-        res = await db.execute(text("""
-            SELECT pid, state, wait_event_type, query, usename, client_addr,
-                   EXTRACT(EPOCH FROM (now() - backend_start))::int as duration_seconds
-            FROM pg_stat_activity 
-            WHERE datname = current_database() AND pid != pg_backend_pid()
-            ORDER BY backend_start DESC
-        """))
-        conns = []
-        for row in res.fetchall():
-            r = dict(row._mapping)
-            r["client_addr"] = str(r.get("client_addr") or "local")
-            r["query"] = (r.get("query") or "")[:200]
-            conns.append(r)
-        result["active_connections"] = conns
-    except Exception:
-        pass
-
-    try:
-        # Index stats
-        res = await db.execute(text("""
-            SELECT indexrelname, idx_scan, idx_tup_read, idx_tup_fetch, 
-                   pg_relation_size(indexrelid) as size 
-            FROM pg_stat_user_indexes 
-            ORDER BY idx_scan ASC LIMIT 20
-        """))
-        result["index_stats"] = [dict(row._mapping) for row in res.fetchall()]
-    except Exception:
-        pass
-
-    return result
-
-@router.get("/environment")
+@router.get("/environment", response_model=dict[str, Any])
 async def get_environment_info(token: str = Depends(require_developer_session)):
     info = {
         "python_version": platform.python_version(),
@@ -887,17 +669,17 @@ async def get_environment_info(token: str = Depends(require_developer_session)):
 
     try:
         info["fastapi_version"] = importlib.metadata.version('fastapi')
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     try:
         info["sqlalchemy_version"] = importlib.metadata.version('sqlalchemy')
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     try:
         info["process_uptime_seconds"] = time.time() - psutil.Process().create_time()
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     try:
@@ -908,7 +690,7 @@ async def get_environment_info(token: str = Depends(require_developer_session)):
             "free": usage.free,
             "percent": round(usage.used / usage.total * 100, 2) if usage.total > 0 else 0
         }
-    except Exception:
+    except DEV_ERRORS:
         pass
     
     try:
@@ -920,7 +702,7 @@ async def get_environment_info(token: str = Depends(require_developer_session)):
             info["database_host"] = f"{prefix}{user}:***@{rest}"
         else:
             info["database_host"] = db_url
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     try:
@@ -935,66 +717,24 @@ async def get_environment_info(token: str = Depends(require_developer_session)):
                 info["redis_url"] = f"{prefix}***@{rest}"
         else:
             info["redis_url"] = redis_url
-    except Exception:
+    except DEV_ERRORS:
         pass
 
     return {"ok": True, "environment": info}
 
-@router.get("/audit-logs")
+@router.get("/audit-logs", response_model=dict[str, Any])
 async def get_developer_audit_logs(
-    action: Optional[str] = None,
-    user_id: Optional[int] = None,
-    entity_type: Optional[str] = None,
+    action: str | None = None,
+    user_id: int | None = None,
+    entity_type: str | None = None,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
 ):
-    try:
-        where_clauses = []
-        params = {"limit": limit, "offset": offset}
+    return await fetch_developer_audit_logs_data(db, action, user_id, entity_type, limit, offset)
 
-        if action:
-            where_clauses.append("a.action = :action")
-            params["action"] = action
-        if user_id:
-            where_clauses.append("a.user_id = :user_id")
-            params["user_id"] = user_id
-        if entity_type:
-            where_clauses.append("a.entity_type = :entity_type")
-            params["entity_type"] = entity_type
-
-        where_sql = ""
-        if where_clauses:
-            where_sql = "WHERE " + " AND ".join(where_clauses)
-
-        query = f"""
-            SELECT a.*, u.name as user_name, u.email as user_email 
-            FROM audit_logs a 
-            LEFT JOIN users u ON a.user_id = u.id 
-            {where_sql}
-            ORDER BY a.created_at DESC 
-            LIMIT :limit OFFSET :offset
-        """
-        
-        count_query = f"SELECT COUNT(*) FROM audit_logs a {where_sql}"
-        
-        res = await db.execute(text(query), params)
-        rows = [dict(row._mapping) for row in res.fetchall()]
-        
-        # Convert datetimes to strings if needed
-        for r in rows:
-            if r.get("created_at"):
-                r["created_at"] = r["created_at"].isoformat()
-
-        count_res = await db.execute(text(count_query), params)
-        total = count_res.scalar() or 0
-
-        return {"ok": True, "audit_logs": rows, "total": total}
-    except Exception:
-        return {"ok": True, "audit_logs": [], "total": 0, "note": "audit_logs table not found"}
-
-@router.get("/integrations")
+@router.get("/integrations", response_model=dict[str, Any])
 async def get_integration_status(
     token: str = Depends(require_developer_session)
 ):
@@ -1050,7 +790,7 @@ async def get_integration_status(
 class SqlQueryRequest(BaseModel):
     sql: str = Field(..., max_length=2000)
 
-@router.post("/tools/query")
+@router.post("/tools/query", response_model=dict[str, Any])
 async def execute_readonly_query(
     payload: SqlQueryRequest,
     token: str = Depends(require_developer_session),
@@ -1064,7 +804,7 @@ async def execute_readonly_query(
         detail="Arbitrary SQL execution endpoint is permanently disabled for platform security."
     )
 
-@router.get("/tools/redis-keys")
+@router.get("/tools/redis-keys", response_model=dict[str, Any])
 async def browse_redis_keys(
     pattern: str = Query(default="*", max_length=200),
     limit: int = Query(default=50, ge=1, le=200),
@@ -1076,12 +816,16 @@ async def browse_redis_keys(
         cursor, scanned_keys = await asyncio.wait_for(redis.scan(match=pattern, count=limit), timeout=0.25)
         for key in scanned_keys[:limit]:
             key_str = key.decode("utf-8") if isinstance(key, bytes) else str(key)
+            is_sensitive = key_str.startswith(("session:", "otp:", "oauth_state:"))
+            display_key = f"{key_str.split(':', 1)[0]}:***" if is_sensitive else key_str
             k_type = await asyncio.wait_for(redis.type(key), timeout=0.25)
             k_type_str = k_type.decode("utf-8") if isinstance(k_type, bytes) else str(k_type)
             k_ttl = await asyncio.wait_for(redis.ttl(key), timeout=0.25)
             
             preview = ""
-            if k_type_str == "string":
+            if is_sensitive:
+                preview = "[REDACTED]"
+            elif k_type_str == "string":
                 val = await asyncio.wait_for(redis.get(key), timeout=0.25)
                 val_str = val.decode("utf-8", errors="ignore") if isinstance(val, bytes) else str(val)
                 preview = val_str[:200] + ("..." if len(val_str) > 200 else "")
@@ -1098,14 +842,14 @@ async def browse_redis_keys(
                 hlen = await asyncio.wait_for(redis.hlen(key), timeout=0.25)
                 preview = f"Hash with {hlen} fields"
                 
-            keys_list.append({"key": key_str, "type": k_type_str, "ttl": k_ttl, "preview": preview})
+            keys_list.append({"key": display_key, "type": k_type_str, "ttl": k_ttl, "preview": preview})
             
         return {"ok": True, "keys": keys_list, "total_scanned": len(scanned_keys)}
-    except Exception:
+    except DEV_ERRORS:
         logger.exception("Redis key scan failed")
         return {"ok": False, "error": "Redis key scan failed"}
 
-@router.post("/tools/health-check-all")
+@router.post("/tools/health-check-all", response_model=dict[str, Any])
 async def health_check_all(
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
@@ -1115,7 +859,7 @@ async def health_check_all(
             t0 = time.perf_counter()
             await db.execute(text("SELECT 1"))
             return {"status": "ok", "ping_ms": round((time.perf_counter() - t0) * 1000, 2)}
-        except Exception:
+        except DEV_ERRORS:
             logger.exception("Health check failed: postgres")
             return {"status": "error"}
             
@@ -1125,21 +869,21 @@ async def health_check_all(
             t0 = time.perf_counter()
             await asyncio.wait_for(redis.ping(), timeout=0.25)
             return {"status": "ok", "ping_ms": round((time.perf_counter() - t0) * 1000, 2)}
-        except Exception:
+        except DEV_ERRORS:
             logger.exception("Health check failed: redis")
             return {"status": "error"}
             
     async def check_s3():
         try:
             return {"status": "ok" if settings.S3_ENDPOINT_URL else "unconfigured"}
-        except Exception:
+        except DEV_ERRORS:
             logger.exception("Health check failed: s3")
             return {"status": "error"}
             
     async def check_memory():
         try:
             return {"status": "ok", "rss_mb": round(psutil.Process().memory_info().rss / (1024 * 1024), 2)}
-        except Exception:
+        except DEV_ERRORS:
             logger.exception("Health check failed: memory")
             return {"status": "error"}
 
@@ -1157,7 +901,7 @@ async def health_check_all(
         }
     }
 
-@router.post("/tools/reset-telemetry")
+@router.post("/tools/reset-telemetry", response_model=dict[str, Any])
 async def reset_telemetry(token: str = Depends(require_developer_session)):
     try:
         in_memory_counters["total_requests"] = 0
@@ -1178,17 +922,17 @@ async def reset_telemetry(token: str = Depends(require_developer_session)):
             
             if keys_to_delete:
                 await asyncio.wait_for(redis.delete(*keys_to_delete), timeout=0.5)
-        except Exception:
+        except DEV_ERRORS:
             pass
 
         return {"ok": True, "message": "Telemetry reset successfully"}
-    except Exception:
+    except DEV_ERRORS:
         logger.exception("Telemetry reset failed")
         return {"ok": False, "error": "Telemetry reset failed"}
 
 # ── 6. Diagnostic & Health Tools ──
 
-@router.post("/tools/ping-db")
+@router.post("/tools/ping-db", response_model=dict[str, Any])
 async def ping_database(
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
@@ -1208,7 +952,7 @@ async def ping_database(
         "max_ms": max(pings),
     }
 
-@router.post("/tools/flush-cache")
+@router.post("/tools/flush-cache", response_model=dict[str, Any])
 async def flush_application_cache(token: str = Depends(require_developer_session)):
     """Flushes API keys and route caches without evicting developer sessions."""
     redis = get_redis()
@@ -1219,11 +963,12 @@ async def flush_application_cache(token: str = Depends(require_developer_session
 
 # ── 7. SEO & Search Console Endpoints ──
 from app.services.seo import (
+    check_live_serp_query,
+    get_live_organic_visitors,
     get_seo_overview,
     parse_and_ingest_csv,
-    get_live_organic_visitors,
-    check_live_serp_query,
 )
+
 
 class SerpCheckRequest(BaseModel):
     query: str
@@ -1231,7 +976,7 @@ class SerpCheckRequest(BaseModel):
 class CsvUploadRequest(BaseModel):
     csv_text: str
 
-@router.get("/seo/overview")
+@router.get("/seo/overview", response_model=dict[str, Any])
 async def api_get_seo_overview(
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
@@ -1239,7 +984,7 @@ async def api_get_seo_overview(
     """Retrieve SEO overview, striking tiers (Tier 1/2/3), and GSC performance."""
     return await get_seo_overview(db)
 
-@router.get("/seo/live-traffic")
+@router.get("/seo/live-traffic", response_model=dict[str, Any])
 async def api_get_seo_live_traffic(
     token: str = Depends(require_developer_session),
     db: AsyncSession = Depends(get_db)
@@ -1248,7 +993,7 @@ async def api_get_seo_live_traffic(
     events = await get_live_organic_visitors(db)
     return {"ok": True, "visitors": events}
 
-@router.post("/seo/upload-csv")
+@router.post("/seo/upload-csv", response_model=dict[str, Any])
 async def api_upload_gsc_csv(
     payload: CsvUploadRequest,
     token: str = Depends(require_developer_session),
@@ -1259,7 +1004,7 @@ async def api_upload_gsc_csv(
     overview = await get_seo_overview(db)
     return {"ok": True, "ingested_rows": count, "overview": overview}
 
-@router.post("/seo/check-serp")
+@router.post("/seo/check-serp", response_model=dict[str, Any])
 async def api_check_live_serp(
     payload: SerpCheckRequest,
     token: str = Depends(require_developer_session),

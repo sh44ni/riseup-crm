@@ -10,9 +10,16 @@ import {
   WIZARD_STEPS 
 } from '@/shared/config/estimateConstants';
 import { api } from '@/lib/api';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+} from '@/utils/formatters';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { PreviewPanel } from './PreviewPanel';
-import { WizardProgress } from './WizardProgress';
-import { Check, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
+import { EstimateWizardLayout } from './EstimateWizardLayout';
+import { Loader2 } from 'lucide-react';
 import { useSidebarPin } from '@/lib/sidebarPrefStore';
 
 // Step components
@@ -40,6 +47,7 @@ interface WizardShellProps {
   onBack?: () => void;
   prefill?: WizardPrefill;
   onSuccess?: () => void;
+  templateSelected?: boolean;
 }
 
 const DEFAULT_ESTIMATE: TwoOptionsEstimate = {
@@ -53,7 +61,8 @@ const DEFAULT_ESTIMATE: TwoOptionsEstimate = {
   photo2: { mode: 'reuse-photo1' }
 };
 
-export function WizardShell({ estimateId, initialData, onBack, prefill, onSuccess }: WizardShellProps) {
+export function WizardShell({ estimateId, initialData, onBack, prefill, onSuccess, templateSelected = false }: WizardShellProps) {
+  const queryClient = useQueryClient();
   const { isPinned } = useSidebarPin();
 
   // Capture initial URL step once on mount before any re-renders or URL sync
@@ -72,7 +81,7 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
   // If initial URL had step > 0, honor it; otherwise for existing estimate or lead draft, default to Step 1 (Details), never Step 0
   const [currentStep, setCurrentStep] = useState<number>(() => {
     if (initialUrlStep !== null && initialUrlStep > 0) return initialUrlStep;
-    if (estimateId || prefill?.leadId) return 1;
+    if (estimateId || prefill?.leadId || templateSelected) return 1;
     return initialUrlStep ?? 0;
   });
   const [data, setData] = useState<TwoOptionsEstimate>(initialData || DEFAULT_ESTIMATE);
@@ -83,6 +92,26 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
   const [dbEstimateId, setDbEstimateId] = useState<string | null>(estimateId || null);
   const [initError, setInitError] = useState<string | null>(null);
   const creatingRef = useRef(false);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const savedSnapshot = useRef('');
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const saveDraft = useCallback((id: string, snapshot: TwoOptionsEstimate) => {
+    const encoded = JSON.stringify(snapshot);
+    const work = saveQueue.current.catch(() => undefined).then(async () => {
+      if (encoded === savedSnapshot.current) return;
+      setIsSaving(true);
+      setSaveError(null);
+      try {
+        await api.request(`/admin/estimates/${id}/two-options`, { method: 'PATCH', body: encoded });
+        savedSnapshot.current = encoded;
+        setLastSaved(new Date());
+      } finally { setIsSaving(false); }
+    });
+    saveQueue.current = work;
+    return work;
+  }, []);
   
   const stepDef = WIZARD_STEPS[currentStep] || WIZARD_STEPS[0];
   const totalSteps = WIZARD_STEPS.length;
@@ -126,8 +155,10 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
           ...prev.client,
           leadId: prefill.leadId || prev.client.leadId,
           clientId: prefill.clientId,
-          name: prefill.clientName || prev.client.name,
-          property: prefill.address ? `${prefill.address}${prefill.city ? `, ${prefill.city}` : ''}` : prev.client.property,
+          name: prefill.clientName ? formatPersonName(prefill.clientName) : prev.client.name,
+          property: prefill.address
+            ? `${formatStreetAddress(prefill.address)}${prefill.city ? `, ${formatCityName(prefill.city)}` : ''}`
+            : prev.client.property,
           phone: prefill.phone || prev.client.phone,
           email: prefill.email || prev.client.email,
         },
@@ -157,8 +188,8 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
           const mergedClient: EstimateClient = {
             leadId: String(estClient.leadId || est.lead_id || prefill.leadId || ''),
             clientId: estClient.clientId ? String(estClient.clientId) : (est.client_id ? String(est.client_id) : prefill.clientId),
-            name: estClient.name || est.customer_name || prefill.clientName || '',
-            property: estClient.property || est.customer_address || prefill.address || '',
+            name: formatPersonName(estClient.name || est.customer_name || prefill.clientName || ''),
+            property: formatStreetAddress(estClient.property || est.customer_address || prefill.address || ''),
             phone: estClient.phone || est.customer_phone || prefill.phone || '',
             email: estClient.email || est.customer_email || prefill.email || '',
             addressSource: estClient.addressSource,
@@ -190,6 +221,8 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
             stepToRestore = 1; // Resume at details
           }
           setCurrentStep(stepToRestore);
+          savedSnapshot.current = JSON.stringify({...merged, wizardStep:stepToRestore});
+          setLastSaved(new Date());
         } else if (!dbEstimateId && prefill.leadId) {
           // Immediately initialize draft in DB so PreviewPanel and autosave activate without waiting
           const initialDataPayload: TwoOptionsEstimate = {
@@ -214,6 +247,11 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
             setDbEstimateId(String(est.id));
             setData(prev => ({ ...prev, ...initialDataPayload, id: String(est.id), estimateNumber: est.estimate_number }));
             setCurrentStep(1);
+            await invalidateCrmGraph(queryClient, 'estimate', {
+              estimateId: est.id,
+              leadId: prefill.leadId,
+              clientId: prefill.clientId,
+            });
           } else if (isMounted) {
             setInitError('Failed to create draft — the server returned an unexpected response.');
           }
@@ -279,6 +317,8 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
             stepToRestore = pd.wizard_step;
           }
           setCurrentStep(stepToRestore);
+          savedSnapshot.current = JSON.stringify({...merged, wizardStep:stepToRestore});
+          setLastSaved(new Date());
         } else {
           const initRes: any = await api.request('/admin/estimates/two-options', {
             method: 'POST',
@@ -291,6 +331,11 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
           if (est?.id && isMounted) {
             setDbEstimateId(String(est.id));
             setData(prev => ({ ...prev, id: String(est.id), estimateNumber: est.estimate_number }));
+            await invalidateCrmGraph(queryClient, 'estimate', {
+              estimateId: est.id,
+              leadId,
+              clientId: data.client.clientId,
+            });
           } else if (isMounted) {
             setInitError('Failed to create draft — the server returned an unexpected response.');
           }
@@ -368,6 +413,8 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
           }
 
           setCurrentStep(stepToRestore);
+          savedSnapshot.current = JSON.stringify({...merged, wizardStep:stepToRestore});
+          setLastSaved(new Date());
         }
       } catch (err: any) {
         console.error('Failed to load estimate', err);
@@ -394,25 +441,33 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
     if (!hasLoadedDraft || !dbEstimateId) return;
 
     const timer = setTimeout(async () => {
+      autosaveTimer.current = null;
       setIsSaving(true);
+      setSaveError(null);
       try {
-        await api.request(`/admin/estimates/${dbEstimateId}/two-options`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            ...data,
-            wizardStep: currentStep,
-          }),
-        });
-        setLastSaved(new Date());
+        await saveDraft(dbEstimateId, {...data, wizardStep:currentStep});
       } catch (err) {
-        console.error('Failed to autosave estimate', err);
+        setSaveError(err instanceof Error ? err.message : 'Could not save your changes.');
       } finally {
         setIsSaving(false);
       }
     }, 1200);
+    autosaveTimer.current = timer;
 
     return () => clearTimeout(timer);
-  }, [hasLoadedDraft, data, dbEstimateId, currentStep]);
+  }, [hasLoadedDraft, data, dbEstimateId, currentStep, saveDraft]);
+
+  const handleExit = async () => {
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    setIsLeaving(true);
+    setSaveError(null);
+    try {
+      if (dbEstimateId && hasLoadedDraft) await saveDraft(dbEstimateId, {...data, wizardStep:currentStep});
+      onBack?.();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save your changes.');
+    } finally { setIsLeaving(false); }
+  };
 
   const isEstimateSent = Boolean(
     data.status &&
@@ -452,6 +507,11 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
         if (est?.id) {
           setDbEstimateId(String(est.id));
           setData(prev => ({ ...prev, id: String(est.id), estimateNumber: est.estimate_number, wizardStep: nextStep }));
+          await invalidateCrmGraph(queryClient, 'estimate', {
+            estimateId: est.id,
+            leadId: data.client.leadId,
+            clientId: data.client.clientId,
+          });
         }
       } catch (err) {
         console.error('Failed to initialize draft estimate:', err);
@@ -461,18 +521,17 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
     } else if (dbEstimateId && nextStep < totalSteps) {
       // Instantly record step transition
       setData(prev => ({ ...prev, wizardStep: nextStep }));
-      api.request(`/admin/estimates/${dbEstimateId}/two-options`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          ...data,
-          wizardStep: nextStep,
-        }),
-      }).catch((e) => console.warn('Failed to save step transition:', e));
+      void saveDraft(dbEstimateId, {...data, wizardStep:nextStep}).catch((err) => setSaveError(err instanceof Error ? err.message : 'Could not save this step.'));
     }
 
     if (currentStep < totalSteps - 1) {
       setCurrentStep(nextStep);
     } else {
+      await invalidateCrmGraph(queryClient, 'estimate', {
+        estimateId: dbEstimateId || undefined,
+        leadId: data.client?.leadId || undefined,
+        clientId: data.client?.clientId || undefined,
+      });
       if (onSuccess) onSuccess();
       onBack?.();
     }
@@ -480,144 +539,86 @@ export function WizardShell({ estimateId, initialData, onBack, prefill, onSucces
 
   const handleBack = () => {
     // Prevent navigating back to TemplateStep (step 0) if editing an existing estimate
-    const minStep = dbEstimateId ? 1 : 0;
+    const minStep = dbEstimateId || templateSelected ? 1 : 0;
     if (currentStep > minStep) {
       const prevStep = currentStep - 1;
       setCurrentStep(prevStep);
       setData(prev => ({ ...prev, wizardStep: prevStep }));
       if (dbEstimateId) {
-        api.request(`/admin/estimates/${dbEstimateId}/two-options`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            ...data,
-            wizardStep: prevStep,
-          }),
-        }).catch((e) => console.warn('Failed to save step transition:', e));
+        void saveDraft(dbEstimateId, {...data, wizardStep:prevStep}).catch((err) => setSaveError(err instanceof Error ? err.message : 'Could not save this step.'));
       }
     }
   };
 
   if (isLoadingEstimate) {
     return createPortal(
-      <div className={`fixed top-0 right-0 bottom-0 ${isPinned ? 'left-64' : 'left-[72px]'} z-40 flex items-center justify-center bg-slate-50/95 backdrop-blur-xs select-none`}>
+      <div
+        style={{ position: 'fixed' }}
+        className={`fixed top-0 right-0 bottom-0 ${isPinned ? 'left-64' : 'left-[72px]'} z-40 flex items-center justify-center light-glass-canvas dark:bg-slate-950/95 backdrop-blur-md select-none`}
+      >
         <div className="flex flex-col items-center gap-3">
-          <Loader2 size={32} className="animate-spin text-sky-600" />
-          <p className="text-xs font-bold text-slate-700">Loading estimate draft...</p>
+          <Loader2 size={32} className="animate-spin text-sky-600 dark:text-sky-400" />
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Loading estimate draft...</p>
         </div>
       </div>,
       document.body
     );
   }
 
-  return createPortal(
-    <div className={`fixed top-0 right-0 bottom-0 ${isPinned ? 'left-64' : 'left-[72px]'} z-30 flex bg-slate-50 overflow-hidden select-none transition-[left] duration-300`}>
-      {/* Left Panel: Wizard Content */}
-      <div className="w-1/2 flex flex-col min-h-0 bg-white border-r border-slate-200">
-        
-        {/* Header */}
-        <div className="h-14 flex items-center justify-between px-6 border-b border-slate-100 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            {onBack && (
-              <button
-                onClick={onBack}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
-                title="Back to Estimates"
-              >
-                <ArrowLeft size={18} />
-              </button>
-            )}
-            <WizardProgress 
-              currentStep={currentStep} 
-              totalSteps={totalSteps} 
-              stepLabel={stepDef.label} 
-            />
-          </div>
-          <div className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-            {isSaving ? (
-              <span className="animate-pulse">Saving...</span>
-            ) : lastSaved ? (
-              <>
-                <Check size={14} className="text-emerald-500" />
-                <span>Saved</span>
-              </>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Step Body — scrollable, takes all remaining space */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-6">
-          <div className="max-w-xl mx-auto w-full pb-8">
-            {currentStep === 0 && <TemplateStep data={data} onDataChange={handleDataChange} />}
-            {currentStep === 1 && <DetailsStep data={data} onDataChange={handleDataChange} />}
-            {currentStep === 2 && <Photo2Step data={data} onDataChange={handleDataChange} />}
-            {currentStep === 3 && <PlansStep data={data} onDataChange={handleDataChange} />}
-            {currentStep === 4 && <AddonsStep data={data} onDataChange={handleDataChange} />}
-            {currentStep === 5 && <SpecialPricingStep data={data} onDataChange={handleDataChange} />}
-            {currentStep === 6 && <ReviewSendStep data={data} onDataChange={handleDataChange} />}
-          </div>
-        </div>
-
-        {/* Footer — pinned at bottom */}
-        <div className="h-16 px-6 border-t border-slate-100 flex items-center justify-between flex-shrink-0 bg-white">
-          <button
-            onClick={handleBack}
-            disabled={currentStep === 0 || (Boolean(dbEstimateId) && currentStep === 1)}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-              currentStep === 0 || (Boolean(dbEstimateId) && currentStep === 1)
-                ? 'text-slate-300 cursor-not-allowed' 
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
-            }`}
-          >
-            Back
-          </button>
-          <div className="flex items-center gap-3">
-            {!canProceed && currentStep === 1 && (
-              <span className="text-xs text-red-600 font-semibold animate-pulse">
-                Select a client to proceed →
-              </span>
-            )}
-            {!canProceed && currentStep === totalSteps - 1 && (
-              <span className="text-xs text-amber-600 font-semibold flex items-center gap-1.5 animate-pulse">
-                <AlertCircle size={14} className="shrink-0 text-amber-500" />
-                <span>Send estimate proposal to client before finishing →</span>
-              </span>
-            )}
-            <button
-              onClick={handleNext}
-              disabled={!canProceed}
-              data-testid="estimate-wizard-finish-btn"
-              title={
-                currentStep === totalSteps - 1 && !canProceed
-                  ? 'Please send the proposal to client via Email before clicking Finish'
-                  : undefined
-              }
-              className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                canProceed
-                  ? 'bg-[#1a5ba5] hover:bg-[#154a87] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
-                  : 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80'
-              }`}
-            >
-              {currentStep === totalSteps - 1 ? 'Finish' : 'Next Step'}
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Right Panel: Live PDF Preview */}
-      <div className="w-1/2 min-h-0 bg-slate-100 overflow-hidden">
-        <PreviewPanel 
-          estimateId={dbEstimateId} 
-          data={data} 
-          currentStep={currentStep} 
-          previewPage={stepDef.previewPage} 
+  return (
+    <EstimateWizardLayout
+      currentStep={currentStep}
+      steps={WIZARD_STEPS.map((step) => step.label)}
+      onStepChange={(step) => {
+        setCurrentStep(step);
+        setData((previous) => ({ ...previous, wizardStep: step }));
+      }}
+      maxStep={data.client?.leadId || data.client?.name?.trim() ? totalSteps - 1 : 1}
+      minStep={dbEstimateId || templateSelected ? 1 : 0}
+      onExit={onBack ? () => {void handleExit();} : undefined}
+      onPrevious={handleBack}
+      onNext={() => {
+        void handleNext();
+      }}
+      previousDisabled={
+        currentStep === 0 || ((Boolean(dbEstimateId) || templateSelected) && currentStep === 1)
+      }
+      nextDisabled={!canProceed}
+      nextLabel={currentStep === totalSteps - 1 ? 'Finish' : 'Next Step'}
+      nextTitle={
+        currentStep === totalSteps - 1 && !canProceed
+          ? 'Please send the proposal to the client before clicking Finish'
+          : undefined
+      }
+      saving={isSaving || isLeaving}
+      saved={Boolean(lastSaved) && savedSnapshot.current === JSON.stringify({...data,wizardStep:currentStep})}
+      busy={isLeaving}
+      error={saveError}
+      footerHint={
+        !canProceed
+          ? currentStep === 1
+            ? 'Select a client to proceed'
+            : 'Send the proposal before finishing'
+          : undefined
+      }
+      preview={
+        <PreviewPanel
+          estimateId={dbEstimateId}
+          data={data}
+          currentStep={currentStep}
+          previewPage={stepDef.previewPage}
           lastSaved={lastSaved}
           initError={initError}
         />
-      </div>
-    </div>,
-    document.body
+      }
+    >
+      {currentStep === 0 && <TemplateStep data={data} onDataChange={handleDataChange} />}
+      {currentStep === 1 && <DetailsStep data={data} onDataChange={handleDataChange} />}
+      {currentStep === 2 && <Photo2Step data={data} onDataChange={handleDataChange} />}
+      {currentStep === 3 && <PlansStep data={data} onDataChange={handleDataChange} />}
+      {currentStep === 4 && <AddonsStep data={data} onDataChange={handleDataChange} />}
+      {currentStep === 5 && <SpecialPricingStep data={data} onDataChange={handleDataChange} />}
+      {currentStep === 6 && <ReviewSendStep data={data} onDataChange={handleDataChange} />}
+    </EstimateWizardLayout>
   );
 }
-
-export default WizardShell;

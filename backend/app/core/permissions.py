@@ -1,16 +1,25 @@
-from typing import Dict, List, Optional, Any, Set, Tuple
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
+from typing import Any
 
-PERMISSION_ALIASES: Dict[str, str] = {
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+PERMISSION_ALIASES: dict[str, str] = {
+    "contracts.create": "contracts.edit", "contracts.send": "contracts.edit",
     "finances.view_invoices": "finances.view", "finances.view_profit_ledger": "finances.view",
     "finances.create_invoices": "finances.edit", "finances.record_payment": "finances.edit",
+    "finances.view_expenses": "finances.view", "finances.manage_expenses": "finances.edit",
     "jobs.view_jobs": "jobs.view", "jobs.change_stage": "jobs.edit",
     "jobs.manage_permits": "jobs.edit", "jobs.delete": "jobs.edit",
     "clients.view_clients": "clients.view", "users.manage": "users.assign_roles",
     "users.edit": "users.assign_roles", "roles.manage": "roles.edit",
     "tasks.view": "calendar.view", "tasks.create": "calendar.create_event",
-    "tasks.edit": "calendar.create_event", "tasks.delete": "calendar.create_event",
+    "tasks.edit": "calendar.create_event",
+    "warranties.issue": "warranties.create", "warranties:issue": "warranties.create",
+    "analytics.view": "reports.view", "reviews.manage": "reports.view",
+    "templates.manage": "estimator_settings.edit", "leads.manage": "leads.edit",
+    "field.view_calendar": "calendar.view", "field.manage_crew": "jobs.edit",
+    "photos.upload": "jobs.edit", "photos.delete": "jobs.edit",
+    "inspections.conduct": "inspections.create",
 }
 
 def normalize_permission_key(key: str) -> str:
@@ -21,8 +30,8 @@ def normalize_permission_key(key: str) -> str:
 # ── Company signature access ────────────────────────────────────────────────
 # Single company contractor signature (Edith Guerrero). Levels are hierarchical:
 # edit ⊃ use ⊃ view ⊃ none.
-SIGNATURE_LEVELS: Tuple[str, ...] = ("none", "view", "use", "edit")
-_SIGNATURE_RANK: Dict[str, int] = {lvl: i for i, lvl in enumerate(SIGNATURE_LEVELS)}
+SIGNATURE_LEVELS: tuple[str, ...] = ("none", "view", "use", "edit")
+_SIGNATURE_RANK: dict[str, int] = {lvl: i for i, lvl in enumerate(SIGNATURE_LEVELS)}
 
 
 def normalize_signature_level(level: Any) -> str:
@@ -50,14 +59,14 @@ class AuthUser:
         email: str,
         role: str,
         status: str = "active",
-        phone: Optional[str] = None,
-        avatar_url: Optional[str] = None,
-        permissions: Optional[Dict[str, str]] = None,
+        phone: str | None = None,
+        avatar_url: str | None = None,
+        permissions: dict[str, str] | None = None,
         is_protected_owner: bool = False,
         signature_access: str = "none",
         is_api_key: bool = False,
-        api_key_id: Optional[int] = None,
-        kind: Optional[str] = None,
+        api_key_id: int | None = None,
+        kind: str | None = None,
     ):
         self.id, self.name, self.email = id, name, email
         self.role, self.status, self.phone = role, status, phone
@@ -83,7 +92,7 @@ class AuthUser:
     def __contains__(self, item: str) -> bool:
         return hasattr(self, item)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id, "name": self.name, "email": self.email, "role": self.role,
             "status": self.status, "phone": self.phone, "avatar_url": self.avatar_url,
@@ -110,7 +119,7 @@ def has_signature_access(user: Any, level: str) -> bool:
 
 
 async def resolve_signature_access(
-    db: Any, user_id: int, role: Optional[str] = None, is_protected_owner: bool = False
+    db: Any, user_id: int, role: str | None = None, is_protected_owner: bool = False
 ) -> str:
     """Effective company-signature access = highest level across all of the user's roles."""
     if role == "owner" or is_protected_owner:
@@ -128,13 +137,14 @@ async def resolve_signature_access(
 
 
 def has_permission(
-    user: Optional[AuthUser],
+    user: AuthUser | None,
     permission: str,
-    required_scope: Optional[str] = None
+    required_scope: str | None = None
 ) -> bool:
     if not user or user.status != "active":
         return False
 
+    direct_key = permission.replace(":", ".")
     norm_key = normalize_permission_key(permission)
 
     # Protected Owner check
@@ -143,13 +153,27 @@ def has_permission(
 
     perms = getattr(user, "permissions", {}) or {}
     if isinstance(perms, dict):
-        user_scope = perms.get("*") or perms.get(norm_key) or perms.get(permission)
+        user_scope = (
+            perms.get("*")
+            or perms.get(direct_key)
+            or perms.get(permission)
+            or perms.get(norm_key)
+        )
     elif isinstance(perms, (list, tuple, set)):
-        user_scope = "all" if ("*" in perms or norm_key in perms or permission in perms) else None
+        user_scope = (
+            "all"
+            if (
+                "*" in perms
+                or direct_key in perms
+                or permission in perms
+                or norm_key in perms
+            )
+            else None
+        )
     else:
         user_scope = None
 
-    if not user_scope:
+    if not user_scope or user_scope == "none":
         return False
 
     if not required_scope:
@@ -164,24 +188,30 @@ def has_permission(
 
     return True
 
-def has_any_permission(user: Optional[AuthUser], permissions: List[str]) -> bool:
+def has_any_permission(user: AuthUser | None, permissions: list[str]) -> bool:
     return any(has_permission(user, p) for p in permissions)
 
-def get_permission_scope(user: Optional[AuthUser], permission: str) -> Optional[str]:
+def get_permission_scope(user: AuthUser | None, permission: str) -> str | None:
     if not user or user.status != "active":
         return None
 
     if user.role == "owner" or getattr(user, "is_protected_owner", False):
         return "all"
 
+    direct_key = permission.replace(":", ".")
     norm_key = normalize_permission_key(permission)
     perms = getattr(user, "permissions", {}) or {}
     if isinstance(perms, dict):
         if perms.get("*"):
             return "all"
-        return perms.get(norm_key) or perms.get(permission)
-    elif isinstance(perms, (list, tuple, set)):
-        if "*" in perms or norm_key in perms or permission in perms:
+        return perms.get(direct_key) or perms.get(permission) or perms.get(norm_key)
+    if isinstance(perms, (list, tuple, set)):
+        if (
+            "*" in perms
+            or direct_key in perms
+            or permission in perms
+            or norm_key in perms
+        ):
             return "all"
         return None
 
@@ -200,12 +230,12 @@ class ScopeFilterResult(dict):
 
 def build_scope_filter(
     user: Any,
-    permission: Optional[str] = None,
-    action: Optional[str] = None,
+    permission: str | None = None,
+    action: str | None = None,
     creator_col: str = "created_by",
     assigned_col: str = "assigned_to_user_id",
     param_offset: int = 1,
-    param_prefix: Optional[str] = None
+    param_prefix: str | None = None
 ) -> ScopeFilterResult:
     """
     Returns ScopeFilterResult with keys 'allowed', 'clause', 'params'.
@@ -256,8 +286,8 @@ def build_scope_filter(
 def check_resource_access(
     user: Any,
     permission: str,
-    creator_id: Optional[int] = None,
-    assigned_id: Optional[int] = None
+    creator_id: int | None = None,
+    assigned_id: int | None = None
 ) -> bool:
     """
     Validates whether the current user has access to a specific record based on
@@ -309,7 +339,7 @@ def check_resource_access(
 
     return False
 
-async def get_user_effective_permissions(db: AsyncSession, user_id: int) -> Tuple[Dict[str, str], bool]:
+async def get_user_effective_permissions(db: AsyncSession, user_id: int) -> tuple[dict[str, str], bool]:
     """
     Resolves effective permissions union across all roles assigned to user.
     """
@@ -330,7 +360,7 @@ async def get_user_effective_permissions(db: AsyncSession, user_id: int) -> Tupl
     rows = result.mappings().all()
 
     is_protected_owner = False
-    permissions: Dict[str, str] = {}
+    permissions: dict[str, str] = {}
 
     for r in rows:
         if r.get("role_name") == "Owner":
@@ -353,11 +383,11 @@ async def get_user_effective_permissions(db: AsyncSession, user_id: int) -> Tupl
 
     return permissions, is_protected_owner
 
-def require_permission(permission: str, required_scope: Optional[str] = None):
+def require_permission(permission: str, required_scope: str | None = None):
     from app.middlewares.auth import require_permission as _req_perm
     return _req_perm(permission, required_scope)
 
-def require_any_permission(permissions: List[str]):
+def require_any_permission(permissions: list[str]):
     from app.middlewares.auth import require_any_permission as _req_any
     return _req_any(permissions)
 
@@ -365,140 +395,5 @@ def require_auth_user():
     from app.middlewares.auth import require_auth
     return require_auth
 
-SYSTEM_PERMISSIONS = [
-    # Leads
-    ("leads.view", "leads", "view", "View CRM leads"),
-    ("leads.create", "leads", "create", "Create new leads"),
-    ("leads.edit", "leads", "edit", "Edit lead details"),
-    ("leads.delete", "leads", "delete", "Delete leads"),
-    ("leads.claim", "leads", "claim", "Claim unassigned leads"),
-    ("leads.reassign", "leads", "reassign", "Reassign leads to other team members"),
-    # Clients
-    ("clients.view", "clients", "view", "View CRM clients"),
-    ("clients.create", "clients", "create", "Create new clients"),
-    ("clients.edit", "clients", "edit", "Edit client details"),
-    ("clients.delete", "clients", "delete", "Delete clients"),
-    # Pipeline
-    ("pipeline.view", "pipeline", "view", "View sales pipeline Kanban and analytics"),
-    ("pipeline.advance_stage", "pipeline", "advance_stage", "Move deals between pipeline stages"),
-    ("pipeline.override_gate", "pipeline", "override_gate", "Override automated stage transition gates"),
-    # Estimates
-    ("estimates.view", "estimates", "view", "View roofing estimates"),
-    ("estimates.create", "estimates", "create", "Create estimates"),
-    ("estimates.send", "estimates", "send", "Send estimates to clients"),
-    ("estimates.edit_pricing_templates", "estimates", "edit_pricing_templates", "Modify pricing calculators and cost catalogs"),
-    # Contracts
-    ("contracts.view", "contracts", "view", "View contracts"),
-    ("contracts.edit", "contracts", "edit", "Edit contract drafts and see signing links"),
-    ("contracts.void", "contracts", "void", "Void or cancel contracts"),
-    # Jobs
-    ("jobs.view", "jobs", "view", "View jobs and dispatching"),
-    ("jobs.edit", "jobs", "edit", "Edit job schedules and assignments"),
-    ("jobs.mark_complete", "jobs", "mark_complete", "Mark jobs completed"),
-    # Calendar
-    ("calendar.view", "calendar", "view", "View schedule and calendar"),
-    ("calendar.create_event", "calendar", "create_event", "Schedule site visits and meetings"),
-    ("calendar.view_others", "calendar", "view_others", "View other team members' calendars"),
-    # Tasks & Follow-ups
-    ("tasks.view", "tasks", "view", "View team and personal tasks"),
-    ("tasks.create", "tasks", "create", "Create tasks and follow-ups"),
-    ("tasks.edit", "tasks", "edit", "Edit and complete tasks"),
-    ("tasks.delete", "tasks", "delete", "Delete tasks"),
-    # Inspections
-    ("inspections.view", "inspections", "view", "View roof inspections"),
-    ("inspections.create", "inspections", "create", "Create and log roof inspections"),
-    ("inspections.edit_checklist_templates", "inspections", "edit_checklist_templates", "Edit inspection checklists"),
-    # Finances
-    ("finances.view", "finances", "view", "View company finances, job margins, and revenue"),
-    ("finances.edit", "finances", "edit", "Record payments and edit invoices"),
-    # Reports & Warranties
-    ("reports.view", "reports", "view", "View executive reporting and KPI trends"),
-    ("warranties.view", "warranties", "view", "View warranty certificates"),
-    ("warranties.create", "warranties", "create", "Issue warranties"),
-    ("warranties.edit", "warranties", "edit", "Edit warranty terms"),
-    # Estimator Settings
-    ("estimator_settings.view", "estimator_settings", "view", "View estimator configuration"),
-    ("estimator_settings.edit", "estimator_settings", "edit", "Update cost baselines and square footage formulas"),
-    # Roles & Users
-    ("roles.view", "roles", "view", "View system roles and matrix"),
-    ("roles.create", "roles", "create", "Create new custom roles"),
-    ("roles.edit", "roles", "edit", "Modify role permissions and scopes"),
-    ("roles.delete", "roles", "delete", "Delete custom roles"),
-    ("roles.assign_permissions", "roles", "assign_permissions", "Assign granular permissions to roles"),
-    ("users.view", "users", "view", "View team members"),
-    ("users.invite", "users", "invite", "Invite new team members"),
-    ("users.deactivate", "users", "deactivate", "Deactivate users"),
-    ("users.assign_roles", "users", "assign_roles", "Assign roles to users"),
-    # Content & Settings Management
-    ("settings.edit", "settings", "edit", "Edit CRM appearance settings (banners, quotes, templates)"),
-    # Audit
-    ("activity.view", "activity", "view", "View the employee activity audit log (who changed what, and when)"),
-]
+from app.core.rbac_seed import SYSTEM_PERMISSIONS, seed_system_rbac  # noqa: E402, F401
 
-async def seed_system_rbac(conn):
-    """
-    Idempotently seeds all system permissions and ensures the default Owner role exists.
-    """
-    for key, resource, action, description in SYSTEM_PERMISSIONS:
-        inserted_id = (await conn.execute(
-            text("""
-                INSERT INTO permissions (key, resource, action, description)
-                VALUES (:k, :r, :a, :d)
-                ON CONFLICT (key) DO NOTHING
-                RETURNING id
-            """),
-            {"k": key, "r": resource, "a": action, "d": description}
-        )).scalar_one_or_none()
-
-        if key == "contracts.edit" and inserted_id is not None:
-            # First creation only: preserve existing behaviour for roles that could already
-            # work with contracts. Admins can revoke it afterwards in the Role Studio.
-            await conn.execute(
-                text("""
-                    INSERT INTO role_permissions (role_id, permission_id, scope)
-                    SELECT rp.role_id, :new_id, 'all'
-                    FROM role_permissions rp
-                    JOIN permissions p ON p.id = rp.permission_id
-                    WHERE p.key = 'contracts.view'
-                    ON CONFLICT (role_id, permission_id) DO NOTHING
-                """),
-                {"new_id": inserted_id},
-            )
-
-    # Ensure Owner role exists (always holds full edit access to the company signature)
-    await conn.execute(text("""
-        INSERT INTO roles (name, description, is_protected, signature_access, created_at, updated_at)
-        VALUES ('Owner', 'Executive owner with unrestricted access across all systems', true, 'edit', NOW(), NOW())
-        ON CONFLICT (name) DO UPDATE SET is_protected = true, signature_access = 'edit'
-    """))
-
-    # Ensure Administrator role exists. New installs default to 'edit' signature access;
-    # an existing Administrator keeps whatever level the Owner configured.
-    await conn.execute(text("""
-        INSERT INTO roles (name, description, is_protected, signature_access, created_at, updated_at)
-        VALUES ('Administrator', 'System administrator with elevated operational privileges', true, 'edit', NOW(), NOW())
-        ON CONFLICT (name) DO UPDATE SET is_protected = true
-    """))
-
-    # Populate role_permissions for Administrator (preserving any custom scopes set by Owner)
-    admin_role_id = (await conn.execute(text("SELECT id FROM roles WHERE name = 'Administrator'"))).scalar()
-    if admin_role_id:
-        await conn.execute(text("""
-            INSERT INTO role_permissions (role_id, permission_id, scope)
-            SELECT :rid, p.id, 'all'
-            FROM permissions p
-            ON CONFLICT (role_id, permission_id) DO NOTHING
-        """), {"rid": admin_role_id})
-
-    # Associate Owner role with owner user
-    owner_user = (await conn.execute(text("SELECT id FROM users WHERE role = 'owner' ORDER BY id ASC LIMIT 1"))).mappings().first()
-    owner_role = (await conn.execute(text("SELECT id FROM roles WHERE name = 'Owner' LIMIT 1"))).mappings().first()
-    if owner_user and owner_role:
-        await conn.execute(
-            text("""
-                INSERT INTO user_roles (user_id, role_id, assigned_at)
-                VALUES (:uid, :rid, NOW())
-                ON CONFLICT (user_id, role_id) DO NOTHING
-            """),
-            {"uid": owner_user["id"], "rid": owner_role["id"]}
-        )

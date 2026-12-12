@@ -31,7 +31,7 @@ export interface CompanySignatureResponse {
   signature: CompanySignature | null;
 }
 
-export type CompanySignatureAction = 'configured' | 'updated';
+type CompanySignatureAction = 'configured' | 'updated';
 
 /** One row of GET /admin/company-signature/history (no image). */
 export interface CompanySignatureHistoryEntry {

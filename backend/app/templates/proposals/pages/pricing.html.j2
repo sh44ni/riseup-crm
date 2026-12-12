@@ -1,0 +1,2 @@
+<div class="sheet-inner">{{ c.header(document.company,document.property,assets,'dense') }}<div class="page-heading">{{ p.heading(page.title or 'Project investment options',document.title,'%02d'|format(page_number)) }}</div><main class="scope-layout {{ 'scope-alternatives' if page_offers|length > 1 else '' }}">
+{% for offer in page_offers %}{{ c.investment(offer,offer_totals[offer.id],view.offerServices[offer.id],prices,offer.id == evaluation.selectedOfferId,offer_breakdowns[offer.id]) }}{% endfor %}</main>{{ p.footer(document.company,page_number) }}</div>

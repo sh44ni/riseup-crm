@@ -1,0 +1,105 @@
+.inspection-layout,
+.commercial-layout,
+.map-layout,
+.appendix-layout {
+  display: grid;
+  gap: 22px;
+}
+.inspection-layout .inspection-panel {
+  min-width: 0;
+}
+.inspection-layout .inspection-copy .scope-list li {
+  font-size: 15px;
+}
+.gallery-four .photo-frame:last-child:nth-child(odd),
+.gallery-six .photo-frame:last-child:nth-child(odd),
+.gallery-eight .photo-frame:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.map-stage {
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+}
+.commercial-layout .warranty-panel {
+  min-height: 185px;
+}
+.commercial-layout .warranty-panel .warranty-seal {
+  width: 130px;
+  height: 144px;
+}
+.commercial-layout .warranty-panel .seal-copy {
+  inset: 30px 12px;
+}
+.commercial-layout .warranty-panel .seal-copy strong {
+  font-size: 43px;
+}
+.commercial-layout.terms-compact .warranty-panel {
+  min-height: 160px;
+}
+.commercial-layout .financing-panel {
+  padding: 14px 18px;
+}
+.policy-services {
+  padding: 13px 20px;
+  border: 1px solid var(--line);
+  border-top: 0;
+}
+.policy-services .eyebrow {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.policy-services p {
+  margin-top: 5px;
+}
+.appendix-layout h3 {
+  margin-bottom: 12px;
+}
+.appendix-layout h4 {
+  font:
+    700 13px/1.4 ProposalHeading,
+    sans-serif;
+  letter-spacing: 0.3px;
+  margin: 20px 0 10px;
+}
+.appendix-layout section {
+  break-inside: avoid;
+}
+.flow-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.draft-missing {
+  border-left: 4px solid var(--sun);
+  background: var(--wash);
+  padding: 20px;
+  font-size: 15px;
+}
+.scope-conditions {
+  padding-top: 14px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.scope-conditions .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+.scope-conditions.exclusions .check-symbol {
+  background: var(--line);
+  font-size: 0;
+}
+.scope-conditions.exclusions .check-symbol:after {
+  content: "–";
+  font-size: 12px;
+}
+h1,
+h2,
+h3,
+.header-context strong {
+  overflow-wrap: anywhere;
+}

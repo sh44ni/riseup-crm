@@ -1,3 +1,4 @@
+import { AiIntakePanel } from '@/components/marketing/AiIntakePanel';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -24,6 +25,8 @@ import { MarketingSpamShieldKpis } from '@/components/marketing/MarketingSpamShi
 import { MarketingSpamTimeline } from '@/components/marketing/MarketingSpamTimeline';
 import { MarketingSpamBreakdown } from '@/components/marketing/MarketingSpamBreakdown';
 import { MarketingSpamFeed } from '@/components/marketing/MarketingSpamFeed';
+import { MarketingAttributionFunnelCard } from '@/components/marketing/MarketingAttributionFunnelCard';
+import { MarketingPantherCard } from '@/components/marketing/MarketingPantherCard';
 
 const TIMEFRAME_OPTIONS: { id: MarketingTimeframe; label: string; short: string }[] = [
   { id: '2h', label: 'Last 2 Hours', short: '2h' },
@@ -36,6 +39,16 @@ const TIMEFRAME_OPTIONS: { id: MarketingTimeframe; label: string; short: string 
   { id: '730d', label: 'Last 2 Years', short: '2Y' },
   { id: 'custom', label: 'Custom Range', short: 'Custom' },
 ];
+
+const getAttributionDays = (tf: MarketingTimeframe, from: string, to: string): number => {
+  if (tf === '2h' || tf === '24h') return 1;
+  if (tf === '7d') return 7;
+  if (tf === '90d') return 90;
+  if (tf === '365d' || tf === '730d') return 365;
+  if (tf === 'ytd') return Math.min(365, Math.max(1, Math.ceil((Date.now() - new Date(new Date().getFullYear(), 0, 1).getTime()) / 86400000)));
+  if (tf === 'custom' && from && to) return Math.min(365, Math.max(1, Math.ceil((Date.parse(to) - Date.parse(from)) / 86400000) || 30));
+  return 30;
+};
 
 export const MarketingPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'traffic' | 'shield'>('traffic');
@@ -166,7 +179,6 @@ export const MarketingPage: React.FC = () => {
 
   return (
     <div className="space-y-2.5 w-full select-none pb-16">
-      {/* 1. UNIFIED 220PX HERO BANNER */}
       <CrmPageHero
         pageId="marketing"
         defaultEyebrow="Discipline Builds Freedom • North County San Diego"
@@ -194,6 +206,9 @@ export const MarketingPage: React.FC = () => {
               <span>{data?.websiteLeadsCount ?? 0} Website Leads</span>
               <ArrowUpRight size={10} />
             </Link>
+            <Link to="/marketing/chats" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-pink-50/90 dark:bg-pink-950/60 border border-pink-200/90 dark:border-pink-800/60 text-[10px] font-bold text-pink-800 dark:text-pink-300 shadow-2xs shrink-0">
+              <span>🐾 {data?.aiChat?.leadsCaptured ?? 0} Panther Leads · Chats</span>
+            </Link>
             <button
               type="button"
               onClick={() => setActiveTab('shield')}
@@ -202,10 +217,10 @@ export const MarketingPage: React.FC = () => {
                   ? 'bg-rose-600 text-white border-rose-700'
                   : 'bg-rose-50/90 hover:bg-rose-100/90 dark:bg-rose-950/60 hover:dark:bg-rose-900/60 border-rose-200/90 dark:border-rose-800/60 text-rose-800 dark:text-rose-300'
               }`}
-              title="View Bot Shield & Honeypot Health"
+                title="View AI screening and retained spam history"
             >
               <ShieldCheck size={11} className={activeTab === 'shield' ? 'text-white' : 'text-rose-600 dark:text-rose-400'} />
-              <span>{spamData?.totalBlocked ?? 0} Bots Blocked</span>
+              <span>{spamData?.totalBlocked ?? 0} Spam &amp; protection events</span>
             </button>
             <a
               href="https://riseuprac.com"
@@ -213,16 +228,14 @@ export const MarketingPage: React.FC = () => {
               rel="noreferrer"
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white dark:bg-slate-800/80 hover:dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 text-[10px] font-bold text-slate-700 dark:text-slate-200 shadow-2xs shrink-0 transition-colors"
             >
-              <Globe size={11} className="text-[#1878B8]" />
+              <Globe size={11} className="text-[#087CAE]" />
               <span>riseuprac.com</span>
             </a>
           </div>
         }
       />
 
-      {/* 2. TIMEFRAME PRESETS & STATUS TOOLBAR */}
       <div className="light-glass-card dark:bg-slate-900/60 dark:border dark:border-white/10 glossy-sheen rounded-xl p-1.5 flex flex-col md:flex-row md:items-center justify-between gap-2 shadow-2xs">
-        {/* Presets */}
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
           {TIMEFRAME_OPTIONS.map((opt) => {
             const active = timeframe === opt.id;
@@ -240,7 +253,7 @@ export const MarketingPage: React.FC = () => {
                 }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] text-white shadow-xs'
+                    ? 'bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 hover:dark:text-white hover:bg-white/60 hover:dark:bg-slate-800/60'
                 }`}
               >
@@ -276,7 +289,7 @@ export const MarketingPage: React.FC = () => {
             className="p-1 rounded-lg bg-white/70 dark:bg-slate-800/70 hover:bg-white hover:dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/10 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh now"
           >
-            <RefreshCw size={12} className={(loading || spamLoading) ? 'animate-spin text-[#1878B8]' : ''} />
+            <RefreshCw size={12} className={(loading || spamLoading) ? 'animate-spin text-[#087CAE]' : ''} />
           </button>
         </div>
       </div>
@@ -286,7 +299,7 @@ export const MarketingPage: React.FC = () => {
         <div className="light-glass-card dark:bg-slate-900/90 glossy-sheen rounded-xl p-3 border border-sky-300/80 dark:border-sky-700/80 shadow-md animate-in fade-in slide-in-from-top-1 duration-150">
           <form onSubmit={handleApplyCustom} className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-white">
-              <Calendar size={14} className="text-[#1878B8]" />
+              <Calendar size={14} className="text-[#087CAE]" />
               <span>Custom Date Window:</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
@@ -312,7 +325,7 @@ export const MarketingPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <button
                 type="submit"
-                className="px-3 py-1 rounded-lg bg-[#1878B8] hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#087CAE] hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
               >
                 Apply Range
               </button>
@@ -353,7 +366,7 @@ export const MarketingPage: React.FC = () => {
             onClick={() => setActiveTab('traffic')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
               activeTab === 'traffic'
-                ? 'bg-gradient-to-r from-[#1878B8] to-[#55C4F5] text-white shadow-xs'
+                ? 'bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/10'
             }`}
           >
@@ -373,7 +386,7 @@ export const MarketingPage: React.FC = () => {
             }`}
           >
             <ShieldCheck size={13} />
-            <span>Bot Shield &amp; Honeypots</span>
+            <span>AI Screening &amp; Spam</span>
             {spamData && spamData.totalBlocked > 0 && (
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
@@ -389,21 +402,16 @@ export const MarketingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. TAB CONTENT: TRAFFIC & LEADS TELEMETRY */}
       {activeTab === 'traffic' && (
         <div className="space-y-2.5 animate-in fade-in duration-200">
-          {/* A. KPI METRIC CARDS ROW (5 Executive Glass Cards) */}
           <MarketingKpiCards data={data} loading={loading} />
-
-          {/* B. TRAFFIC VELOCITY OVER TIME */}
+          <MarketingPantherCard aiChat={data?.aiChat} loading={loading} />
           <MarketingTrafficChart
             timeline={data?.timeline || []}
             isHourly={data?.isHourly}
             isMonthly={data?.isMonthly}
             loading={loading}
           />
-
-          {/* C. CALLS & SOURCES DUAL COLUMNS */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             <MarketingCallsCard
               totalCalls={data?.totalCalls || 0}
@@ -412,7 +420,6 @@ export const MarketingPage: React.FC = () => {
               callsByHour={data?.callsByHour || []}
               topButtons={data?.topButtons || []}
             />
-
             <MarketingSourcesCard
               sources={data?.utmSources || []}
               referrers={data?.referrers || []}
@@ -420,14 +427,12 @@ export const MarketingPage: React.FC = () => {
               totalSessions={data?.totalSessions || 0}
             />
           </div>
-
-          {/* D. TOP PAGES & LIVE ACTIVITY DUAL COLUMNS */}
+          <MarketingAttributionFunnelCard days={getAttributionDays(timeframe, customFrom, customTo)} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             <MarketingPagesTable
               topPages={filteredPages}
               totalPageviews={data?.totalPageviews || 0}
             />
-
             <MarketingActivityFeed
               activityFeed={filteredActivity}
               loading={loading}
@@ -439,32 +444,27 @@ export const MarketingPage: React.FC = () => {
         </div>
       )}
 
-      {/* 5. TAB CONTENT: BOT SHIELD & HONEYPOT HEALTH */}
       {activeTab === 'shield' && (
         <div className="space-y-2.5 animate-in fade-in duration-200">
-          {/* A. 5 BOT SHIELD KPI CARDS */}
+          <AiIntakePanel />
+          <details className="light-glass-panel rounded-2xl border border-white/85 dark:border-white/10 p-3"><summary className="cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">Historical protection activity</summary><div className="mt-3 space-y-2.5">
           <MarketingSpamShieldKpis data={spamData} loading={spamLoading} />
-
-          {/* B. INTERCEPTION TIMELINE */}
           <MarketingSpamTimeline
             timeline={spamData?.timeline || []}
             loading={spamLoading}
           />
-
-          {/* C. ATTACK VECTORS & OFFENDERS DUAL COLUMNS */}
           <MarketingSpamBreakdown
             reasons={spamData?.blockReasonBreakdown || []}
             formTypes={spamData?.formTypeBreakdown || []}
             topIps={spamData?.topIps || []}
             totalBlocked={spamData?.totalBlocked || 0}
           />
-
-          {/* D. LIVE QUARANTINED ATTEMPTS FEED */}
           <MarketingSpamFeed
             recentAttempts={spamData?.recentAttempts || []}
             loading={spamLoading}
             onRefresh={() => loadSpamShield(false)}
           />
+          </div></details>
         </div>
       )}
     </div>

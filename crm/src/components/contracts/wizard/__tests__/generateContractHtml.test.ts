@@ -151,4 +151,27 @@ describe('generateContractHtml', () => {
       /Contract validation failed: missing required field/
     );
   });
+
+  it('escapes HTML special characters in propertyPhotoUrl and paymentSchedule[0].number', () => {
+    const html = generateContractHtml(
+      {
+        ...completeContractData,
+        propertyPhotoUrl: 'https://example.com/photo.jpg" onerror="alert(1)',
+        paymentSchedule: [
+          {
+            id: 'p1',
+            number: '<script>alert("xss")</script>',
+            description: 'Deposit upon signing',
+            amount: 1000,
+          },
+        ],
+      },
+      'all'
+    );
+
+    expect(html).not.toContain('" onerror="alert(1)');
+    expect(html).toContain('https://example.com/photo.jpg&quot; onerror=&quot;alert(1)');
+    expect(html).not.toContain('<script>alert("xss")</script>');
+    expect(html).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+  });
 });

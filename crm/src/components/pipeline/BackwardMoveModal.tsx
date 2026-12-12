@@ -32,14 +32,14 @@ export function BackwardMoveModal({ warning, onClose }: BackwardMoveModalProps) 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md modal-backdrop-enter"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="backward-move-title"
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden p-6 space-y-5 animate-in zoom-in-95 duration-150"
+        className="w-full max-w-md rounded-2xl modal-glass-shell modal-spring-enter overflow-hidden p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Icon and Close Button */}
@@ -71,7 +71,7 @@ export function BackwardMoveModal({ warning, onClose }: BackwardMoveModalProps) 
         </div>
 
         {/* Lead & Attempted Move Comparison */}
-        <div className="rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-white/5 space-y-3">
+        <div className="rounded-xl p-3.5 modal-inner-tile space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
               Lead / Homeowner
@@ -141,7 +141,7 @@ export function BackwardMoveModal({ warning, onClose }: BackwardMoveModalProps) 
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-bold text-xs tracking-wide shadow-md transition-all active:scale-[0.99] cursor-pointer"
+            className="btn-alive-sheen w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-bold text-xs tracking-wide shadow-md transition-all active:scale-[0.99] cursor-pointer"
           >
             Understood (Keep in {warning.fromTitle})
           </button>

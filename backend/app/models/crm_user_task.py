@@ -1,7 +1,8 @@
-from datetime import datetime, timezone
-from typing import Optional
-from sqlalchemy import String, Boolean, Integer, BigInteger, Text, DateTime, ForeignKey, func
+from datetime import datetime
+
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.core.database import Base
 
 
@@ -14,9 +15,9 @@ class UserPersonalTask(Base):
     priority: Mapped[str] = mapped_column(String(30), nullable=False, default="normal")
     work_category: Mapped[str] = mapped_column(String(50), nullable=False, default="Rise Up")
     completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    due_date: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, default="Today")
+    due_date: Mapped[str | None] = mapped_column(String(50), nullable=True, default="Today")
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

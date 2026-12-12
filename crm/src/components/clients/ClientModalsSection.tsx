@@ -1,14 +1,18 @@
 import React from 'react';
 import { Client360Record, TimelineEvent, RoofSpecs } from '@/types/client360Types';
 import { ClientLogModal } from '@/components/clients/ClientLogModal';
-import { ClientEditSpecsModal } from '@/components/clients/ClientEditSpecsModal';
 import { ClientEditContactModal, ClientContactData } from '@/components/clients/ClientEditContactModal';
+import { ClientEditSpecsModal } from '@/components/clients/ClientEditSpecsModal';
 import { CreateExistingClientModal } from '@/components/clients/CreateExistingClientModal';
 import { CreateClientModal } from '@/components/clients/CreateClientModal';
 import { MarkLeadLostModal } from '@/components/leads/MarkLeadLostModal';
 import { PromptDialog } from '@/components/common/PromptDialog';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { CreateClientPayload, CreateExistingClientPayload } from '@/api/clientsApi';
+import { ClientReactivateWinBackModal } from '@/components/clients/ClientReactivateWinBackModal';
+import {
+  CreateClientPayload,
+  CreateExistingClientPayload,
+  ReactivateClientOptions,
+} from '@/api/clientsApi';
 
 interface ClientModalsSectionProps {
   currentClient: Client360Record | null;
@@ -24,10 +28,10 @@ interface ClientModalsSectionProps {
   onSaveContact: (data: ClientContactData) => Promise<void>;
   isCreateExistingModalOpen: boolean;
   onCloseCreateExistingModal: () => void;
-  onSaveExistingClient: (payload: CreateExistingClientPayload) => Promise<any>;
+  onSaveExistingClient: (payload: CreateExistingClientPayload) => Promise<unknown>;
   isCreateModalOpen: boolean;
   onCloseCreateModal: () => void;
-  onSaveCreateClient: (payload: CreateClientPayload) => Promise<any>;
+  onSaveCreateClient: (payload: CreateClientPayload) => Promise<unknown>;
   showMarkLostModal: boolean;
   onCloseMarkLostModal: () => void;
   onConfirmMarkLost: (reason: string, notes?: string) => Promise<void>;
@@ -35,7 +39,8 @@ interface ClientModalsSectionProps {
   onConfirmAddTask: (title: string) => Promise<void>;
   onCloseAddTaskDialog: () => void;
   isReactivateConfirmOpen: boolean;
-  onConfirmReactivateDeal: () => Promise<void>;
+  reactivateModalMode?: 'reactivate' | 'win_back';
+  onConfirmReactivateDeal: (options?: ReactivateClientOptions) => Promise<void>;
   onCloseReactivateConfirm: () => void;
 }
 
@@ -64,45 +69,57 @@ export function ClientModalsSection({
   onConfirmAddTask,
   onCloseAddTaskDialog,
   isReactivateConfirmOpen,
+  reactivateModalMode = 'reactivate',
   onConfirmReactivateDeal,
   onCloseReactivateConfirm,
 }: ClientModalsSectionProps) {
+  const selectedClient = editingClient || currentClient;
+
   return (
     <>
       {currentClient && (
-        <>
-          <ClientLogModal
-            isOpen={isLogModalOpen}
-            onClose={onCloseLogModal}
-            onSave={onSaveActivity}
-            clientName={currentClient.name}
-            isLostClient={currentClient.status === 'closed_lost'}
-          />
-
-          <ClientEditSpecsModal
-            isOpen={isEditSpecsOpen}
-            onClose={onCloseEditSpecs}
-            specs={currentClient.roofSpecs}
-            onSave={onSaveSpecs}
-          />
-        </>
+        <ClientLogModal
+          isOpen={isLogModalOpen}
+          onClose={onCloseLogModal}
+          onSave={onSaveActivity}
+          clientName={currentClient.name}
+          isLostClient={currentClient.status === 'closed_lost'}
+        />
       )}
 
-      {(editingClient || currentClient) && (
+      {selectedClient && (
         <ClientEditContactModal
           isOpen={isEditContactOpen}
           onClose={onCloseEditContact}
-          clientName={editingClient?.name || currentClient?.name || ''}
-          clientId={editingClient?.id || currentClient?.id}
+          clientName={selectedClient.name || ''}
+          clientId={selectedClient.id}
           initialData={{
-            name: editingClient?.name || currentClient?.name || '',
-            email: editingClient?.email || currentClient?.email || '',
-            phone: editingClient?.phone || currentClient?.phone || '',
-            address: editingClient?.roofSpecs?.address || editingClient?.address || currentClient?.address || '',
-            city: editingClient?.city || currentClient?.city || '',
-            zip: editingClient?.zip || currentClient?.zip || '',
+            name: selectedClient.name || '',
+            email: selectedClient.email || '',
+            phone: selectedClient.phone || '',
+            address: selectedClient.roofSpecs?.address || selectedClient.address || '',
+            city: selectedClient.city || '',
+            zip: selectedClient.zip || '',
+            stories: selectedClient.roofSpecs?.stories,
+            hoaCommunity: selectedClient.roofSpecs?.hoaCommunity,
+            roofMaterial: selectedClient.roofSpecs?.roofMaterial,
+            roofAreaSqFt: selectedClient.roofSpecs?.roofAreaSqFt,
+            roofAgeYears: selectedClient.roofSpecs?.roofAgeYears,
+            pitch: selectedClient.roofSpecs?.pitch,
+            deckingCondition: selectedClient.roofSpecs?.deckingCondition,
+            dealValue: selectedClient.status === 'active_job' ? (selectedClient.activeJob?.contractValue ?? 0) : undefined,
           }}
           onSave={onSaveContact}
+        />
+      )}
+
+      {selectedClient && (
+        <ClientEditSpecsModal
+          isOpen={isEditSpecsOpen}
+          onClose={onCloseEditSpecs}
+          clientName={selectedClient.name}
+          specs={selectedClient.roofSpecs}
+          onSave={onSaveSpecs}
         />
       )}
 
@@ -144,14 +161,12 @@ export function ClientModalsSection({
         onCancel={onCloseAddTaskDialog}
       />
 
-      <ConfirmDialog
+      <ClientReactivateWinBackModal
         isOpen={isReactivateConfirmOpen}
-        title="Reactivate Client Deal"
-        message={`Reactivate ${currentClient?.name || 'this client'} back into the active Sales Pipeline?`}
-        confirmLabel="Reactivate Deal"
-        variant="primary"
-        onConfirm={onConfirmReactivateDeal}
-        onCancel={onCloseReactivateConfirm}
+        client={currentClient}
+        initialMode={reactivateModalMode}
+        onClose={onCloseReactivateConfirm}
+        onConfirm={(options) => onConfirmReactivateDeal(options)}
       />
     </>
   );

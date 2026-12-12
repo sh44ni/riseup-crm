@@ -129,7 +129,7 @@ export const RISEUP_EMBLEM_SVG = `
 </svg>
 `;
 
-export const RISEUP_MINI_LOGO_SVG = RISEUP_EMBLEM_SVG;
+const RISEUP_MINI_LOGO_SVG = RISEUP_EMBLEM_SVG;
 
 // Exactly 1:1 CSS styling from final-contract-template.html
 export const CONTRACT_CSS = `

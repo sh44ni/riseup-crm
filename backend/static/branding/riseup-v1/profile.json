@@ -1,0 +1,28 @@
+{
+  "id": "riseup",
+  "version": 1,
+  "assets": [
+    {
+      "role": "logo_light",
+      "storageKey": "branding/riseup-v1/riseupbranding-basickit-01.svg",
+      "sha256": "82f331792b3a11b9590a488a0b34a6d5e5be9d23527a2528c9bfa3381ece9d8c"
+    },
+    {
+      "role": "logo_dark",
+      "storageKey": "branding/riseup-v1/riseupbranding-basickit-02.svg",
+      "sha256": "720b716a1c427b5908c08991065020095b6d420b661142f5f433654ffdf7ca09"
+    },
+    {
+      "role": "mark",
+      "storageKey": "branding/riseup-v1/riseupbranding-basickit-03.svg",
+      "sha256": "6cf877470bf939b3337796d782cada9c6b89ca639f508fd63ea04962b432ccb3"
+    }
+  ],
+  "colors": {
+    "ink": "#1F1F1F",
+    "sky": "#5BC3EF",
+    "sun": "#F8C512",
+    "roof": "#E63A2E",
+    "paper": "#FFFFFF"
+  }
+}

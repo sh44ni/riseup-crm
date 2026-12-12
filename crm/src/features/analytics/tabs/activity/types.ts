@@ -1,7 +1,7 @@
-export type ActivityAction = 'create' | 'update' | 'delete' | 'security';
-export type ActivityCategory = 'contact' | 'status' | 'assignment' | 'security' | string;
+type ActivityAction = 'create' | 'update' | 'delete' | 'security';
+type ActivityCategory = 'contact' | 'status' | 'assignment' | 'security' | string;
 
-export interface ActivityActor {
+interface ActivityActor {
   user_id: number | null;
   name: string | null;
   email: string | null;
@@ -10,7 +10,7 @@ export interface ActivityActor {
   ip_address: string | null;
 }
 
-export interface ActivityRecord {
+interface ActivityRecord {
   type: string;
   id: string | null;
   label: string | null;
@@ -18,7 +18,7 @@ export interface ActivityRecord {
   deleted: boolean;
 }
 
-export interface ActivityChange {
+interface ActivityChange {
   old: unknown;
   new: unknown;
 }
@@ -64,7 +64,7 @@ export interface ActivityFilters {
   q?: string;
 }
 
-export interface ActivityDay {
+interface ActivityDay {
   date: string;
   events: number;
   creates: number;

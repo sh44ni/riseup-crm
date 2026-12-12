@@ -1,20 +1,19 @@
 import type { Metadata } from 'next';
 import { Hero } from '@/components/home/Hero';
-import { TrustBar } from '@/components/home/TrustBar';
+import { TrustLedger } from '@/components/home/TrustLedger';
 import { ServicesOverview } from '@/components/home/ServicesOverview';
-import { WhyRiseUp } from '@/components/home/WhyRiseUp';
-import { FeaturedProjects } from '@/components/home/FeaturedProjects';
-import { ProjectsMap } from '@/components/home/ProjectsMap';
-import { ReviewsStrip } from '@/components/home/ReviewsStrip';
-import { Certifications } from '@/components/home/Certifications';
-import { FinalCTA } from '@/components/home/FinalCTA';
-import { buildMetadata, buildReviewJsonLd } from '@/lib/seo/metadata';
+import { DroneInspectionBand } from '@/components/home/DroneInspectionBand';
+import { LocalProofSection } from '@/components/home/LocalProofSection';
+import { ReviewsAndFinancing } from '@/components/home/ReviewsAndFinancing';
+import { HomepageFaqAndGuides, HOMEPAGE_FAQS } from '@/components/home/HomepageFaqAndGuides';
+import { ClosingLeadSection } from '@/components/home/ClosingLeadSection';
+import { buildMetadata, buildHomepageGraphJsonLd, serializeJsonLd } from '@/lib/seo/metadata';
 import { getPublicReviews, getReviewStats } from '@/lib/reviews-server';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'San Diego Roofing & Construction Experts | Free Estimates',
+  title: 'San Diego Roofing Contractor | Rise Up Roofing & Construction',
   description:
-    'San Diego County\'s trusted roofing contractor. Residential & commercial roof replacement, tile relay, leak repair, solar roofing & construction. Licensed #1096492. Free estimates.',
+    'Licensed San Diego roofing contractor (#1096492). Roof replacement, tile underlayment relay, 24/7 leak repair & solar roofing. Instant 10-second ballpark.',
   path: '/',
 });
 
@@ -22,23 +21,26 @@ export const revalidate = 3600;
 
 export default async function HomePage() {
   const [reviews, stats] = await Promise.all([getPublicReviews(), getReviewStats()]);
-  const reviewJsonLd = buildReviewJsonLd(reviews);
+  const homepageGraphJsonLd = buildHomepageGraphJsonLd({
+    stats,
+    reviews,
+    faqs: HOMEPAGE_FAQS,
+  });
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homepageGraphJsonLd) }}
       />
-      <Hero initialReviews={reviews} stats={stats} />
-      <TrustBar />
+      <Hero stats={stats} />
+      <TrustLedger />
       <ServicesOverview />
-      <WhyRiseUp stats={stats} />
-      <FeaturedProjects />
-      <ProjectsMap />
-      <ReviewsStrip initialReviews={reviews} stats={stats} />
-      <Certifications />
-      <FinalCTA />
+      <DroneInspectionBand />
+      <LocalProofSection />
+      <ReviewsAndFinancing initialReviews={reviews} stats={stats} />
+      <HomepageFaqAndGuides />
+      <ClosingLeadSection />
     </>
   );
 }

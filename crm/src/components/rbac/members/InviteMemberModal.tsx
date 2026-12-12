@@ -95,11 +95,11 @@ export function InviteMemberModal({
   return createPortal(
     <div
       onClick={handleClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-2xl dark:shadow-[0_25px_90px_rgba(0,0,0,0.85)] p-6 relative space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+        className="w-full max-w-md rounded-2xl modal-glass-shell modal-spring-enter p-6 relative space-y-4 my-auto max-h-[90vh] overflow-y-auto"
       >
         <button
           type="button"
@@ -198,7 +198,7 @@ export function InviteMemberModal({
             <button
               type="submit"
               disabled={isInviting}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 shadow-md transition-all flex items-center gap-2 cursor-pointer"
+              className="btn-alive-sheen px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 shadow-md transition-all flex items-center gap-2 cursor-pointer"
             >
               {isInviting ? (
                 <>

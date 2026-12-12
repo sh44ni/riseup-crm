@@ -15,7 +15,10 @@ import {
   Lock,
 } from 'lucide-react';
 import { ContractRow, counterSignContract } from '@/api/contractApi';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { useAuth } from '@/context/AuthContext';
+import { useCompany } from '@/context/CompanyContext';
 import { useCompanySignaturePreview } from '@/hooks/useCompanySignaturePreview';
 import { SignatureGlyph } from '@/components/settings/company-signature/SignatureGlyph';
 
@@ -23,7 +26,7 @@ interface CounterSignModalProps {
   contract: ContractRow | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (updatedContract: ContractRow, res: any) => void;
+  onSuccess: (updatedContract: ContractRow, res: unknown) => void;
 }
 
 export const CounterSignModal: React.FC<CounterSignModalProps> = ({
@@ -32,8 +35,10 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user: currentUser, canSignature } = useAuth();
+  const { licenseNumber } = useCompany();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,11 +96,15 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
     setError(null);
     try {
       const res = await counterSignContract(contract.id);
+      await invalidateCrmGraph(queryClient, 'contract', {
+        contractId: contract.id,
+        leadId: contract.lead_id || undefined,
+      });
       onSuccess(res.contract || { ...contract, status: 'signed' }, res);
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Counter-signing failed:', err);
-      setError(err.message || 'Failed to counter-sign contract. Please try again.');
+      setError(err instanceof Error ? err.message : 'Failed to counter-sign contract. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -124,18 +133,18 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs sm:backdrop-blur-sm animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md modal-backdrop-enter select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200"
+        className="w-full max-w-xl modal-glass-shell modal-spring-enter rounded-3xl overflow-hidden flex flex-col max-h-[92vh]"
         role="dialog"
         aria-modal="true"
       >
         {/* MODAL HEADER */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-slate-900/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center text-white shadow-sm shadow-sky-500/20">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-sky-400 flex items-center justify-center text-white shadow-sm shadow-sky-500/20">
               <PenTool size={20} className="stroke-[2.2]" />
             </div>
             <div>
@@ -148,7 +157,7 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                California Home Improvement Contract &bull; Lic #1096492
+                California Home Improvement Contract &bull; Lic #{licenseNumber}
               </p>
             </div>
           </div>
@@ -224,7 +233,7 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
           )}
 
           {/* 1. CONTRACT SUMMARY CARD */}
-          <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3.5 border border-slate-200/80 dark:border-white/5 space-y-2.5">
+          <div className="modal-inner-tile rounded-xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Contract Reference:</span>
               <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono">
@@ -263,14 +272,14 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
           </div>
 
           {/* 2. COMPANY CONTRACTOR SIGNATURE CARD */}
-          <div className="bg-sky-50/70 dark:bg-sky-950/30 rounded-xl p-4 border border-sky-200/80 dark:border-sky-800/50 space-y-2.5">
+          <div className="modal-inner-tile bg-sky-50/70 dark:bg-sky-950/30 rounded-xl p-4 border border-sky-200/80 dark:border-sky-800/50 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-sky-900 dark:text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-sky-600 dark:text-sky-400" />
                 Company Contractor Signature
               </span>
               <span className="text-[10.5px] font-bold text-sky-700 dark:text-sky-400 bg-sky-100 dark:bg-sky-900/60 px-2 py-0.5 rounded-md border border-sky-300 dark:border-sky-800">
-                Lic #1096492
+                Lic #{licenseNumber}
               </span>
             </div>
 
@@ -326,25 +335,25 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
               Upon Counter-Signing:
             </span>
             <div className="space-y-1.5 text-slate-600 dark:text-slate-300">
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-white/5">
+              <div className="modal-inner-tile flex items-center gap-2 p-2 rounded-lg">
                 <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Generates official fully executed 6-page California contract PDF.</span>
               </div>
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-white/5">
+              <div className="modal-inner-tile flex items-center gap-2 p-2 rounded-lg">
                 <Mail size={14} className="text-sky-600 dark:text-sky-400 shrink-0" />
                 <span>
                   Emails final executed PDF to homeowner
                   {contract.customer_email ? ` (${contract.customer_email})` : ''}.
                 </span>
               </div>
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-white/5">
+              <div className="modal-inner-tile flex items-center gap-2 p-2 rounded-lg">
                 <MessageSquare size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />
                 <span>
                   Sends SMS with instant PDF download link to homeowner
                   {contract.customer_phone ? ` (${contract.customer_phone})` : ''}.
                 </span>
               </div>
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-white/5">
+              <div className="modal-inner-tile flex items-center gap-2 p-2 rounded-lg">
                 <Trophy size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>
                   Advances Deal pipeline stage to <strong>Contract Signed (Job Sold 🎉)</strong>.
@@ -369,7 +378,7 @@ export const CounterSignModal: React.FC<CounterSignModalProps> = ({
             type="button"
             onClick={() => void handleConfirmCounterSign()}
             disabled={isSubmitting || !canConfirm}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-md shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-alive-sheen flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-md shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>

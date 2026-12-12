@@ -1,7 +1,8 @@
 import json
-from typing import Optional
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.logger import get_logger
 from app.utils.spam import SpamAttemptRecord
 

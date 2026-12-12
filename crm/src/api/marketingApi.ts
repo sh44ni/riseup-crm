@@ -1,5 +1,11 @@
 import { api } from '@/lib/api';
-import type { MarketingAnalyticsData, MarketingFilterParams, SpamShieldData } from '@/types/marketingTypes';
+import type {
+  AttributionFunnelResponse,
+  AttributionTouchMode,
+  MarketingAnalyticsData,
+  MarketingFilterParams,
+  SpamShieldData,
+} from '@/types/marketingTypes';
 
 /**
  * Fetch full marketing & website analytics dataset
@@ -58,15 +64,30 @@ export async function fetchSpamShield(
 /**
  * Fetch call conversion telemetry
  */
-export async function fetchMarketingCalls(days = 30) {
+async function fetchMarketingCalls(days = 30) {
   return api.request(`/admin/marketing/calls?days=${days}`);
 }
 
 /**
  * Fetch heatmap and scroll depth data
  */
-export async function fetchMarketingHeatmap(page = '/', days = 30) {
+async function fetchMarketingHeatmap(page = '/', days = 30) {
   const query = new URLSearchParams({ page, days: String(days) }).toString();
   return api.request(`/admin/marketing/heatmap?${query}`);
+}
+
+export interface FetchAttributionFunnelParams {
+  days?: number;
+  touch?: AttributionTouchMode;
+}
+
+export async function fetchAttributionFunnel(
+  params: FetchAttributionFunnelParams = {}
+): Promise<AttributionFunnelResponse> {
+  const query = new URLSearchParams({
+    days: String(params.days ?? 30),
+    touch: params.touch ?? 'last',
+  }).toString();
+  return api.request<AttributionFunnelResponse>(`/admin/marketing/attribution-funnel?${query}`);
 }
 

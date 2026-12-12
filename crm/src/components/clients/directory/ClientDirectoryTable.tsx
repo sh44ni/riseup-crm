@@ -37,9 +37,9 @@ export function ClientDirectoryTable({
     if (!sortConfig) return null;
     if (sortConfig.field === field) {
       return sortConfig.direction === 'asc' ? (
-        <ArrowUp size={12} className="text-[#1878B8] dark:text-sky-400 shrink-0" />
+        <ArrowUp size={12} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
       ) : (
-        <ArrowDown size={12} className="text-[#1878B8] dark:text-sky-400 shrink-0" />
+        <ArrowDown size={12} className="text-[#087CAE] dark:text-sky-400 shrink-0" />
       );
     }
     return (

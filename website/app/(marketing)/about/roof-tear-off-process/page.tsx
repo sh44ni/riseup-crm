@@ -5,7 +5,7 @@ import {
   buildMetadata,
   buildFAQJsonLd,
   buildTechArticleJsonLd,
-  buildLocalBusinessJsonLd,
+  serializeJsonLd,
 } from '@/lib/seo/metadata';
 import { Section, Container } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
@@ -131,13 +131,13 @@ const COMPARISON_ROWS = [
   },
   {
     feature: 'Expected Shingle Lifespan',
-    tearOff: 'Full 30 to 50 years per manufacturer engineering specs',
+    tearOff: 'Full 25+ years per manufacturer engineering specs',
     overlay: 'Shortened by 25% to 40% due to trapped heat baking shingles',
     tearOffAdvantage: true,
   },
   {
     feature: 'Manufacturer System Warranty',
-    tearOff: 'Full coverage (e.g., Owens Corning 50-Year Non-Prorated Warranty)',
+    tearOff: 'Full coverage (e.g., Owens Corning 25-Year Non-Prorated Warranty)',
     overlay: 'Severely limited or voided by major shingle manufacturers',
     tearOffAdvantage: true,
   },
@@ -178,21 +178,16 @@ export default function RoofTearOffProcessPage() {
   });
 
   const faqJsonLd = buildFAQJsonLd(FAQS);
-  const localBusinessJsonLd = buildLocalBusinessJsonLd();
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(techArticleJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(techArticleJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
 
       <Section alternate={false} className="pt-32 sm:pt-36">
@@ -280,7 +275,7 @@ export default function RoofTearOffProcessPage() {
               </div>
 
               <p>
-                Beyond legal building codes, installing a second layer adds between <strong>250 to 350 pounds of dead load weight per 100 square feet</strong>. In Southern California&apos;s active seismic zones, placing double roof weight on 1960s–1980s roof trusses significantly increases deflection strain during ground tremors. Furthermore, premium manufacturers like Owens Corning and GAF explicitly stipulate that their non-prorated 50-year system warranties require direct installation on sound, clean structural sheathing.
+                Beyond legal building codes, installing a second layer adds between <strong>250 to 350 pounds of dead load weight per 100 square feet</strong>. In Southern California&apos;s active seismic zones, placing double roof weight on 1960s–1980s roof trusses significantly increases deflection strain during ground tremors. Furthermore, premium manufacturers like Owens Corning and GAF explicitly stipulate that their non-prorated 25-year system warranties require direct installation on sound, clean structural sheathing.
               </p>
             </div>
           </div>
@@ -414,28 +409,28 @@ export default function RoofTearOffProcessPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <h4 className="font-bold text-slate-900 mb-1.5 text-xs sm:text-sm flex items-center gap-1.5">
+                  <h3 className="font-bold text-slate-900 mb-1.5 text-xs sm:text-sm flex items-center gap-1.5">
                     <Icon name="alert-triangle" className="w-3.5 h-3.5 text-amber-500" />
                     <span>Fungal Dry Rot</span>
-                  </h4>
+                  </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Serpula lacrymans and wood-decay fungi consume cellulose in plywood, leaving wood brittle and sponge-like. We remove compromised sheets down to sound framing.
                   </p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <h4 className="font-bold text-slate-900 mb-1.5 text-xs sm:text-sm flex items-center gap-1.5">
+                  <h3 className="font-bold text-slate-900 mb-1.5 text-xs sm:text-sm flex items-center gap-1.5">
                     <Icon name="layers" className="w-3.5 h-3.5 text-brand-blue" />
                     <span>Skip-Sheeting Conversion</span>
-                  </h4>
+                  </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Many 1960s–1980s homes have 1x4 or 1x6 spaced skip boards originally installed for cedar shakes. We install solid 1/2&quot; CDX plywood to meet modern asphalt and tile codes.
                   </p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <h4 className="font-bold text-slate-900 mb-1.5 text-xs sm:text-sm flex items-center gap-1.5">
+                  <h3 className="font-bold text-slate-900 mb-1.5 text-xs sm:text-sm flex items-center gap-1.5">
                     <Icon name="shield" className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Rafter Sistering</span>
-                  </h4>
+                  </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     When rafters suffer surface rot or deflection along eaves, our licensed framing carpenters sister structural 2x6 or 2x8 lumber directly to the damaged joist.
                   </p>
@@ -472,28 +467,28 @@ export default function RoofTearOffProcessPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
               <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200">
-                <h4 className="font-bold text-slate-900 mb-1">Number of Existing Layers</h4>
+                <h3 className="font-bold text-slate-900 mb-1">Number of Existing Layers</h3>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   A single layer of composition shingles requires less labor and dump tonnage than a roof with two layers or heavy cedar shakes underneath.
                 </p>
               </div>
 
               <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200">
-                <h4 className="font-bold text-slate-900 mb-1">Roof Pitch &amp; Steepness</h4>
+                <h3 className="font-bold text-slate-900 mb-1">Roof Pitch &amp; Steepness</h3>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   Roofs steeper than 6:12 require OSHA fall-arrest harness rigging, roof jacks, and slower manual handling compared to low-pitch walkable roofs.
                 </p>
               </div>
 
               <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200">
-                <h4 className="font-bold text-slate-900 mb-1">Material Being Removed</h4>
+                <h3 className="font-bold text-slate-900 mb-1">Material Being Removed</h3>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   Removing concrete tile (900+ lbs/sq) or cedar shake requires specialized handling compared to lightweight three-tab or architectural asphalt shingles.
                 </p>
               </div>
 
               <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200">
-                <h4 className="font-bold text-slate-900 mb-1">Access &amp; Disposal Logistics</h4>
+                <h3 className="font-bold text-slate-900 mb-1">Access &amp; Disposal Logistics</h3>
                 <p className="text-slate-600 text-xs leading-relaxed">
                   Direct driveway access for high-sided dump trailers allows faster chute disposal than properties requiring hand-carrying across steep hillside terrain.
                 </p>
@@ -542,7 +537,7 @@ export default function RoofTearOffProcessPage() {
                 Residential Reroofing
               </h4>
               <p className="text-[11px] text-[var(--text-muted)] mt-1 line-clamp-2">
-                Owens Corning architectural shingle systems with 50-year warranties.
+                Owens Corning architectural shingle systems with 25-year warranties.
               </p>
             </Link>
 
@@ -566,7 +561,7 @@ export default function RoofTearOffProcessPage() {
                 Standing Seam Metal
               </h4>
               <p className="text-[11px] text-[var(--text-muted)] mt-1 line-clamp-2">
-                Class A wildfire rated, non-combustible lifetime metal roofs.
+                Class A wildfire rated, non-combustible 25-year warrantied metal roofs.
               </p>
             </Link>
           </div>

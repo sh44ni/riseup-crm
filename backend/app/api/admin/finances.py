@@ -1,51 +1,52 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.permissions import require_permission, has_permission
+from app.core.permissions import has_permission, require_permission
 from app.services.sync import find_or_create_client, recalculate_client_stats
-import orjson
+
 
 class CreateInvoicePayload(BaseModel):
     jobId: int
-    generateMilestones: Optional[bool] = None
-    amount: Optional[float] = None
-    dueDate: Optional[str] = None
+    generateMilestones: bool | None = None
+    amount: float | None = None
+    dueDate: str | None = None
     milestoneName: str = "Payment Milestone"
-    notes: Optional[str] = None
+    notes: str | None = None
 
 class UpdateInvoicePayload(BaseModel):
     id: int
-    status: Optional[str] = None
-    paymentMethod: Optional[str] = None
-    transactionId: Optional[str] = None
-    notes: Optional[str] = None
+    status: str | None = None
+    paymentMethod: str | None = None
+    transactionId: str | None = None
+    notes: str | None = None
 
 class CreateExpensePayload(BaseModel):
     jobId: int
     category: str = Field(..., min_length=1)
     vendor: str = Field(..., min_length=1)
     amount: float = Field(..., ge=0)
-    invoiceReceiptNumber: Optional[str] = None
-    expenseDate: Optional[str] = None
-    notes: Optional[str] = None
+    invoiceReceiptNumber: str | None = None
+    expenseDate: str | None = None
+    notes: str | None = None
 
 class ManageFinancingPayload(BaseModel):
     action: str = Field(..., min_length=1)
-    id: Optional[int] = None
-    name: Optional[str] = None
+    id: int | None = None
+    name: str | None = None
     apr: float = 0
     termMonths: int = 60
     minDownPaymentPct: float = 0
     isDefault: bool = False
     isActive: bool = True
     sortOrder: int = 0
-    badgeLabel: Optional[str] = None
-    description: Optional[str] = None
+    badgeLabel: str | None = None
+    description: str | None = None
     minProjectCost: float = 5000
     maxProjectCost: float = 50000
     defaultProjectCost: float = 16500
@@ -57,7 +58,7 @@ router = APIRouter()
 
 @router.get("/finances")
 async def get_finances_overview(
-    user: Dict[str, Any] = Depends(require_permission("finances.view")),
+    user: dict[str, Any] = Depends(require_permission("finances.view")),
     db: AsyncSession = Depends(get_db)
 ):
     can_view_profit = has_permission(user, "finances.view")
@@ -125,13 +126,13 @@ async def get_finances_overview(
 
 @router.get("/invoices")
 async def get_invoices(
-    status: Optional[str] = None,
-    job_id: Optional[int] = None,
-    user: Dict[str, Any] = Depends(require_permission("finances.view")),
+    status: str | None = None,
+    job_id: int | None = None,
+    user: dict[str, Any] = Depends(require_permission("finances.view")),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = []
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
 
     if status and status != "all":
         if status == "overdue":
@@ -176,7 +177,7 @@ async def get_invoices(
 @router.post("/invoices")
 async def create_invoice(
     payload: CreateInvoicePayload,
-    user: Dict[str, Any] = Depends(require_permission("finances.edit")),
+    user: dict[str, Any] = Depends(require_permission("finances.edit")),
     db: AsyncSession = Depends(get_db)
 ):
     parsed_job_id = payload.jobId
@@ -190,19 +191,21 @@ async def create_invoice(
     resolved_client_id = int(job["client_id"]) if job.get("client_id") else None
     if not resolved_client_id:
         c = await find_or_create_client(
-            db=db,
-            full_name=job.get("customer_name") or "Homeowner",
-            phone=job.get("customer_phone"),
-            email=job.get("customer_email"),
-            address=job.get("address"),
-            city=job.get("city"),
-            zip_code=job.get("zip"),
-            lead_source="jobs_pipeline_invoicing",
+            db,
+            {
+                "full_name": job.get("customer_name") or "Homeowner",
+                "phone": job.get("customer_phone"),
+                "email": job.get("customer_email"),
+                "address": job.get("address"),
+                "city": job.get("city"),
+                "zip": job.get("zip"),
+                "lead_source": "jobs_pipeline_invoicing",
+            },
         )
-        resolved_client_id = c.id
+        resolved_client_id = int(getattr(c, "id", c))
         await db.execute(text("UPDATE jobs SET client_id = :cid WHERE id = :id"), {"cid": resolved_client_id, "id": parsed_job_id})
 
-    year = datetime.now(timezone.utc).year
+    year = datetime.now(UTC).year
 
     # Mode A: CSLB-compliant 4-milestone schedule
     if payload.generateMilestones:
@@ -218,7 +221,7 @@ async def create_invoice(
             await db.execute(text("CREATE SEQUENCE IF NOT EXISTS invoice_number_seq START WITH 1000"))
             seq_val = (await db.execute(text("SELECT nextval('invoice_number_seq')"))).scalar()
 
-        today = datetime.now(timezone.utc)
+        today = datetime.now(UTC)
         def add_days(d: int) -> str:
             return (today + timedelta(days=d)).strftime("%Y-%m-%d")
 
@@ -234,8 +237,11 @@ async def create_invoice(
             current_seq = seq_val + i
             inv_num = f"INV-{year}-{str(current_seq).zfill(4)}"
             ins_stmt = text("""
-                INSERT INTO invoices (job_id, estimate_id, client_id, invoice_number, milestone_name, amount, due_date, status, notes)
-                VALUES (:jid, :eid, :cid, :inum, :mname, :amt, :due, 'pending', :notes)
+                INSERT INTO invoices (
+                    job_id, estimate_id, client_id, invoice_number, milestone_name,
+                    amount, balance, subtotal_amount, due_date, status, notes
+                )
+                VALUES (:jid, :eid, :cid, :inum, :mname, :amt, :amt, :amt, :due, 'pending', :notes)
                 RETURNING *
             """)
             r = await db.execute(ins_stmt, {
@@ -308,8 +314,9 @@ async def create_invoice(
 
     ins_stmt = text("""
         INSERT INTO invoices (
-            job_id, estimate_id, client_id, invoice_number, milestone_name, amount, due_date, notes, status
-        ) VALUES (:jid, :eid, :cid, :inum, :mname, :amt, :due, :notes, 'pending')
+            job_id, estimate_id, client_id, invoice_number, milestone_name,
+            amount, balance, subtotal_amount, due_date, notes, status
+        ) VALUES (:jid, :eid, :cid, :inum, :mname, :amt, :amt, :amt, :due, :notes, 'pending')
         RETURNING *
     """)
     res = await db.execute(ins_stmt, {
@@ -369,13 +376,13 @@ async def create_invoice(
 @router.patch("/invoices")
 async def update_invoice(
     payload: UpdateInvoicePayload,
-    user: Dict[str, Any] = Depends(require_permission("finances.edit")),
+    user: dict[str, Any] = Depends(require_permission("finances.edit")),
     db: AsyncSession = Depends(get_db)
 ):
     inv_id = payload.id
 
     updates = []
-    params: Dict[str, Any] = {"id": inv_id}
+    params: dict[str, Any] = {"id": inv_id}
 
     status = payload.status
     if status:
@@ -383,6 +390,7 @@ async def update_invoice(
         updates.append("status = :status")
         if status == "paid":
             updates.append("paid_at = NOW()")
+            updates.append("balance = 0")
 
     if payload.paymentMethod:
         params["paymentMethod"] = payload.paymentMethod
@@ -406,9 +414,34 @@ async def update_invoice(
     inv = dict(row._mapping)
 
     if status == "paid":
+        existing_paid = float((await db.execute(
+            text("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE invoice_id = :id AND status = 'completed'"),
+            {"id": inv["id"]},
+        )).scalar() or 0.0)
+        inv_amt = float(inv.get("amount") or 0.0)
+        rem_amt = round(inv_amt - existing_paid, 2)
+        if rem_amt > 0.009:
+            await db.execute(
+                text("""
+                    INSERT INTO payments (
+                        invoice_id, amount, payment_method, transaction_id, status, recorded_by, payment_date, notes
+                    ) VALUES (
+                        :iid, :amt, :method, :txid, 'completed', :recby, NOW(), :notes
+                    )
+                """),
+                {
+                    "iid": inv["id"],
+                    "amt": rem_amt,
+                    "method": payload.paymentMethod or inv.get("payment_method") or "other",
+                    "txid": payload.transactionId or inv.get("transaction_id"),
+                    "recby": user.get("id"),
+                    "notes": payload.notes or "Marked paid via Finances",
+                },
+            )
         resolved_client_id = int(inv["client_id"]) if inv.get("client_id") else None
         j_res = await db.execute(text("SELECT lead_id, client_id, job_number FROM jobs WHERE id = :id"), {"id": inv["job_id"]})
         job = j_res.first()
+
 
         if job:
             if not resolved_client_id and job.client_id:
@@ -486,12 +519,12 @@ async def update_invoice(
 
 @router.get("/expenses")
 async def get_expenses(
-    job_id: Optional[int] = None,
-    user: Dict[str, Any] = Depends(require_permission("finances:view_expenses")),
+    job_id: int | None = None,
+    user: dict[str, Any] = Depends(require_permission("finances:view_expenses")),
     db: AsyncSession = Depends(get_db)
 ):
     sql = "SELECT * FROM job_expenses"
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
     if job_id:
         params["job_id"] = job_id
         sql += " WHERE job_id = :job_id"
@@ -506,7 +539,7 @@ async def get_expenses(
 @router.post("/expenses")
 async def create_expense(
     payload: CreateExpensePayload,
-    user: Dict[str, Any] = Depends(require_permission("finances:manage_expenses")),
+    user: dict[str, Any] = Depends(require_permission("finances:manage_expenses")),
     db: AsyncSession = Depends(get_db)
 ):
     job_id = payload.jobId
@@ -526,7 +559,7 @@ async def create_expense(
         "ven": vendor,
         "amt": amount,
         "rec": payload.invoiceReceiptNumber,
-        "edate": payload.expenseDate or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "edate": payload.expenseDate or datetime.now(UTC).strftime("%Y-%m-%d"),
         "notes": payload.notes,
     })
     await db.commit()
@@ -535,7 +568,7 @@ async def create_expense(
 @router.delete("/expenses")
 async def delete_expense(
     id: int = Query(...),
-    user: Dict[str, Any] = Depends(require_permission("finances:manage_expenses")),
+    user: dict[str, Any] = Depends(require_permission("finances:manage_expenses")),
     db: AsyncSession = Depends(get_db)
 ):
     await db.execute(text("DELETE FROM job_expenses WHERE id = :id"), {"id": id})
@@ -546,7 +579,7 @@ async def delete_expense(
 
 @router.get("/financing")
 async def get_financing_admin(
-    user: Dict[str, Any] = Depends(require_permission("settings:edit")),
+    user: dict[str, Any] = Depends(require_permission("settings:edit")),
     db: AsyncSession = Depends(get_db)
 ):
     plans_res = await db.execute(text("""
@@ -578,7 +611,7 @@ async def get_financing_admin(
         "max_project_cost": 50000,
         "default_project_cost": 16500,
         "credit_check_copy_flag": True,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(UTC).isoformat(),
         "updated_by": "system",
     }
 
@@ -625,7 +658,7 @@ async def get_financing_admin(
 @router.post("/financing")
 async def manage_financing(
     payload: ManageFinancingPayload,
-    user: Dict[str, Any] = Depends(require_permission("settings:edit")),
+    user: dict[str, Any] = Depends(require_permission("settings:edit")),
     db: AsyncSession = Depends(get_db)
 ):
     action = payload.action
@@ -679,7 +712,7 @@ async def manage_financing(
         await db.commit()
         return {"ok": True, "message": "Financing plan saved successfully"}
 
-    elif action == "set_default":
+    if action == "set_default":
         plan_id = payload.id
         if not plan_id:
             raise HTTPException(status_code=400, detail="Plan ID is required")
@@ -688,7 +721,7 @@ async def manage_financing(
         await db.commit()
         return {"ok": True, "message": "Default plan updated"}
 
-    elif action == "save_settings":
+    if action == "save_settings":
         min_cost = payload.minProjectCost
         max_cost = payload.maxProjectCost
         def_cost = payload.defaultProjectCost
@@ -709,7 +742,7 @@ async def manage_financing(
         await db.commit()
         return {"ok": True, "message": "Calculator settings saved"}
 
-    elif action == "delete_plan":
+    if action == "delete_plan":
         plan_id = payload.id
         if not plan_id:
             raise HTTPException(status_code=400, detail="Plan ID is required")

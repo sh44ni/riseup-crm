@@ -36,7 +36,7 @@ export function PipelineKpiGrid({
         label="Active Pipeline"
         value={!canViewFinances ? '$•••' : (totalPipelineVal > 0 ? `$${(totalPipelineVal / 1000).toFixed(1)}k` : '—')}
         icon={DollarSign}
-        iconGradient="from-[#1878B8] to-[#55C4F5]"
+        iconGradient="from-[#087CAE] to-[#5BC3EF]"
         color="#0284c7"
         hoverBorderColor="hover:border-sky-400"
         blurColor="bg-sky-400/15 group-hover:bg-sky-400/25"

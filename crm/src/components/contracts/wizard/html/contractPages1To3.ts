@@ -1,7 +1,7 @@
 import type { ContractRenderContext } from './types';
 import { RISEUP_LOGO_SVG, RISEUP_WHITE_LOGO_SVG, RISEUP_EMBLEM_SVG } from './contractStyles';
 
-export const TOTAL_PAGES = 7;
+const TOTAL_PAGES = 7;
 
 export function renderContinuationBar(ctx: ContractRenderContext): string {
   return `

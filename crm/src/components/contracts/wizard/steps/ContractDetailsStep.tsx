@@ -16,12 +16,20 @@ import {
   X,
   ExternalLink,
   FileText,
+  Check,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { getDraftContractByLead, getDraftContractByClient } from '@/api/contractApi';
 import { restoreFromContractData, validateClientProfileForContract } from '../contractWizardData';
 import { ClientEditContactModal } from '@/components/clients/ClientEditContactModal';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 
 interface StepProps {
   data: ContractStudioData;
@@ -160,11 +168,11 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
       console.warn('Failed checking draft contract for lead:', draftErr);
     }
 
-    const name = lead.full_name || lead.name || '';
-    const address = lead.address || '';
-    const city = lead.city || 'Oceanside';
-    const state = lead.state || 'CA';
-    const zip = lead.zip || '';
+    const name = formatPersonName(lead.full_name || lead.name || '');
+    const address = formatStreetAddress(lead.address || '');
+    const city = formatCityName(lead.city || '');
+    const state = formatStateCode(lead.state || 'CA') || 'CA';
+    const zip = formatZipCode(lead.zip || '');
     let val = Number(lead.estimated_value) || 25000;
     let serviceTitle = lead.service_type ? `${lead.service_type} System Installation` : data.scopeTitle;
 
@@ -258,24 +266,24 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
       {/* 1. Contract Title & Date */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-            <FileText size={14} className="text-[#1a5ba5]" /> Contract Document Title
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <FileText size={14} className="text-brand-600 dark:text-sky-400" /> Contract Document Title
           </label>
           <input
             type="text"
             value={data.contractTitle || 'HOME IMPROVEMENT CONTRACT'}
             onChange={(e) => onDataChange({ contractTitle: e.target.value })}
-            className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#1a5ba5] transition-colors"
+            className="w-full px-4 py-2.5 recessed-glass-input rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors"
             placeholder="HOME IMPROVEMENT CONTRACT"
           />
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
             Displays on Cover Page and Header of continuation pages.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar size={14} className="text-[#1a5ba5]" /> Contract Date
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <Calendar size={14} className="text-brand-600 dark:text-sky-400" /> Contract Date
           </label>
           <input
             type="text"
@@ -286,10 +294,10 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
                 contractDateShort: e.target.value.split(',')[0],
               })
             }
-            className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-[#1a5ba5] transition-colors"
+            className="w-full px-4 py-2.5 recessed-glass-input rounded-xl text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 transition-colors"
             placeholder="October 1, 2026"
           />
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
             Dynamic: updates to full execution date upon completion.
           </p>
         </div>
@@ -297,11 +305,11 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
 
       {/* 2. Client Selection (Mandatory Pipeline Rule) */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <User size={15} className="text-[#1a5ba5]" /> Client &amp; Property Information
+        <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 pb-2">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+            <User size={15} className="text-brand-600 dark:text-sky-400" /> Client &amp; Property Information
           </h3>
-          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
             Pipeline After Estimate
           </span>
         </div>
@@ -319,41 +327,52 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
                 setShowDropdown(true);
               }}
               onFocus={() => setShowDropdown(true)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1a5ba5] focus:ring-2 focus:ring-[#1a5ba5]/20 transition-all"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setShowDropdown(false);
+                }
+              }}
+              className="w-full pl-10 pr-4 py-2.5 recessed-glass-input rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-brand-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-brand-600/20 transition-all"
             />
           </div>
 
           {showDropdown && searchQuery.trim() !== '' && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-64 overflow-auto">
+            <div className="absolute top-full left-0 right-0 mt-1 rounded-xl shadow-xl z-50 glass-popover-menu animate-in fade-in zoom-in-95 duration-150 max-h-64 overflow-auto">
               {isSearching ? (
-                <div className="p-4 text-sm text-slate-500 text-center animate-pulse">Searching pipeline clients...</div>
+                <div className="p-4 text-sm text-slate-500 dark:text-slate-400 text-center animate-pulse">Searching pipeline clients...</div>
               ) : leads.length > 0 ? (
-                leads.map((lead) => (
-                  <div
-                    key={lead.id}
-                    onClick={() => handleSelectLead(lead)}
-                    className="p-3 hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0 transition-colors"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="font-bold text-sm text-slate-900">{lead.full_name || lead.name}</div>
-                      <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {(lead.pipeline_stage || lead.stage || 'Estimate Sent').replace(/_/g, ' ')}
-                      </span>
+                leads.map((lead) => {
+                  const isSelectedLead = String(lead.id) === String(data.leadId);
+                  return (
+                    <div
+                      key={lead.id}
+                      onClick={() => handleSelectLead(lead)}
+                      className="p-3 hover:bg-slate-50/80 dark:hover:bg-white/5 cursor-pointer border-b border-slate-100 dark:border-white/5 last:border-0 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                          <span>{lead.full_name || lead.name}</span>
+                          {isSelectedLead && <Check size={13} className="text-sky-500 shrink-0" />}
+                        </div>
+                        <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                          {(lead.pipeline_stage || lead.stage || 'Estimate Sent').replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                        <span className="flex items-center gap-1">
+                          <Phone size={11} className="text-slate-400" /> {lead.phone || 'No phone'}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MapPin size={11} className="text-slate-400" /> {lead.address ? `${lead.address}${lead.city ? `, ${lead.city}` : ''}` : 'No address'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 mt-1">
-                      <span className="flex items-center gap-1">
-                        <Phone size={11} className="text-slate-400" /> {lead.phone || 'No phone'}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin size={11} className="text-slate-400" /> {lead.address ? `${lead.address}, ${lead.city || ''}` : 'No address'}
-                      </span>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="p-4 text-center">
-                  <div className="text-sm font-semibold text-slate-700">No eligible clients found for "{searchQuery}".</div>
-                  <div className="text-xs text-slate-400 mt-1">
+                  <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">No eligible clients found for "{searchQuery}".</div>
+                  <div className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                     Only clients in the pipeline at or after the estimate stage can be selected for contracts.
                   </div>
                 </div>
@@ -364,14 +383,14 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
 
         {/* Missing Contact Info Warning Banner (Strict Rule) */}
         {data.clientName && !clientValidation.isValid && (
-          <div className="bg-red-50 border-2 border-red-300 rounded-xl p-4 space-y-2 text-red-900 shadow-sm animate-fade-in">
+          <div className="bg-red-50 dark:bg-red-950/50 border-2 border-red-300 dark:border-red-800/70 rounded-xl p-4 space-y-2 text-red-900 dark:text-red-200 shadow-sm animate-fade-in">
             <div className="flex items-start gap-2.5">
-              <AlertCircle size={18} className="text-red-600 mt-0.5 shrink-0" />
+              <AlertCircle size={18} className="text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
               <div className="space-y-1 flex-1">
-                <div className="font-bold text-sm text-red-800">
+                <div className="font-bold text-sm text-red-800 dark:text-red-200">
                   Incomplete Client Profile: Missing Required Contact Data
                 </div>
-                <p className="text-xs text-red-700 leading-relaxed">
+                <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">
                   {clientValidation.errorMessage}
                 </p>
                 <div className="pt-1.5 flex items-center gap-3">
@@ -382,7 +401,7 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
                   >
                     <ExternalLink size={13} /> Add Missing Info via Client 360
                   </button>
-                  <span className="text-[11px] text-red-600 font-medium">
+                  <span className="text-[11px] text-red-600 dark:text-red-400 font-medium">
                     (Cannot proceed to scope or generate PDF until complete)
                   </span>
                 </div>
@@ -393,17 +412,17 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
 
         {/* Selected Client Card (Locked Throughout Contract) */}
         {data.clientName ? (
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3.5">
-            <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/60">
-              <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
-                <CheckCircle2 size={14} className="text-emerald-600" />
+          <div className="modal-inner-tile p-4 rounded-xl space-y-3.5">
+            <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/60 dark:border-white/10">
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" />
                 Client Locked from Pipeline (ID #{data.leadId || data.clientId || '—'})
               </span>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setIsEditContactModalOpen(true)}
-                  className="text-[11px] font-semibold text-[#1a5ba5] hover:underline flex items-center gap-1 transition-colors cursor-pointer"
+                  className="text-[11px] font-semibold text-brand-600 dark:text-sky-400 hover:underline flex items-center gap-1 transition-colors cursor-pointer"
                   title="Edit client contact information in Client 360"
                 >
                   <ExternalLink size={12} /> Edit in Client 360
@@ -411,7 +430,7 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
                 <button
                   type="button"
                   onClick={handleClearLead}
-                  className="text-[11px] font-semibold text-slate-500 hover:text-red-600 flex items-center gap-1 transition-colors cursor-pointer"
+                  className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
                   title="Change or reselect client"
                 >
                   <RotateCcw size={12} /> Change Client
@@ -421,51 +440,51 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase flex items-center justify-between">
                   Client Full Name <Lock size={11} className="text-slate-400" />
                 </label>
-                <div className="text-sm font-semibold text-slate-800 bg-white px-3 py-2 rounded-lg mt-1 truncate border border-slate-200">
+                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 recessed-glass-input px-3 py-2 rounded-lg mt-1 truncate">
                   {data.clientName || '—'}
                 </div>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase flex items-center justify-between">
                   Phone Number <Lock size={11} className="text-slate-400" />
                 </label>
-                <div className={`text-sm font-semibold px-3 py-2 rounded-lg mt-1 truncate border ${data.clientPhone ? 'bg-white text-slate-800 border-slate-200' : 'bg-red-50 text-red-600 border-red-200 font-bold'}`}>
+                <div className={`text-sm font-semibold px-3 py-2 rounded-lg mt-1 truncate border ${data.clientPhone ? 'recessed-glass-input text-slate-800 dark:text-slate-100' : 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800 font-bold'}`}>
                   {data.clientPhone || 'Missing — Add in Client 360'}
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase flex items-center justify-between">
                 Project Street Address <Lock size={11} className="text-slate-400" />
               </label>
-              <div className={`text-sm font-semibold px-3 py-2 rounded-lg mt-1 truncate border ${data.projectAddress ? 'bg-white text-slate-800 border-slate-200' : 'bg-red-50 text-red-600 border-red-200 font-bold'}`}>
-                {data.projectAddress ? `${data.projectAddress}, ${data.city || 'Oceanside'}, ${data.state || 'CA'} ${data.zip || ''}` : 'Missing — Add in Client 360'}
+              <div className={`text-sm font-semibold px-3 py-2 rounded-lg mt-1 truncate border ${data.projectAddress ? 'recessed-glass-input text-slate-800 dark:text-slate-100' : 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800 font-bold'}`}>
+                {data.projectAddress ? `${data.projectAddress}${data.city ? `, ${data.city}` : ''}, ${data.state || 'CA'} ${data.zip || ''}` : 'Missing — Add in Client 360'}
               </div>
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase flex items-center justify-between">
                 Email Address <Lock size={11} className="text-slate-400" />
               </label>
-              <div className={`text-sm font-semibold px-3 py-2 rounded-lg mt-1 truncate border ${data.clientEmail ? 'bg-white text-slate-800 border-slate-200' : 'bg-red-50 text-red-600 border-red-200 font-bold'}`}>
+              <div className={`text-sm font-semibold px-3 py-2 rounded-lg mt-1 truncate border ${data.clientEmail ? 'recessed-glass-input text-slate-800 dark:text-slate-100' : 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800 font-bold'}`}>
                 {data.clientEmail || 'Missing — Add in Client 360'}
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5 pt-1">
               <Lock size={11} /> Client information is locked throughout the contract to maintain data integrity. To make changes, use Client 360.
             </p>
           </div>
         ) : (
-          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-center space-y-1.5">
-            <div className="flex items-center justify-center gap-1.5 text-amber-800 font-bold text-xs">
+          <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl p-4 text-center space-y-1.5">
+            <div className="flex items-center justify-center gap-1.5 text-amber-800 dark:text-amber-300 font-bold text-xs">
               <AlertCircle size={15} /> Client Selection Required
             </div>
-            <p className="text-xs text-amber-700 max-w-md mx-auto">
+            <p className="text-xs text-amber-700 dark:text-amber-400 max-w-md mx-auto">
               Please search and select a client from the pipeline (at or after the estimate stage).
             </p>
           </div>
@@ -474,17 +493,17 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
 
       {/* 3. Cover Property Photo (Callout 3: Stays empty if not uploaded) */}
       <div className="space-y-2">
-        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center justify-between">
+        <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
           <span className="flex items-center gap-1.5">
-            <ImageIcon size={14} className="text-[#1a5ba5]" /> Cover Page Property Photo (Optional)
+            <ImageIcon size={14} className="text-brand-600 dark:text-sky-400" /> Cover Page Property Photo (Optional)
           </span>
-          <span className="text-[11px] text-slate-400 font-normal">
+          <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
             Stays empty if no photo is uploaded
           </span>
         </label>
 
         {data.propertyPhotoUrl ? (
-          <div className="relative rounded-xl border border-slate-200 overflow-hidden bg-slate-900 group max-h-48 flex items-center justify-center">
+          <div className="relative rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden bg-slate-900 group max-h-48 flex items-center justify-center">
             <img
               src={data.propertyPhotoUrl}
               alt="Property"
@@ -501,7 +520,7 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
         ) : (
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-slate-200 hover:border-[#1a5ba5] rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-50/50 hover:bg-sky-50/30"
+            className="border-2 border-dashed border-slate-200 dark:border-white/15 hover:border-brand-600 dark:hover:border-sky-400 rounded-xl p-5 text-center cursor-pointer transition-colors modal-inner-tile hover:bg-sky-50/30 dark:hover:bg-sky-950/20"
           >
             <input
               type="file"
@@ -511,8 +530,8 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
               onChange={handlePhotoUpload}
             />
             <Upload size={22} className="mx-auto text-slate-400 mb-1.5" />
-            <div className="text-xs font-bold text-slate-700">Click to upload property photo</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">PNG, JPG, or WEBP (Displays in the angled cover banner)</div>
+            <div className="text-xs font-bold text-slate-700 dark:text-slate-200">Click to upload property photo</div>
+            <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">PNG, JPG, or WEBP (Displays in the angled cover banner)</div>
           </div>
         )}
       </div>
@@ -520,41 +539,41 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
       {/* 4. Prepared By & Sales Representative (Dynamic - Locked to Representative) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center justify-between">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <User size={14} className="text-[#1a5ba5]" /> Prepared By (Cover Page)
+              <User size={14} className="text-brand-600 dark:text-sky-400" /> Prepared By (Cover Page)
             </span>
-            <span className="text-[10px] text-slate-400 flex items-center gap-1">
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
               <Lock size={10} /> Locked to Representative
             </span>
           </label>
-          <div className="w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 flex items-center justify-between select-none">
+          <div className="w-full px-4 py-2 modal-inner-tile rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between select-none">
             <span>{data.preparedByName || user?.name || 'Rise Up Representative'}</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-white/80 px-2 py-0.5 rounded border border-slate-200">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-200 dark:border-white/10">
               Locked
             </span>
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
             Locked to the representative creating the contract.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center justify-between">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <User size={14} className="text-[#1a5ba5]" /> Sales Representative
+              <User size={14} className="text-brand-600 dark:text-sky-400" /> Sales Representative
             </span>
-            <span className="text-[10px] text-slate-400 flex items-center gap-1">
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
               <Lock size={10} /> Auto-Assigned
             </span>
           </label>
-          <div className="w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 flex items-center justify-between select-none">
+          <div className="w-full px-4 py-2 modal-inner-tile rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between select-none">
             <span>{data.salespersonName || user?.name || 'Rise Up Representative'}</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-white/80 px-2 py-0.5 rounded border border-slate-200">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-white/80 dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-200 dark:border-white/10">
               Locked
             </span>
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
             Assigned to project manager / estimator handling this account.
           </p>
         </div>
@@ -573,6 +592,7 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
             phone: data.clientPhone,
             address: data.projectAddress,
             city: data.city,
+            state: data.state || 'CA',
             zip: data.zip,
           }}
           onSave={async (updatedContact) => {
@@ -582,6 +602,7 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
               clientEmail: updatedContact.email || '',
               projectAddress: updatedContact.address || '',
               city: updatedContact.city || data.city,
+              state: updatedContact.state || data.state || 'CA',
               zip: updatedContact.zip || data.zip,
             });
             setIsEditContactModalOpen(false);
@@ -592,4 +613,4 @@ export function ContractDetailsStep({ data, onDataChange, onStepChange }: StepPr
   );
 }
 
-export default ContractDetailsStep;
+

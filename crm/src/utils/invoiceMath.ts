@@ -78,8 +78,4 @@ export function computeInvoiceTotals(
   };
 }
 
-export const formatMoney = (n: number) =>
-  `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+export { formatMoney } from '@/shared/lib/money';

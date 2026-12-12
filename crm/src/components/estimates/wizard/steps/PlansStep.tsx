@@ -33,19 +33,19 @@ export function PlansStep({ data, onDataChange }: StepProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex bg-slate-100 p-1 rounded-xl">
+      <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-white/10">
         <button
           onClick={() => setActiveTab('A')}
-          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-            activeTab === 'A' ? 'bg-white text-[#1a5ba5] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+            activeTab === 'A' ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-sky-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
           }`}
         >
           Plan A (Option 1)
         </button>
         <button
           onClick={() => setActiveTab('B')}
-          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-            activeTab === 'B' ? 'bg-white text-[#1a5ba5] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+            activeTab === 'B' ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-sky-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
           }`}
         >
           Plan B (Option 2)
@@ -79,16 +79,16 @@ export function PlansStep({ data, onDataChange }: StepProps) {
             placeholder="e.g. INCLUDED UNDERLAYMENT"
           />
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1">
               Lock-In Price
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500 dark:text-slate-400">$</span>
               <input
                 type="text"
                 value={currentPlan.price === 0 ? '' : currentPlan.price.toLocaleString('en-US')}
                 onChange={handlePriceChange}
-                className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition-all shadow-sm"
+                className="w-full pl-8 pr-4 py-2.5 recessed-glass-input rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition-all shadow-sm"
                 placeholder="0"
               />
             </div>
@@ -105,8 +105,8 @@ export function PlansStep({ data, onDataChange }: StepProps) {
           />
         </div>
 
-        <div className="pt-4 border-t border-slate-100">
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Warranty Chips</h4>
+        <div className="pt-4 border-t border-slate-200/70 dark:border-white/10">
+          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider mb-3">Warranty Chips</h4>
           <div className="grid grid-cols-2 gap-4">
             <FieldWithCap
               label="Warranty Line 1"

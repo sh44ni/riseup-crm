@@ -1,21 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+import secrets
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import quote, urlencode
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Optional, Dict, Any
-from urllib.parse import urlencode, quote
-import secrets
-import httpx
-from datetime import datetime, timezone
 
-from app.core.database import get_db
 from app.core.config import settings
+from app.core.database import get_db
 from app.core.logger import get_logger
 from app.core.permissions import AuthUser, has_permission, require_permission
 from app.core.redis import cache_pop, cache_set
 from app.middlewares.auth import get_optional_current_user
 from app.services.reviews import (
-    get_google_auth_settings, save_google_auth_settings, sync_google_reviews,
-    get_yelp_auth_settings, save_yelp_auth_settings, sync_yelp_reviews
+    get_google_auth_settings,
+    get_yelp_auth_settings,
+    save_google_auth_settings,
+    save_yelp_auth_settings,
+    sync_google_reviews,
+    sync_yelp_reviews,
 )
 
 logger = get_logger(__name__)
@@ -30,6 +35,8 @@ def _google_redirect_uri() -> str:
     """Callback URL comes from configuration only, never from request headers."""
     if settings.GOOGLE_REDIRECT_URI:
         return settings.GOOGLE_REDIRECT_URI
+    if settings.PUBLIC_BACKEND_URL:
+        return f"{settings.PUBLIC_BACKEND_URL.rstrip('/')}/api/admin/google-callback"
     return "https://riseuprac.com/api/admin/google-callback"
 
 
@@ -66,11 +73,11 @@ async def google_auth_redirect(
 @router.get("/google-callback")
 async def google_auth_callback(
     request: Request,
-    code: Optional[str] = None,
-    state: Optional[str] = None,
-    error: Optional[str] = None,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
     db: AsyncSession = Depends(get_db),
-    user: Optional[AuthUser] = Depends(get_optional_current_user),
+    user: AuthUser | None = Depends(get_optional_current_user),
 ):
     # The state is single-use: consume it first so a replayed or forged callback cannot succeed.
     stored_user_id = await cache_pop(f"{OAUTH_STATE_PREFIX}{state}") if state else None
@@ -110,7 +117,7 @@ async def google_auth_callback(
             msg = token_data.get("error_description") or token_data.get("error") or "Failed to exchange authorization code"
             return RedirectResponse(_reviews_url(google_error=msg))
 
-        expires_at = int(datetime.now(timezone.utc).timestamp() * 1000) + (token_data.get("expires_in", 3600) * 1000)
+        expires_at = int(datetime.now(UTC).timestamp() * 1000) + (token_data.get("expires_in", 3600) * 1000)
 
         update_payload = {
             "access_token": token_data.get("access_token"),
@@ -133,7 +140,7 @@ async def google_auth_callback(
 
 @router.get("/google-sync")
 async def get_google_sync_status(
-    user: Dict[str, Any] = Depends(require_permission("reviews:manage")),
+    user: dict[str, Any] = Depends(require_permission("reviews:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     s = await get_google_auth_settings(db) or {}
@@ -151,7 +158,7 @@ async def get_google_sync_status(
 
 @router.post("/google-sync")
 async def trigger_google_sync(
-    user: Dict[str, Any] = Depends(require_permission("reviews:manage")),
+    user: dict[str, Any] = Depends(require_permission("reviews:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     return await sync_google_reviews(db)
@@ -160,7 +167,7 @@ async def trigger_google_sync(
 
 @router.get("/yelp-sync")
 async def get_yelp_sync_status(
-    user: Dict[str, Any] = Depends(require_permission("reviews:manage")),
+    user: dict[str, Any] = Depends(require_permission("reviews:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     s = await get_yelp_auth_settings(db)
@@ -185,8 +192,8 @@ async def get_yelp_sync_status(
 
 @router.post("/yelp-sync")
 async def trigger_yelp_sync(
-    payload: Optional[Dict[str, Any]] = None,
-    user: Dict[str, Any] = Depends(require_permission("reviews:manage")),
+    payload: dict[str, Any] | None = None,
+    user: dict[str, Any] = Depends(require_permission("reviews:manage")),
     db: AsyncSession = Depends(get_db)
 ):
     if payload:

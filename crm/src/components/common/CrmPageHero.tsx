@@ -114,11 +114,11 @@ export function CrmPageHero({
           <div className="relative z-10 flex items-center justify-between gap-4">
             {/* Omnisearch Bar with ⌘ / Win + K Keycaps */}
             {showSearch && onSearchChange && (
-              <div className="w-full max-w-lg relative group/search">
-                <div className="absolute -inset-0.5 rounded-2xl bg-gradient-to-r from-sky-400/25 via-[#1878B8]/20 to-cyan-400/25 opacity-0 group-hover/search:opacity-100 group-focus-within/search:opacity-100 blur-md transition-all duration-300 pointer-events-none" />
+              <div className="w-full min-w-0 max-w-lg relative group/search">
+                <div className="absolute -inset-0.5 rounded-2xl bg-gradient-to-r from-sky-400/25 via-[#087CAE]/20 to-cyan-400/25 opacity-0 group-hover/search:opacity-100 group-focus-within/search:opacity-100 blur-md transition-all duration-300 pointer-events-none" />
 
-                <div className="relative flex items-center rounded-xl bg-white/95 dark:bg-[#0B1320]/85 hover:bg-white dark:hover:bg-[#0E182A] focus-within:bg-white dark:focus-within:bg-[#0E182A] border border-slate-300/90 dark:border-white/12 hover:border-sky-400 dark:hover:border-sky-500/50 focus-within:border-[#1878B8] dark:focus-within:border-sky-400 shadow-[0_2px_12px_rgba(15,23,42,0.06),inset_0_1.5px_1px_rgba(255,255,255,1)] dark:shadow-[0_2px_14px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.08)] transition-all duration-200 px-2.5 py-1.5 backdrop-blur-xl">
-                  <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800/60 flex items-center justify-center text-[#1878B8] dark:text-sky-400 group-focus-within/search:bg-gradient-to-tr group-focus-within/search:from-[#1878B8] group-focus-within/search:to-[#55C4F5] group-focus-within/search:text-white group-focus-within/search:border-transparent transition-all shrink-0">
+                <div className="relative flex items-center rounded-xl bg-white/95 dark:bg-[#0B1320]/85 hover:bg-white dark:hover:bg-[#0E182A] focus-within:bg-white dark:focus-within:bg-[#0E182A] border border-slate-300/90 dark:border-white/12 hover:border-sky-400 dark:hover:border-sky-500/50 focus-within:border-[#087CAE] dark:focus-within:border-sky-400 shadow-[0_2px_12px_rgba(15,23,42,0.06),inset_0_1.5px_1px_rgba(255,255,255,1)] dark:shadow-[0_2px_14px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.08)] transition-all duration-200 px-2.5 py-1.5 backdrop-blur-xl">
+                  <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800/60 flex items-center justify-center text-[#087CAE] dark:text-sky-400 group-focus-within/search:bg-gradient-to-tr group-focus-within/search:from-[#087CAE] group-focus-within/search:to-[#5BC3EF] group-focus-within/search:text-white group-focus-within/search:border-transparent transition-all shrink-0">
                     <Search size={13} className="stroke-[2.5]" />
                   </div>
 
@@ -128,7 +128,7 @@ export function CrmPageHero({
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full pl-2.5 pr-2 py-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 font-semibold focus:outline-none tracking-wide"
+                    className="w-full min-w-0 pl-2.5 pr-2 py-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 font-semibold focus:outline-none tracking-wide"
                   />
 
                   {searchValue && (
@@ -146,7 +146,7 @@ export function CrmPageHero({
                   )}
 
                   {/* Tactile Keycaps */}
-                  <div className="flex items-center gap-1 shrink-0 select-none pl-1 pr-0.5">
+                  <div className="hidden sm:flex items-center gap-1 shrink-0 select-none pl-1 pr-0.5">
                     <kbd
                       title="Mac: Command + K"
                       className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-300 font-mono shadow-2xs group-focus-within/search:border-sky-300"
@@ -200,10 +200,10 @@ export function CrmPageHero({
           <div className="relative z-10">{customBottomRow}</div>
         ) : (
           <div className={`relative z-10 flex items-end justify-between gap-4 flex-wrap ${compact ? 'pt-1' : 'pt-4'}`}>
-            <div className="max-w-2xl">
+            <div className="min-w-0 max-w-full sm:max-w-2xl">
               <div className={`flex items-center gap-2 ${compact ? 'mb-0.5' : 'mb-1'}`}>
-                <span className="w-2 h-2 rounded-full bg-[#1878B8] shadow-[0_0_8px_#55C4F5] animate-pulse" />
-                <span className={`${compact ? 'text-[9px]' : 'text-[10px]'} tracking-[0.24em] font-extrabold uppercase text-[#1878B8]`}>
+                <span className="w-2 h-2 rounded-full bg-[#087CAE] shadow-[0_0_8px_#5BC3EF] animate-pulse" />
+                <span className={`${compact ? 'text-[9px]' : 'text-[10px]'} tracking-[0.24em] font-extrabold uppercase text-[#087CAE]`}>
                   {activeBanner.eyebrow}
                 </span>
               </div>
@@ -241,5 +241,3 @@ export function CrmPageHero({
     </>
   );
 }
-
-export default CrmPageHero;

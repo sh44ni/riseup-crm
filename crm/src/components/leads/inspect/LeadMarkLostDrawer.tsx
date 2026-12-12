@@ -13,17 +13,24 @@ export function LeadMarkLostDrawer({
   onCloseDrawer,
   onToast,
 }: LeadMarkLostDrawerProps) {
-  const [selectedReason, setSelectedReason] = useState<string>('competitor_price');
+  const [selectedReason, setSelectedReason] = useState<string>('');
   const [customReasonText, setCustomReasonText] = useState('');
   const [lossNoteInput, setLossNoteInput] = useState('');
 
   const isCustomReason = selectedReason === 'custom';
-  const canConfirmLost = !isCustomReason || customReasonText.trim().length > 0;
+  const hasSelectedReason =
+    selectedReason.trim().length > 0 && (!isCustomReason || customReasonText.trim().length > 0);
+  const hasMeaningfulNote =
+    lossNoteInput.trim().length >= 3 && (!isCustomReason || customReasonText.trim().length > 0);
+  const canConfirmLost = hasSelectedReason || hasMeaningfulNote;
 
   const handleConfirmLost = () => {
     if (!canConfirmLost) return;
-    const finalReason = (isCustomReason ? customReasonText.trim() : selectedReason) || 'other';
-    onMarkLost(finalReason, lossNoteInput);
+    const trimmedNotes = lossNoteInput.trim();
+    const finalReason = isCustomReason
+      ? customReasonText.trim()
+      : selectedReason.trim() || trimmedNotes;
+    onMarkLost(finalReason, trimmedNotes || undefined);
     onCloseDrawer();
     onToast('Lead successfully marked as Lost opportunity');
   };
@@ -50,7 +57,7 @@ export function LeadMarkLostDrawer({
           <button
             key={key}
             type="button"
-            onClick={() => setSelectedReason(key)}
+            onClick={() => setSelectedReason((prev) => (prev === key ? '' : key))}
             className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
               selectedReason === key
                 ? 'bg-white dark:bg-slate-900 border-rose-400 dark:border-rose-500 shadow-2xs font-bold text-rose-900 dark:text-rose-200'
@@ -84,7 +91,10 @@ export function LeadMarkLostDrawer({
 
       <div>
         <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
-          Loss Explanation Notes <span className="text-slate-400 dark:text-slate-500 font-normal normal-case">(optional)</span>
+          Loss Explanation Notes{' '}
+          <span className="text-slate-400 dark:text-slate-500 font-normal normal-case">
+            {selectedReason ? '(optional)' : '(required if no reason selected)'}
+          </span>
         </label>
         <input
           type="text"
@@ -93,6 +103,11 @@ export function LeadMarkLostDrawer({
           placeholder="e.g. Customer selected competitor who bid $3k lower on underlayment"
           className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 text-xs text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-rose-400 focus:bg-white dark:focus:bg-slate-900 transition-all"
         />
+        {!canConfirmLost && (
+          <p className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400 mt-1">
+            Select a reason above or enter a meaningful note (at least 3 characters) to confirm.
+          </p>
+        )}
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-1">

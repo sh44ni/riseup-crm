@@ -1,64 +1,66 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text
-from typing import Optional, Dict, Any, List
 import secrets
-from datetime import datetime, timezone, timedelta
-from pydantic import BaseModel, Field
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from app.core.database import get_db
-from app.core.permissions import require_permission, require_any_permission
-from app.core.storage import storage_service
-from app.core.config import settings
 import orjson
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.permissions import require_any_permission, require_permission
+from app.core.storage import storage_service
+
 
 class CreateCrewPayload(BaseModel):
     name: str = Field(..., min_length=1)
     role: str = Field(..., min_length=1)
-    phone: Optional[str] = None
+    phone: str | None = None
     active: bool = True
-    currentJobId: Optional[int] = None
-    skills: List[str] = []
-    notes: Optional[str] = None
+    currentJobId: int | None = None
+    skills: list[str] = []
+    notes: str | None = None
 
 class UpdateCrewPayload(BaseModel):
     id: int
-    name: Optional[str] = None
-    phone: Optional[str] = None
-    role: Optional[str] = None
-    active: Optional[bool] = None
-    currentJobId: Optional[int] = None
-    skills: Optional[List[str]] = None
-    notes: Optional[str] = None
+    name: str | None = None
+    phone: str | None = None
+    role: str | None = None
+    active: bool | None = None
+    currentJobId: int | None = None
+    skills: list[str] | None = None
+    notes: str | None = None
 
 class SavePhotoPayload(BaseModel):
     jobId: int
     url: str = Field(..., min_length=1)
     phase: str = "before"
-    caption: Optional[str] = None
-    uploadedBy: Optional[str] = None
+    caption: str | None = None
+    uploadedBy: str | None = None
 
 class CreateInspectionPayload(BaseModel):
-    leadId: Optional[int] = None
-    jobId: Optional[int] = None
+    leadId: int | None = None
+    jobId: int | None = None
     inspectorName: str = "Michael (Rise Up Lead Inspector)"
-    findings: Optional[List[Any]] = []
-    estimatedRemainingYears: Optional[int] = None
-    notes: Optional[str] = None
-    inspectionDate: Optional[str] = None
+    findings: list[Any] | None = []
+    estimatedRemainingYears: int | None = None
+    notes: str | None = None
+    inspectionDate: str | None = None
 
 class CreateWarrantyPayload(BaseModel):
     jobId: int
-    startDate: Optional[str] = None
+    startDate: str | None = None
     yearsDuration: int = 50
-    coverageDetails: Optional[str] = None
+    coverageDetails: str | None = None
     warrantyType: str = "Owens Corning Preferred Protection (50-Yr System)"
 
 class UpdateWarrantyPayload(BaseModel):
     id: int
-    checkin6moCompleted: Optional[bool] = None
-    checkin1yrCompleted: Optional[bool] = None
-    status: Optional[str] = None
+    checkin6moCompleted: bool | None = None
+    checkin1yrCompleted: bool | None = None
+    status: str | None = None
 
 router = APIRouter()
 
@@ -66,13 +68,13 @@ router = APIRouter()
 
 @router.get("/crew")
 async def get_crew(
-    role: Optional[str] = None,
-    active: Optional[bool] = None,
-    user: Dict[str, Any] = Depends(require_any_permission(["field:manage_crew", "field:view_calendar"])),
+    role: str | None = None,
+    active: bool | None = None,
+    user: dict[str, Any] = Depends(require_any_permission(["field:manage_crew", "field:view_calendar"])),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = []
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
 
     if role and role != "all":
         params["role"] = role
@@ -119,7 +121,7 @@ async def get_crew(
 @router.post("/crew")
 async def create_crew(
     payload: CreateCrewPayload,
-    user: Dict[str, Any] = Depends(require_permission("field:manage_crew")),
+    user: dict[str, Any] = Depends(require_permission("field:manage_crew")),
     db: AsyncSession = Depends(get_db)
 ):
     name = payload.name
@@ -145,13 +147,13 @@ async def create_crew(
 @router.patch("/crew")
 async def update_crew(
     payload: UpdateCrewPayload,
-    user: Dict[str, Any] = Depends(require_permission("field:manage_crew")),
+    user: dict[str, Any] = Depends(require_permission("field:manage_crew")),
     db: AsyncSession = Depends(get_db)
 ):
     cid = payload.id
 
     updates = []
-    params: Dict[str, Any] = {"id": cid}
+    params: dict[str, Any] = {"id": cid}
 
     if payload.name is not None:
         params["name"] = payload.name
@@ -189,7 +191,7 @@ async def update_crew(
 @router.delete("/crew")
 async def delete_crew(
     id: int = Query(...),
-    user: Dict[str, Any] = Depends(require_permission("field:manage_crew")),
+    user: dict[str, Any] = Depends(require_permission("field:manage_crew")),
     db: AsyncSession = Depends(get_db)
 ):
     await db.execute(text("DELETE FROM crew_members WHERE id = :id"), {"id": id})
@@ -201,12 +203,12 @@ async def delete_crew(
 @router.get("/photos")
 async def get_photos(
     job_id: int = Query(...),
-    phase: Optional[str] = None,
-    user: Dict[str, Any] = Depends(require_permission("jobs:view")),
+    phase: str | None = None,
+    user: dict[str, Any] = Depends(require_permission("jobs:view")),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = ["job_id = :job_id"]
-    params: Dict[str, Any] = {"job_id": job_id}
+    params: dict[str, Any] = {"job_id": job_id}
 
     if phase and phase != "all":
         params["phase"] = phase
@@ -223,7 +225,7 @@ async def presign_photo_upload(
     phase: str = Query("before"),
     filename: str = Query("photo.jpg"),
     content_type: str = Query("image/jpeg"),
-    user: Dict[str, Any] = Depends(require_permission("photos:upload"))
+    user: dict[str, Any] = Depends(require_permission("photos:upload"))
 ):
     ext = filename.split(".")[-1] if "." in filename else "jpg"
     unique_key = f"jobs/{job_id}/{phase}_{secrets.token_hex(8)}.{ext}"
@@ -243,7 +245,7 @@ async def presign_photo_upload(
 @router.post("/photos")
 async def save_photo(
     payload: SavePhotoPayload,
-    user: Dict[str, Any] = Depends(require_permission("photos:upload")),
+    user: dict[str, Any] = Depends(require_permission("photos:upload")),
     db: AsyncSession = Depends(get_db)
 ):
     job_id = payload.jobId
@@ -289,7 +291,7 @@ async def save_photo(
 @router.delete("/photos")
 async def delete_photo(
     id: int = Query(...),
-    user: Dict[str, Any] = Depends(require_permission("photos:delete")),
+    user: dict[str, Any] = Depends(require_permission("photos:delete")),
     db: AsyncSession = Depends(get_db)
 ):
     await db.execute(text("DELETE FROM job_photos WHERE id = :id"), {"id": id})
@@ -300,13 +302,13 @@ async def delete_photo(
 
 @router.get("/inspections")
 async def get_inspections(
-    lead_id: Optional[int] = None,
-    urgent: Optional[bool] = None,
-    user: Dict[str, Any] = Depends(require_any_permission(["inspections:conduct", "jobs:view", "leads:view"])),
+    lead_id: int | None = None,
+    urgent: bool | None = None,
+    user: dict[str, Any] = Depends(require_any_permission(["inspections:conduct", "jobs:view", "leads:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = []
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
 
     if lead_id:
         params["lead_id"] = lead_id
@@ -352,7 +354,7 @@ async def get_inspections(
 @router.post("/inspections")
 async def create_inspection(
     payload: CreateInspectionPayload,
-    user: Dict[str, Any] = Depends(require_permission("inspections:conduct")),
+    user: dict[str, Any] = Depends(require_permission("inspections:conduct")),
     db: AsyncSession = Depends(get_db)
 ):
     lead_id = payload.leadId
@@ -375,10 +377,9 @@ async def create_inspection(
             score -= 6
     final_score = max(15, min(100, score))
 
-    year = datetime.now(timezone.utc).year
-    count_res = await db.execute(text("SELECT COUNT(*) FROM inspections"))
-    seq = str(int(count_res.scalar() or 0) + 1).zfill(4)
-    inspection_number = f"INSP-{year}-{seq}"
+    from app.core.uow import UnitOfWork
+    from app.shared.numbering import next_document_number
+    inspection_number = await next_document_number(UnitOfWork(db), "inspection")
     access_token = secrets.token_hex(16)
 
     resolved_client_id = None
@@ -392,7 +393,11 @@ async def create_inspection(
         if r and r.client_id: resolved_client_id = int(r.client_id)
 
     findings_json = orjson.dumps(findings).decode("utf-8")
-    ins_date = payload.inspectionDate or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    raw_ins_date = str(payload.inspectionDate or datetime.now(UTC).strftime("%Y-%m-%d")).strip()[:10]
+    try:
+        ins_date = datetime.strptime(raw_ins_date, "%Y-%m-%d").date()
+    except ValueError:
+        ins_date = datetime.now(UTC).date()
 
     stmt = text("""
         INSERT INTO inspections (
@@ -452,7 +457,7 @@ async def create_inspection(
 @router.delete("/inspections")
 async def delete_inspection(
     id: int = Query(...),
-    user: Dict[str, Any] = Depends(require_permission("inspections:conduct")),
+    user: dict[str, Any] = Depends(require_permission("inspections:conduct")),
     db: AsyncSession = Depends(get_db)
 ):
     await db.execute(text("DELETE FROM inspections WHERE id = :id"), {"id": id})
@@ -463,13 +468,13 @@ async def delete_inspection(
 
 @router.get("/warranties")
 async def get_warranties(
-    status: Optional[str] = None,
-    job_id: Optional[int] = None,
-    user: Dict[str, Any] = Depends(require_any_permission(["warranties:issue", "jobs:view"])),
+    status: str | None = None,
+    job_id: int | None = None,
+    user: dict[str, Any] = Depends(require_any_permission(["warranties:issue", "jobs:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     conditions = []
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
 
     if job_id:
         params["job_id"] = job_id
@@ -489,12 +494,20 @@ async def get_warranties(
 
     stmt = text(f"""
         SELECT w.*, 
-               j.job_number, j.customer_name, j.customer_phone, j.customer_email, 
-               j.address, j.city, j.service_type, j.contract_value,
-               e.material_type, e.roof_squares,
+               j.job_number,
+               COALESCE(j.customer_name, c.full_name) as customer_name,
+               COALESCE(j.customer_phone, c.phone) as customer_phone,
+               COALESCE(j.customer_email, c.email) as customer_email,
+               COALESCE(j.address, c.address) as address,
+               COALESCE(j.city, c.city) as city,
+               COALESCE(j.service_type, w.project_title) as service_type,
+               j.contract_value,
+               COALESCE(e.material_type, w.material_subtitle, c.roof_type) as material_type,
+               e.roof_squares,
                COALESCE(w.client_id, j.client_id) as client_id
         FROM warranties w
         LEFT JOIN jobs j ON w.job_id = j.id
+        LEFT JOIN clients c ON COALESCE(w.client_id, j.client_id) = c.id
         LEFT JOIN estimates e ON j.estimate_id = e.id
         {where_clause}
         ORDER BY w.created_at DESC
@@ -524,7 +537,7 @@ async def get_warranties(
 @router.post("/warranties")
 async def create_warranty(
     payload: CreateWarrantyPayload,
-    user: Dict[str, Any] = Depends(require_permission("warranties:issue")),
+    user: dict[str, Any] = Depends(require_permission("warranties:issue")),
     db: AsyncSession = Depends(get_db)
 ):
     job_id = payload.jobId
@@ -535,20 +548,22 @@ async def create_warranty(
         raise HTTPException(status_code=404, detail="Job not found")
     job = dict(job_row._mapping)
 
-    year = datetime.now(timezone.utc).year
-    count_res = await db.execute(text("SELECT COUNT(*) FROM warranties"))
-    seq = str(int(count_res.scalar() or 0) + 1).zfill(4)
-    warranty_number = f"WAR-{year}-{seq}"
+    from app.core.uow import UnitOfWork
+    from app.shared.numbering import next_document_number
+    warranty_number = await next_document_number(UnitOfWork(db), "warranty")
     access_token = secrets.token_hex(16)
 
     start_date = payload.startDate
-    start = datetime.fromisoformat(start_date) if start_date else datetime.now(timezone.utc)
+    try:
+        start = datetime.fromisoformat(str(start_date).replace("Z", "+00:00")) if start_date else datetime.now(UTC)
+    except ValueError:
+        start = datetime.now(UTC)
     years = payload.yearsDuration
 
-    exp_date = (start + timedelta(days=years*365)).strftime("%Y-%m-%d")
-    checkin_6mo = (start + timedelta(days=182)).strftime("%Y-%m-%d")
-    checkin_1yr = (start + timedelta(days=365)).strftime("%Y-%m-%d")
-    start_date_str = start.strftime("%Y-%m-%d")
+    exp_date = (start + timedelta(days=years * 365)).date()
+    checkin_6mo = (start + timedelta(days=182)).date()
+    checkin_1yr = (start + timedelta(days=365)).date()
+    start_date_str = start.date()
 
     coverage = payload.coverageDetails or "Owens Corning Preferred Protection System Warranty (50-Year Non-Prorated TruDefinition Duration Shingles) with Rise Up Roofing 10-Year Workmanship Guarantee. CSLB #1096492."
 
@@ -602,13 +617,13 @@ async def create_warranty(
 @router.patch("/warranties")
 async def update_warranty(
     payload: UpdateWarrantyPayload,
-    user: Dict[str, Any] = Depends(require_permission("warranties:issue")),
+    user: dict[str, Any] = Depends(require_permission("warranties:issue")),
     db: AsyncSession = Depends(get_db)
 ):
     wid = payload.id
 
     updates = []
-    params: Dict[str, Any] = {"id": wid}
+    params: dict[str, Any] = {"id": wid}
 
     if payload.checkin6moCompleted is not None:
         params["c6"] = payload.checkin6moCompleted

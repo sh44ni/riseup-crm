@@ -27,13 +27,14 @@ export interface CrmTask {
   isUpcoming?: boolean;
   assignedTo: string; // e.g. 'Unassigned' | 'Carlos Morales' | 'Dave Miller'
   assignedToUserId?: number;
+  createdByUserId?: number;
   assignedInitials?: string;
   completedAt?: string;
   entityType?: string;
   entityId?: number;
 }
 
-export interface PersonalStickyNote {
+interface PersonalStickyNote {
   id: string;
   title: string;
   content: string;
@@ -50,7 +51,7 @@ export interface PriorityMeta {
   dotColor: string;
 }
 
-export interface TaskCategoryMeta {
+interface TaskCategoryMeta {
   id: TaskCategory;
   label: string;
   pillClass: string;

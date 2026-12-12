@@ -195,10 +195,6 @@ export function CreateTaskModal({
     }
   };
 
-  const handleAssigneeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    handleAssigneeSelect(e.target.value);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -245,11 +241,11 @@ export function CreateTaskModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-[#0B1320] rounded-3xl border border-slate-200 dark:border-white/10 shadow-[0_25px_80px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] my-auto"
+        className="modal-glass-shell modal-spring-enter rounded-3xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] my-auto"
       >
         {/* Header */}
         <div className="shrink-0 p-5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5">
@@ -281,7 +277,7 @@ export function CreateTaskModal({
           {/* Form Scrollable Body */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Dynamic Lead Presets & Search */}
-          <div className="p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40 space-y-2">
+          <div className="modal-inner-tile p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40 space-y-2">
             <div className="flex items-center justify-between">
               <label className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                 <Sparkles size={12} className="text-amber-600 dark:text-amber-400" />
@@ -448,11 +444,14 @@ export function CreateTaskModal({
                 value={assignedToUserId ? String(assignedToUserId) : assignedTo}
                 onChange={handleAssigneeSelect}
                 disabled={isLoadingUsers}
+                searchable
+                searchPlaceholder="Search team members..."
                 options={[
                   { value: 'Unassigned', label: '⚠️ Unassigned' },
                   ...users.map((u) => ({
                     value: String(u.id),
                     label: `${u.name} (${formatRole(u.role)})`,
+                    keywords: u.email,
                   })),
                 ]}
               />
@@ -485,7 +484,7 @@ export function CreateTaskModal({
             <button
               type="submit"
               disabled={!title.trim()}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 text-slate-950 font-black shadow-md shadow-amber-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+              className="btn-alive-sheen px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 text-slate-950 font-black shadow-md shadow-amber-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
             >
               Create Task
             </button>

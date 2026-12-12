@@ -37,7 +37,7 @@ export function PipelineSopBar({
     <div className="p-2 rounded-2xl light-glass-panel glossy-sheen border border-white/85 dark:border-white/10 shadow-xs overflow-x-auto no-scrollbar">
       <div className="flex items-center gap-1.5 min-w-max">
         <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-          <Sparkles size={12} className="text-[#1878B8] dark:text-sky-400" />
+          <Sparkles size={12} className="text-[#087CAE] dark:text-sky-400" />
           <span>SOP Steps:</span>
         </span>
 

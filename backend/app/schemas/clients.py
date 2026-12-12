@@ -6,48 +6,50 @@ and existing homeowner onboarding with pipeline staging and staff attribution.
 """
 
 from datetime import datetime
-from typing import Optional, Dict, Any, List, Union
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, model_validator
 
 
 class CreateClientRequest(BaseModel):
     """
     Standard new client intake payload.
     """
-    full_name: Optional[str] = None
-    fullName: Optional[str] = None
-    name: Optional[str] = None
+    full_name: str | None = None
+    fullName: str | None = None
+    name: str | None = None
 
-    phone: Optional[str] = None
-    email: Optional[str] = None
-    secondary_phone: Optional[str] = None
-    secondaryPhone: Optional[str] = None
+    phone: str | None = None
+    email: str | None = None
+    secondary_phone: str | None = None
+    secondaryPhone: str | None = None
 
-    address: Optional[str] = None
-    city: Optional[str] = "Oceanside"
-    zip: Optional[str] = None
-    zip_code: Optional[str] = None
+    address: str | None = None
+    city: str | None = "Oceanside"
+    state: str | None = "CA"
+    zip: str | None = None
+    zip_code: str | None = None
 
-    property_type: Optional[str] = "Single Family"
-    propertyType: Optional[str] = None
-    roof_type: Optional[str] = "Eagle Concrete Tile"
-    roofType: Optional[str] = None
-    roof_sqf: Optional[int] = 2400
-    roofSqf: Optional[int] = None
-    roof_age: Optional[int] = None
-    roofAge: Optional[int] = None
-    stories: Optional[Union[int, str]] = 1
-    hoa: Optional[bool] = False
+    property_type: str | None = "Single Family"
+    propertyType: str | None = None
+    roof_type: str | None = "Eagle Concrete Tile"
+    roofType: str | None = None
+    roof_sqf: int | None = 2400
+    roofSqf: int | None = None
+    roof_age: int | None = None
+    roofAge: int | None = None
+    stories: int | str | None = 1
+    hoa: bool | None = False
 
-    notes: Optional[str] = None
-    assigned_to_user_id: Optional[int] = None
-    assignedToUserId: Optional[int] = None
-    source_type: Optional[str] = "website"
-    sourceType: Optional[str] = None
-    acquired_by_user_id: Optional[int] = None
-    acquiredByUserId: Optional[int] = None
-    lead_source_detail: Optional[str] = None
-    leadSourceDetail: Optional[str] = None
+    notes: str | None = None
+    assigned_to_user_id: int | None = None
+    assignedToUserId: int | None = None
+    source_type: str | None = "website"
+    sourceType: str | None = None
+    acquired_by_user_id: int | None = None
+    acquiredByUserId: int | None = None
+    lead_source_detail: str | None = None
+    leadSourceDetail: str | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
@@ -72,54 +74,55 @@ class CreateExistingClientRequest(BaseModel):
     Onboard an existing homeowner at any stage of the pipeline with full
     property/roof specs, historical context, contract value, and staff attribution.
     """
-    full_name: Optional[str] = None
-    fullName: Optional[str] = None
-    name: Optional[str] = None
+    full_name: str | None = None
+    fullName: str | None = None
+    name: str | None = None
 
-    phone: Optional[str] = None
-    email: Optional[str] = None
-    secondary_phone: Optional[str] = None
-    secondaryPhone: Optional[str] = None
+    phone: str | None = None
+    email: str | None = None
+    secondary_phone: str | None = None
+    secondaryPhone: str | None = None
 
-    address: Optional[str] = None
-    city: Optional[str] = None
-    zip: Optional[str] = None
-    zip_code: Optional[str] = None
-    zipCode: Optional[str] = None
+    address: str | None = None
+    city: str | None = None
+    state: str | None = "CA"
+    zip: str | None = None
+    zip_code: str | None = None
+    zipCode: str | None = None
 
-    property_type: Optional[str] = None
-    propertyType: Optional[str] = None
-    roof_type: Optional[str] = None
-    roofType: Optional[str] = None
-    roof_sqf: Optional[int] = None
-    roofSqf: Optional[int] = None
-    roof_age: Optional[int] = None
-    roofAge: Optional[int] = None
-    stories: Optional[Union[int, str]] = 1
-    hoa: Optional[bool] = False
+    property_type: str | None = None
+    propertyType: str | None = None
+    roof_type: str | None = None
+    roofType: str | None = None
+    roof_sqf: int | None = None
+    roofSqf: int | None = None
+    roof_age: int | None = None
+    roofAge: int | None = None
+    stories: int | str | None = 1
+    hoa: bool | None = False
 
     # Pipeline & Project Context
-    pipeline_stage: Optional[str] = None
-    pipelineStage: Optional[str] = None
-    service_type: Optional[str] = None
-    serviceType: Optional[str] = None
-    contract_value: Optional[float] = None
-    contractValue: Optional[float] = None
-    estimated_value: Optional[float] = None
-    estimatedValue: Optional[float] = None
-    client_since: Optional[Union[datetime, str]] = None
-    clientSince: Optional[Union[datetime, str]] = None
-    notes: Optional[str] = None
+    pipeline_stage: str | None = None
+    pipelineStage: str | None = None
+    service_type: str | None = None
+    serviceType: str | None = None
+    contract_value: float | None = None
+    contractValue: float | None = None
+    estimated_value: float | None = None
+    estimatedValue: float | None = None
+    client_since: datetime | str | None = None
+    clientSince: datetime | str | None = None
+    notes: str | None = None
 
     # Staff Attribution & Assignment
-    assigned_to_user_id: Optional[int] = None
-    assignedToUserId: Optional[int] = None
-    source_type: Optional[str] = None
-    sourceType: Optional[str] = None
-    acquired_by_user_id: Optional[int] = None
-    acquiredByUserId: Optional[int] = None
-    lead_source_detail: Optional[str] = None
-    leadSourceDetail: Optional[str] = None
+    assigned_to_user_id: int | None = None
+    assignedToUserId: int | None = None
+    source_type: str | None = None
+    sourceType: str | None = None
+    acquired_by_user_id: int | None = None
+    acquiredByUserId: int | None = None
+    lead_source_detail: str | None = None
+    leadSourceDetail: str | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
@@ -153,7 +156,7 @@ class CreateExistingClientRequest(BaseModel):
 
 class ClientResponse(BaseModel):
     ok: bool = True
-    client: Dict[str, Any]
-    lead: Optional[Dict[str, Any]] = None
-    job: Optional[Dict[str, Any]] = None
-    message: Optional[str] = None
+    client: dict[str, Any]
+    lead: dict[str, Any] | None = None
+    job: dict[str, Any] | None = None
+    message: str | None = None

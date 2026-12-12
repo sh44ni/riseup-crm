@@ -42,7 +42,7 @@ import {
   INITIAL_AUDIT_LOGS,
 } from '@/shared/config/company';
 
-export function SettingsPage() {
+function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawQueryTab = searchParams.get('tab');
   // Legacy deep links (`?tab=signatories`) map to the new Company Signature tab.
@@ -221,6 +221,27 @@ export function SettingsPage() {
       setSearchParams({ tab: newTab });
     }
   };
+
+  // Auto-switch settings tab when search query matches tab keywords
+  useEffect(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return;
+    if (['profile', 'password', 'avatar', 'sms', 'phone', 'personal'].some((k) => q.includes(k))) {
+      setActiveTab('profile');
+    } else if (['user', 'team', 'member', 'role', 'permission', 'rbac', 'invite'].some((k) => q.includes(k))) {
+      setActiveTab('users');
+    } else if (canSignature('view') && ['signature', 'signatory', 'contract'].some((k) => q.includes(k))) {
+      setActiveTab('signature');
+    } else if (['company', 'cslb', 'license', 'dba', 'address', 'tax'].some((k) => q.includes(k))) {
+      setActiveTab('company');
+    } else if (['pricing', 'formula', 'estimator', 'margin', 'sqft', 'pitch', 'waste', 'permit'].some((k) => q.includes(k))) {
+      setActiveTab('pricing');
+    } else if (['pipeline', 'stage', 'sla', 'workflow', 'automation', 'lead'].some((k) => q.includes(k))) {
+      setActiveTab('pipeline');
+    } else if (['notification', 'alert', 'email', 'digest', 'webhook'].some((k) => q.includes(k))) {
+      setActiveTab('notifications');
+    }
+  }, [search, canSignature]);
 
   // State Change Triggers
   const handleCompanyChange = (updated: CompanyProfile) => {
@@ -409,7 +430,7 @@ export function SettingsPage() {
               className="h-9 px-3.5 rounded-xl liquid-glass-btn text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:border-sky-400 text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
               title="Export complete configuration JSON snapshot"
             >
-              <Download size={13} className="text-[#1878B8] dark:text-sky-400" />
+              <Download size={13} className="text-[#087CAE] dark:text-sky-400" />
               <span>Export</span>
             </button>
 
@@ -428,7 +449,7 @@ export function SettingsPage() {
               type="button"
               onClick={handleSaveAll}
               disabled={isSaving}
-              className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
+              className="h-9 flex items-center gap-1.5 px-4 rounded-xl bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF] text-white font-bold text-xs shadow-xs hover:shadow-md hover:scale-[1.02] transition-all cursor-pointer"
             >
               {isSaving ? (
                 <>

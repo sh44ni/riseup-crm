@@ -109,7 +109,7 @@ export interface TwoOptionsEstimate {
 export interface WizardStepDef {
   id: string;
   label: string;
-  previewPage: 1 | 2;
+  previewPage: number;
 }
 
 /**
@@ -122,12 +122,16 @@ export interface EstimateTemplateDef {
   pageCount: number;
   description: string;
   steps: WizardStepDef[];
+  templateKey: string;
+  version: number;
+  schemaVersion: number;
+  pages: { number: number; role: string; widthPt: number; heightPt: number }[];
 }
 
 /**
  * Built-in icon for add-ons
  */
-export interface BuiltinIcon {
+interface BuiltinIcon {
   id: string;
   label: string;
   /** inline SVG string */

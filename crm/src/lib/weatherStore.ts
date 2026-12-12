@@ -35,7 +35,7 @@ export const DEFAULT_TEXT_COLORS: WeatherTextColors = {
 };
 
 /** Empty by design: no wallpaper until the user uploads one. */
-export const DEFAULT_WEATHER_CONFIG: WeatherWidgetConfig = {
+const DEFAULT_WEATHER_CONFIG: WeatherWidgetConfig = {
   location: '',
   customImage: '',
   imageOpacity: 95,
@@ -47,7 +47,7 @@ export const DEFAULT_WEATHER_CONFIG: WeatherWidgetConfig = {
 /** Used for the live weather lookup only when the user hasn't chosen a location. */
 export const FALLBACK_WEATHER_LOCATION = 'Oceanside, CA';
 
-export const WEATHER_SLOT = 'weather_widget';
+const WEATHER_SLOT = 'weather_widget';
 
 interface StoredWeather {
   location?: string;
@@ -87,7 +87,7 @@ export function weatherToStored(config: WeatherWidgetConfig): Record<string, unk
 }
 
 const CACHED_DATA_KEY = 'crm_weather_widget_cached_data';
-export function loadCachedWeatherData(): WeatherData {
+function loadCachedWeatherData(): WeatherData {
   if (typeof window === 'undefined') return FALLBACK_WEATHER_DATA;
   try {
     const raw = localStorage.getItem(CACHED_DATA_KEY);
@@ -98,7 +98,7 @@ export function loadCachedWeatherData(): WeatherData {
   }
 }
 
-export function saveCachedWeatherData(data: WeatherData): void {
+function saveCachedWeatherData(data: WeatherData): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(CACHED_DATA_KEY, JSON.stringify(data));

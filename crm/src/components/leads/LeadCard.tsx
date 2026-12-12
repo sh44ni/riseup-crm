@@ -1,3 +1,4 @@
+import { LeadAiReviewBadge } from './LeadAiReviewBadge';
 import React from 'react';
 import { MapPin, Globe, UserCog, UserCheck, Phone, Zap, Mail, RotateCcw } from 'lucide-react';
 import { Lead } from '@/types/leadTypes';
@@ -42,7 +43,7 @@ export function LeadCard({
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-xs shrink-0 shadow-2xs ${
-              isLost ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400' : 'bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] text-white'
+              isLost ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400' : 'bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] text-white'
             }`}
           >
             {lead.name
@@ -54,7 +55,7 @@ export function LeadCard({
           </div>
           <div className="min-w-0">
             <div className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
-              <span>{lead.name}</span>
+              <span>{lead.name}<LeadAiReviewBadge status={lead.aiReviewStatus} reason={lead.aiReviewReason}/></span>
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1">
               <MapPin size={10} className="text-slate-400 shrink-0" />
@@ -173,7 +174,7 @@ export function LeadCard({
           {lead.phone ? (
             <a
               href={getTelUrl(lead.phone)}
-              className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-300 hover:bg-[#1878B8] hover:text-white transition-colors flex items-center justify-center border border-sky-200/60 dark:border-sky-800/60 shadow-2xs"
+              className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-300 hover:bg-[#087CAE] hover:text-white transition-colors flex items-center justify-center border border-sky-200/60 dark:border-sky-800/60 shadow-2xs"
               title="Call"
               aria-label={`Call ${lead.name}`}
             >

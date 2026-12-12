@@ -1,10 +1,14 @@
-import aioboto3
-from typing import Optional, Dict, Any
+import asyncio
+from typing import Any
+
+import boto3
+from botocore.exceptions import BotoCoreError, ClientError
+
 from app.core.config import settings
 
+
 class S3StorageService:
-    def __init__(self):
-        self.session = aioboto3.Session()
+    def __init__(self) -> None:
         self.endpoint_url = settings.S3_ENDPOINT_URL
         self.access_key = settings.S3_ACCESS_KEY
         self.secret_key = settings.S3_SECRET_KEY
@@ -12,8 +16,8 @@ class S3StorageService:
         self.media_bucket = settings.S3_BUCKET_MEDIA
         self.docs_bucket = settings.S3_BUCKET_DOCS
 
-    def get_client(self):
-        return self.session.client(
+    def get_client(self) -> Any:
+        return boto3.client(
             "s3",
             endpoint_url=self.endpoint_url,
             aws_access_key_id=self.access_key,
@@ -32,78 +36,106 @@ class S3StorageService:
 
     async def generate_presigned_upload_url(
         self,
-        object_key: str,
-        content_type: str,
+        object_key: str | None = None,
+        content_type: str = "image/jpeg",
         bucket_type: str = "media",
-        expires_in: int = 900
-    ) -> Dict[str, Any]:
-        """
-        Generates presigned URL for direct browser-to-S3 upload.
-        """
-        bucket = self.get_bucket_name(bucket_type)
-        async with self.get_client() as s3:
-            url = await s3.generate_presigned_url(
-                ClientMethod="put_object",
-                Params={
-                    "Bucket": bucket,
-                    "Key": object_key,
-                    "ContentType": content_type,
-                },
-                ExpiresIn=expires_in,
+        expires_in: int = 900,
+        *,
+        key: str | None = None,
+        bucket: str | None = None,
+    ) -> dict[str, Any]:
+        resolved_key = object_key or key or ""
+        resolved_bucket = bucket or self.get_bucket_name(bucket_type)
+
+        def _sign() -> str:
+            s3 = self.get_client()
+            return str(
+                s3.generate_presigned_url(
+                    ClientMethod="put_object",
+                    Params={
+                        "Bucket": resolved_bucket,
+                        "Key": resolved_key,
+                        "ContentType": content_type,
+                    },
+                    ExpiresIn=expires_in,
+                )
             )
-            return {
-                "upload_url": url,
-                "bucket": bucket,
-                "key": object_key,
-                "public_url": self.get_public_url(object_key, bucket_type),
-                "expires_in": expires_in,
-            }
+
+        url = await asyncio.to_thread(_sign)
+        pub_url = self.get_public_url(resolved_key, bucket_type)
+        return {
+            "url": url,
+            "upload_url": url,
+            "bucket": resolved_bucket,
+            "key": resolved_key,
+            "public_url": pub_url,
+            "expires_in": expires_in,
+        }
 
     async def generate_presigned_download_url(
         self,
         object_key: str,
         bucket_type: str = "docs",
-        expires_in: int = 3600
+        expires_in: int = 3600,
     ) -> str:
-        """
-        Generates presigned URL for secure download of documents or private files.
-        """
         bucket = self.get_bucket_name(bucket_type)
-        async with self.get_client() as s3:
-            return await s3.generate_presigned_url(
-                ClientMethod="get_object",
-                Params={"Bucket": bucket, "Key": object_key},
-                ExpiresIn=expires_in,
+
+        def _sign() -> str:
+            s3 = self.get_client()
+            return str(
+                s3.generate_presigned_url(
+                    ClientMethod="get_object",
+                    Params={"Bucket": bucket, "Key": object_key},
+                    ExpiresIn=expires_in,
+                )
             )
+
+        return await asyncio.to_thread(_sign)
+
+    async def download_bytes(self, object_key: str, bucket_type: str = "media") -> bytes:
+        bucket = self.get_bucket_name(bucket_type)
+
+        def _download() -> bytes:
+            s3 = self.get_client()
+            response = s3.get_object(Bucket=bucket, Key=object_key)
+            return bytes(response["Body"].read())
+
+        return await asyncio.to_thread(_download)
 
     async def upload_bytes(
         self,
         object_key: str,
         data: bytes,
         content_type: str = "application/octet-stream",
-        bucket_type: str = "media"
+        bucket_type: str = "media",
     ) -> str:
-        """
-        Uploads bytes directly to S3.
-        """
         bucket = self.get_bucket_name(bucket_type)
-        async with self.get_client() as s3:
-            await s3.put_object(
+
+        def _upload() -> None:
+            s3 = self.get_client()
+            s3.put_object(
                 Bucket=bucket,
                 Key=object_key,
                 Body=data,
                 ContentType=content_type,
             )
-            return self.get_public_url(object_key, bucket_type)
+
+        await asyncio.to_thread(_upload)
+        return self.get_public_url(object_key, bucket_type)
 
     async def delete_object(self, object_key: str, bucket_type: str = "media") -> bool:
         bucket = self.get_bucket_name(bucket_type)
-        try:
-            async with self.get_client() as s3:
-                await s3.delete_object(Bucket=bucket, Key=object_key)
+
+        def _delete() -> bool:
+            try:
+                s3 = self.get_client()
+                s3.delete_object(Bucket=bucket, Key=object_key)
                 return True
-        except Exception:
-            return False
+            except (BotoCoreError, ClientError, OSError):
+                return False
+
+        return await asyncio.to_thread(_delete)
+
 
 storage = S3StorageService()
 storage_service = storage

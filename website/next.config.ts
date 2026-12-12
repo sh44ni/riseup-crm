@@ -1,15 +1,16 @@
+import fs from "fs";
 import path from "path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   turbopack: {
-    root: path.resolve(__dirname, '..'),
+    root: fs.existsSync(path.join(__dirname, "node_modules/next/package.json"))
+      ? __dirname
+      : path.resolve(__dirname, ".."),
   },
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'media.base44.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
       { protocol: 'https', hostname: 's3-media0.fl.yelpcdn.com' },
       { protocol: 'https', hostname: 's3-media1.fl.yelpcdn.com' },
@@ -31,17 +32,28 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.googletagmanager.com https://www.google-analytics.com https://challenges.cloudflare.com",
+              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''} blob: https://www.googletagmanager.com https://www.google-analytics.com`,
               "worker-src 'self' blob:",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
-              "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob: https://images.unsplash.com https://media.base44.com https://lh3.googleusercontent.com https://s3-media0.fl.yelpcdn.com https://s3-media1.fl.yelpcdn.com https://s3-media2.fl.yelpcdn.com https://cdn.weatherapi.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.tile.openstreetmap.fr https://server.arcgisonline.com https://services.arcgisonline.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://unpkg.com",
-              "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://vitals.vercel-insights.com https://server.arcgisonline.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://challenges.cloudflare.com",
-              "frame-src 'self' https://challenges.cloudflare.com",
-              "frame-ancestors 'none'",
+              "style-src 'self' 'unsafe-inline'",
+              "font-src 'self' data:",
+              "img-src 'self' data: blob: https://lh3.googleusercontent.com https://s3-media0.fl.yelpcdn.com https://s3-media1.fl.yelpcdn.com https://s3-media2.fl.yelpcdn.com https://cdn.weatherapi.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.tile.openstreetmap.fr https://server.arcgisonline.com https://services.arcgisonline.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com",
+              "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://vitals.vercel-insights.com https://server.arcgisonline.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org",
+              "frame-src 'self'",
+              "frame-ancestors 'self'",
               "base-uri 'self'",
               "form-action 'self'",
             ].join('; '),
+          },
+        ],
+      },
+      {
+        source: '/email/:path*',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000',
           },
         ],
       },
@@ -124,19 +136,25 @@ const nextConfig: NextConfig = {
         destination: '/services/deck-builder',
         permanent: true,
       },
+      {
+        source: '/services/gutter-downspout-installation',
+        destination: '/services/gutters',
+        permanent: true,
+      },
     ];
   },
   async rewrites() {
     const fastApiUrl = process.env.FASTAPI_BACKEND_URL || (process.env.USE_FASTAPI === 'true' ? 'http://127.0.0.1:8000' : null);
+    if (process.env.VERCEL_ENV === 'production' && !fastApiUrl) {
+      throw new Error(
+        'FASTAPI_BACKEND_URL must be configured in Vercel production so /api/contact, /api/estimate, and /api/track do not 404.'
+      );
+    }
     if (!fastApiUrl) {
       return [];
     }
     return {
       beforeFiles: [
-        {
-          source: '/api/:path*',
-          destination: `${fastApiUrl}/api/:path*`,
-        },
         {
           source: '/developer',
           destination: `${fastApiUrl}/developer`,
@@ -159,10 +177,14 @@ const nextConfig: NextConfig = {
         },
       ],
       afterFiles: [],
-      fallback: [],
+      fallback: [
+        {
+          source: '/api/:path*',
+          destination: `${fastApiUrl}/api/:path*`,
+        },
+      ],
     };
   },
 };
-
 
 export default nextConfig;

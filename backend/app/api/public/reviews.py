@@ -1,12 +1,14 @@
-from typing import Dict, Any, List, Optional
+from datetime import datetime
+from typing import Any
+
+import orjson
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
-import orjson
-from datetime import datetime
-from app.core.database import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
+from app.core.database import get_db
 
 router = APIRouter(tags=["Public Reviews"])
 
@@ -17,12 +19,12 @@ class ManualReviewPayload(BaseModel):
     customer_name: str
     rating: int = Field(5, ge=1, le=5)
     feedback: str
-    customer_city: Optional[str] = "Oceanside"
-    service_type: Optional[str] = "Roofing & Construction"
-    source: Optional[str] = "google"
-    owner_reply: Optional[str] = None
-    original_time: Optional[str] = None
-    google_review_id: Optional[str] = None
+    customer_city: str | None = "Oceanside"
+    service_type: str | None = "Roofing & Construction"
+    source: str | None = "google"
+    owner_reply: str | None = None
+    original_time: str | None = None
+    google_review_id: str | None = None
 
 @router.get("/api/reviews/public")
 async def get_public_reviews_and_stats(db: AsyncSession = Depends(get_db)):
@@ -40,7 +42,7 @@ async def get_public_reviews_and_stats(db: AsyncSession = Depends(get_db)):
     """)
     rows = (await db.execute(reviews_sql)).mappings().all()
 
-    enriched_reviews: List[Dict[str, Any]] = []
+    enriched_reviews: list[dict[str, Any]] = []
     for r in rows:
         is_yelp = r["source"] == "yelp"
         date_source = r.get("original_time") or r.get("created_at")
@@ -133,8 +135,8 @@ async def get_public_reviews_and_stats(db: AsyncSession = Depends(get_db)):
 @router.post("/api/reviews/manual-import")
 async def manual_import_review_endpoint(
     payload: ManualReviewPayload,
-    authorization: Optional[str] = Header(None),
-    secret: Optional[str] = None,
+    authorization: str | None = Header(None),
+    secret: str | None = None,
     db: AsyncSession = Depends(get_db)
 ):
     """

@@ -93,7 +93,7 @@ export function ProfileSecurityForm() {
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter your current password"
-              className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
+              className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
             />
             <Lock size={14} className="absolute left-3 top-3 text-slate-400 dark:text-slate-500" />
             <button
@@ -116,7 +116,7 @@ export function ProfileSecurityForm() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
+                className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
               />
               <KeyRound size={14} className="absolute left-3 top-3 text-slate-400 dark:text-slate-500" />
               <button
@@ -146,7 +146,7 @@ export function ProfileSecurityForm() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-type new password"
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
               />
               <Lock size={14} className="absolute left-3 top-3 text-slate-400 dark:text-slate-500" />
             </div>
@@ -175,7 +175,7 @@ export function ProfileSecurityForm() {
         <button
           type="submit"
           disabled={isSavingPassword || !currentPassword || !newPassword}
-          className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#1878B8] hover:bg-slate-800 dark:hover:bg-[#14649a] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#087CAE] hover:bg-slate-800 dark:hover:bg-[#14649a] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
         >
           {isSavingPassword ? (
             <>

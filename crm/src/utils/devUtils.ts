@@ -1,4 +1,4 @@
-export const DEV_EMAILS: readonly string[] = [
+const DEV_EMAILS: readonly string[] = [
   'imzeeshankhann@gmail.com',
   'spitz760@gmail.com',
 ];

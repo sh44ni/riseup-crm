@@ -18,7 +18,7 @@ export const INVOICE_ITEM_TYPES: { value: InvoiceItemType; label: string }[] = [
   { value: 'discount', label: 'Discount / Credit' },
 ];
 
-export interface PaymentFieldDef {
+interface PaymentFieldDef {
   label: string;
   placeholder?: string;
   defaultValue?: string;
@@ -86,7 +86,7 @@ export const PAYMENT_METHOD_DEFS: Record<string, PaymentMethodDef> = {
   },
 };
 
-export const PAYMENT_METHOD_OPTIONS: { value: string; label: string }[] = Object.entries(
+const PAYMENT_METHOD_OPTIONS: { value: string; label: string }[] = Object.entries(
   PAYMENT_METHOD_DEFS
 ).map(([value, def]) => ({ value, label: def.label }));
 

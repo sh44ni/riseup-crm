@@ -58,6 +58,7 @@ export const ExistingClientFormSchema = z
     clientSince: z.string(),
     address: z.string(),
     city: z.string(),
+    state: z.string(),
     zip: z.string(),
     propertyType: z.string(),
     roofType: z.string(),

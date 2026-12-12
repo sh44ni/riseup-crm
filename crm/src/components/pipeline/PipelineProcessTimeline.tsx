@@ -91,7 +91,7 @@ export function PipelineProcessTimeline({
 
         {/* Three Outcomes Mandate Callout */}
         <div className="flex items-center gap-2.5 p-2.5 rounded-xl liquid-glass-tile border border-white/90 dark:border-white/10 shadow-2xs">
-          <div className="w-7 h-7 rounded-lg bg-sky-100/90 dark:bg-sky-950/70 text-[#1878B8] dark:text-sky-400 flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-sky-100/90 dark:bg-sky-950/70 text-[#087CAE] dark:text-sky-400 flex items-center justify-center shrink-0">
             <Sparkles size={14} />
           </div>
           <div className="text-xs">
@@ -104,7 +104,7 @@ export function PipelineProcessTimeline({
       </div>
 
       {/* Vertical Interactive SOP Timeline */}
-      <div className="relative pl-6 md:pl-10 space-y-5 before:absolute before:left-3 md:before:left-5 before:top-4 before:bottom-6 before:w-1 before:bg-gradient-to-b before:from-[#1878B8] before:via-sky-400 before:to-emerald-500 before:rounded-full">
+      <div className="relative pl-6 md:pl-10 space-y-5 before:absolute before:left-3 md:before:left-5 before:top-4 before:bottom-6 before:w-1 before:bg-gradient-to-b before:from-[#087CAE] before:via-sky-400 before:to-emerald-500 before:rounded-full">
         {PIPELINE_STAGES.map((stage, idx) => {
           const IconComponent = STEP_ICONS[stage.iconType] || Clock;
           const stageDeals = dealsByStage[stage.id] || [];
@@ -175,8 +175,8 @@ export function PipelineProcessTimeline({
                 </div>
 
                 {/* SOP Playbook Instruction Callout */}
-                <div className="mt-2.5 p-2.5 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-white/80 dark:border-white/10 shadow-2xs flex items-start gap-2">
-                  <div className="mt-0.5 text-[#1878B8] shrink-0">
+                <div className="mt-2.5 p-2.5 rounded-xl modal-inner-tile shadow-2xs flex items-start gap-2">
+                  <div className="mt-0.5 text-[#087CAE] dark:text-sky-400 shrink-0">
                     <Info size={14} />
                   </div>
                   <div className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
@@ -211,11 +211,11 @@ export function PipelineProcessTimeline({
                               <div className="space-y-1.5">
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
-                                    <div className="font-bold text-xs text-[#1F1F1F] dark:text-slate-100 group-hover/card:text-[#1878B8] dark:group-hover/card:text-sky-400 transition-colors leading-snug">
+                                    <div className="font-bold text-xs text-[#1F1F1F] dark:text-slate-100 group-hover/card:text-[#087CAE] dark:group-hover/card:text-sky-400 transition-colors leading-snug">
                                       {deal.name}
                                     </div>
                                     <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                                      <MapPin size={9} className="text-[#1878B8]" />
+                                      <MapPin size={9} className="text-[#087CAE]" />
                                       <span className="truncate">{deal.address}, {deal.city}</span>
                                     </div>
                                   </div>
@@ -266,11 +266,17 @@ export function PipelineProcessTimeline({
                               {/* Footer Action Strip */}
                               <div className="mt-2 pt-2 border-t border-slate-200/50 dark:border-white/10 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
-                                  <img
-                                    src={deal.estimator.avatar}
-                                    alt={deal.estimator.name}
-                                    className="w-4 h-4 rounded-full object-cover border border-white dark:border-slate-800"
-                                  />
+                                  {deal.estimator.avatar ? (
+                                    <img
+                                      src={deal.estimator.avatar}
+                                      alt={deal.estimator.name}
+                                      className="w-4 h-4 rounded-full object-cover border border-white dark:border-slate-800"
+                                    />
+                                  ) : (
+                                    <span className="w-4 h-4 rounded-full bg-sky-600 text-white text-[8px] font-black flex items-center justify-center shrink-0">
+                                      {deal.estimator.name.charAt(0).toUpperCase()}
+                                    </span>
+                                  )}
                                   <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
                                     {deal.estimator.name.split(' ')[0]}
                                   </span>
@@ -280,7 +286,7 @@ export function PipelineProcessTimeline({
                                   {nextStage && (
                                     <button
                                       onClick={() => onAdvanceDeal(deal.id, nextStage)}
-                                      className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-[#0284c7] dark:text-sky-400 hover:bg-[#1878B8] hover:text-white dark:hover:bg-sky-600 dark:border dark:border-sky-500/30 transition-all cursor-pointer"
+                                      className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-[#0284c7] dark:text-sky-400 hover:bg-[#087CAE] hover:text-white dark:hover:bg-sky-600 dark:border dark:border-sky-500/30 transition-all cursor-pointer"
                                       title="Advance to next process step"
                                     >
                                       <span>Next Step</span>
@@ -317,7 +323,7 @@ export function PipelineProcessTimeline({
         <div>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#1878B8] dark:text-sky-400">
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#087CAE] dark:text-sky-400">
               Pipeline Destination Mandate
             </span>
           </div>

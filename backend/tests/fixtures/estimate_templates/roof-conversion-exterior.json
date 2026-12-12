@@ -1,0 +1,608 @@
+{
+  "schemaVersion": 1,
+  "sourceFile": "FEF7456C-983F-404C-9059-991A0B804551.pdf",
+  "sourceSha256": "7968e363ac7052a2f48642ca45223a0bc781ed5b7010153994768cd0c3924b8b",
+  "purpose": "Visual QA only; never used to initialize a new estimate",
+  "proposalData": {
+    "schemaVersion": 1,
+    "templateVersion": 1,
+    "templateId": "roof-conversion-exterior",
+    "proposalDate": "2026-10-07",
+    "client": {
+      "name": "Mark",
+      "property": "739 alta vista",
+      "city": "Vista",
+      "phone": "",
+      "email": "megilpin1@gmail.com",
+      "leadId": "",
+      "clientId": ""
+    },
+    "company": {
+      "name": "Rise Up Roofing & Construction",
+      "address": "2182 S El Camino Real, Suite 202,",
+      "city": "Oceanside, CA 92054",
+      "phone": "(760) 622 - 1230",
+      "email": "marc@riseuprac.com",
+      "website": "www.riseuprac.com",
+      "license": "#1096492",
+      "classifications": "B / C39 / C46",
+      "insurance": "$2,000,000",
+      "creditFee": "3.5% fee"
+    },
+    "content": {
+      "topLine": "ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "serviceArea": "NORTH COUNTY SAN DIEGO",
+      "trust": "LOCAL\nTRUSTED\nPROVEN",
+      "quality": "NORTH COUNTY ROOFS\nSTRONGER COMMUNITIES",
+      "slogan": "Same Home\nStronger Tomorrow",
+      "tagline": "PROTECTING YOUR HOME WITH QUALITY ROOFING SOLUTIONS.",
+      "coverTitleNavy": "COMPLETE ROOF CONVERSION &",
+      "coverTitleBlue": "EXTERIOR UPGRADE PROPOSAL",
+      "coverSubtitle": "ALUMINUM TILE REMOVAL • WOOD SHAKE TEAR-OFF • OWENS CORNING SHINGLE SYSTEM",
+      "optionsBadge": "",
+      "propertyLabel": "PROPERTY:",
+      "cityLabel": "CITY, ZIP:",
+      "clientLabel": "CLIENT:",
+      "emailLabel": "EMAIL:",
+      "dateLabel": "DATE:",
+      "craftsmanship": "EXPERT CRAFTSMANSHIP\nBUILT TO LAST",
+      "materials": "PREMIUM MATERIALS\nSUPERIOR PROTECTION",
+      "trustFooter": "YOUR TRUST\nOUR TOP PRIORITY",
+      "bonded": "BONDED & INSURED",
+      "licenseLabel": "LICENSE",
+      "localBadge": "LOCALLY\nOWNED &\nOPERATED",
+      "rating": "A+",
+      "ratingLabel": "RATING",
+      "preferred": "PREFERRED\nCONTRACTOR",
+      "footer": "NORTH COUNTY SAN DIEGO  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "signature": "Stronger Together",
+      "scopeTitleNavy": "COMPLETE ROOF CONVERSION,",
+      "scopeTitleBlue": "SOLAR PANEL R&R\n& EXTERIOR UPGRADE",
+      "scopePersonalization": "CUSTOMIZED SOLUTIONS FOR {name}'S HOME",
+      "scopeNote": "All pricing areas intentionally left blank for final proposal entry.",
+      "conditionsTitleNavy": "EXISTING",
+      "conditionsTitleBlue": "ROOF",
+      "conditionsSubtitle": "A CLOSER LOOK AT YOUR HOME",
+      "conditionsDescription": "",
+      "findingsTitle": "ROOF INSPECTION FINDINGS",
+      "findings": "The home currently has aluminum tile installed over a wood shake roofing system. This proposal upgrades the roof to a complete Owens Corning shingle roofing system with new plywood decking, solar panel removal and reinstallation, upgraded ventilation, new solar tube tops, and seamless rain gutters.",
+      "findingsCaption": "EXISTING ALUMINUM TILE OVER\nWOOD SHAKE SYSTEM",
+      "projectLocation": "PROJECT LOCATION:",
+      "investment": "INVESTMENT",
+      "originalPrice": "Original Price",
+      "discount": "DISCOUNT",
+      "projectInclusions": "PROJECT INCLUSIONS",
+      "inclusions": "Dump Fees|Materials|Labor & Installation|Project Coordination|Warranty Documentation|Licensed & Insured",
+      "leakCaption": "LEAK AREA CLOSE-UP",
+      "productTitle": "PREMIUM UNDERLAYMENT",
+      "productDescription": "Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+      "legendBlue": "Blue – Roof Conversion Area",
+      "legendRed": "Red – Primary Roofing Scope",
+      "legendYellow": "Yellow – Solar Panel Removal Area",
+      "diagramCaption": "Highlighted areas identify the proposed roofing work area, the primary scope,\nand the solar panels requiring temporary removal for access.",
+      "warrantyTitle": "WARRANTY",
+      "warrantySubtitle": "& PEACE OF MIND",
+      "warrantyIntro": "We stand behind our work. Our roofing systems are installed with premium materials and backed by industry-leading warranties, so you can have confidence for years to come.",
+      "workmanshipYears": "10",
+      "materialYears": "50",
+      "yearLabel": "YEAR",
+      "workmanshipLabel": "WORKMANSHIP\nWARRANTY",
+      "materialLabel": "MATERIAL\nWARRANTY",
+      "workmanshipDescription": "Our commitment to quality, craftsmanship and your peace of mind.",
+      "materialDescription": "Manufacturer warranty on roofing materials, underlayment, and system components.",
+      "warrantyBullets": "Warranty forms provided upon completion|Transferable where applicable (manufacturer terms apply)|Covers approved scope of work as specified|Our team is always here to support you",
+      "paymentTitle": "PAYMENT OPTIONS",
+      "paymentSubtitle": "FLEXIBLE SOLUTIONS TO FIT YOUR NEEDS",
+      "paymentScheduleTitle": "FOUR PROGRESS PAYMENTS",
+      "paymentScheduleSubtitle": "A SIMPLE & TRANSPARENT PROCESS",
+      "financingTitle": "FINANCING AVAILABLE",
+      "financingSubtitle": "AFFORDABLE MONTHLY PAYMENTS",
+      "financingBrand": "Hearth",
+      "financingTagline": "TURN YOUR HOME PLANS\nINTO REALITY",
+      "financingBenefits": "Quick & easy application|Competitive rates|Flexible monthly payments|Get the work you need, when you need it",
+      "paymentMethodsTitle": "WE ACCEPT MULTIPLE PAYMENT METHODS",
+      "paymentMethods": "CASH|CREDIT / DEBIT|CHECK|ZELLE|FINANCING",
+      "credentialsTitle": "OUR CREDENTIALS",
+      "credentialsSubtitle": "LICENSED. INSURED. CERTIFIED. TRUSTED.",
+      "contractorLicenseLabel": "CONTRACTOR LICENSE",
+      "insuranceLabel": "GENERAL LIABILITY INSURANCE",
+      "coverageLabel": "COVERAGE",
+      "insuranceDescription": "For your protection and peace of mind.",
+      "preferredDescription": "We are an Owens Corning Preferred Contractor, trusted for quality, professionalism, and industry-leading roofing systems.",
+      "localDescription": "PROUDLY SERVING\nNORTH COUNTY\nSAN DIEGO",
+      "thankYou": "Thank You",
+      "thankYouDescription": "FOR THE OPPORTUNITY\nTO EARN YOUR BUSINESS.",
+      "warrantySlogan": "Same Home\nStronger Future",
+      "warrantyFooterPeople": "PEOPLE\nYou Can Count On",
+      "warrantyFooterProperty": "PROPERTY\nWe Protect",
+      "warrantyFooterPeace": "PEACE OF MIND\nFor Years to Come",
+      "scopeTitleSuffix": "PROPOSAL",
+      "conditionsTitleSuffix": "CONDITIONS"
+    },
+    "services": [
+      {
+        "id": "decking",
+        "title": "FULL ROOF TEAR-OFF & DECKING",
+        "subtitle": "ALUMINUM TILE + WOOD SHAKE SYSTEM",
+        "bullets": [
+          "Remove existing aluminum roofing materials.",
+          "Remove underlying wood shake roofing system.",
+          "Install new plywood decking.",
+          "Final prep and cleanup."
+        ],
+        "price": 35750,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES FULL TEAR-OFF +\nNEW PLYWOOD DECKING",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-decking",
+        "productSlot": "product-decking"
+      },
+      {
+        "id": "roofing",
+        "title": "OWENS CORNING ROOF SYSTEM & SOLAR PANEL R&R",
+        "subtitle": "UNDERLAYMENT, SHINGLES & PANEL R&R",
+        "bullets": [
+          "Install Owens Corning underlayment.",
+          "Install Owens Corning shingles and related roof components.",
+          "Carefully remove and reinstall solar panels.",
+          "Coordinate proper reconnection/placement."
+        ],
+        "price": 2700,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES\n15 SOLAR PANEL R&R",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-roofing",
+        "productSlot": "product-roofing"
+      },
+      {
+        "id": "ventilation",
+        "title": "VENTILATION, GUTTERS & FINAL DETAILS",
+        "subtitle": "O'HAGIN VENTS, SOLAR TUBE TOPS & GUTTERS",
+        "bullets": [
+          "Install low-profile O'Hagin vents.",
+          "Install new solar tube tops.",
+          "Install custom seamless rain gutters around the home.",
+          "Final cleanup and inspection."
+        ],
+        "price": 2820,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES O'HAGIN VENTS +\nSOLAR TUBE TOPS + GUTTERS",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-ventilation",
+        "productSlot": "product-ventilation"
+      }
+    ],
+    "stages": [],
+    "payments": [
+      {
+        "title": "Due at Signing",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 10,
+        "display": "",
+        "description": "Reserves your spot on our schedule and covers initial project planning and materials ordering."
+      },
+      {
+        "title": "After Removal",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "After Underlayment",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "Due at Completion",
+        "subtitle": "",
+        "kind": "balance",
+        "value": null,
+        "display": "",
+        "description": "Due upon completion of all work, final inspection and your 100% satisfaction."
+      }
+    ],
+    "photos": {
+      "cover-aerial": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-cover-aerial.png",
+        "filename": "cover-aerial.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "warranty-header": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-warranty-header.png",
+        "filename": "warranty-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-1": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-1.png",
+        "filename": "condition-1.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-2": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-2.png",
+        "filename": "condition-2.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-3": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-3.png",
+        "filename": "condition-3.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-4": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-4.png",
+        "filename": "condition-4.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-5": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-5.png",
+        "filename": "condition-5.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-6": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-6.png",
+        "filename": "condition-6.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-7": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-7.png",
+        "filename": "condition-7.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "diagram": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-diagram.png",
+        "filename": "diagram.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "conditions-header": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-conditions-header.png",
+        "filename": "conditions-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "scope-header": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-scope-header.png",
+        "filename": "scope-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "findings": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-findings.png",
+        "filename": "findings.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-decking": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-service-decking.png",
+        "filename": "service-decking.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "product-decking": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-product-decking.png",
+        "filename": "product-decking.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "service-roofing": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-service-roofing.png",
+        "filename": "service-roofing.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "product-roofing": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-product-roofing.png",
+        "filename": "product-roofing.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "service-ventilation": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-service-ventilation.png",
+        "filename": "service-ventilation.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "product-ventilation": {
+        "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-product-ventilation.png",
+        "filename": "product-ventilation.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      }
+    },
+    "captions": {
+      "cover-aerial": "Cover property aerial",
+      "warranty-header": "Warranty header property",
+      "condition-1": "Photo 1",
+      "condition-2": "Photo 2",
+      "condition-3": "Photo 3",
+      "condition-4": "Photo 4",
+      "condition-5": "Photo 5",
+      "condition-6": "Photo 6",
+      "condition-7": "Photo 7",
+      "diagram": "Annotated aerial diagram",
+      "conditions-header": "Conditions header panorama",
+      "scope-header": "Scope header property",
+      "findings": "EXISTING ALUMINUM TILE OVER\nWOOD SHAKE SYSTEM",
+      "service-decking": "Decking service image",
+      "product-decking": "Decking product image",
+      "service-roofing": "Roofing service image",
+      "product-roofing": "Roofing product image",
+      "service-ventilation": "Ventilation service image",
+      "product-ventilation": "Ventilation product image"
+    },
+    "pricingMode": "components",
+    "selectedServiceIds": [],
+    "total": null,
+    "wizardStep": 0,
+    "branding": {}
+  },
+  "photoCrops": {
+    "cover-aerial": {
+      "page": 1,
+      "rect": [
+        210,
+        260,
+        1103,
+        680
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-cover-aerial.png",
+      "reviewed": false
+    },
+    "warranty-header": {
+      "page": 4,
+      "rect": [
+        510,
+        0,
+        855,
+        233
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-warranty-header.png",
+      "reviewed": false
+    },
+    "condition-1": {
+      "page": 3,
+      "rect": [
+        48,
+        392,
+        355,
+        549
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-1.png",
+      "reviewed": false
+    },
+    "condition-2": {
+      "page": 3,
+      "rect": [
+        377,
+        392,
+        726,
+        549
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-2.png",
+      "reviewed": false
+    },
+    "condition-3": {
+      "page": 3,
+      "rect": [
+        748,
+        392,
+        1055,
+        549
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-3.png",
+      "reviewed": false
+    },
+    "condition-4": {
+      "page": 3,
+      "rect": [
+        50,
+        598,
+        265,
+        775
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-4.png",
+      "reviewed": false
+    },
+    "condition-5": {
+      "page": 3,
+      "rect": [
+        839,
+        598,
+        1055,
+        775
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-5.png",
+      "reviewed": false
+    },
+    "condition-6": {
+      "page": 3,
+      "rect": [
+        50,
+        829,
+        265,
+        1018
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-6.png",
+      "reviewed": false
+    },
+    "condition-7": {
+      "page": 3,
+      "rect": [
+        839,
+        829,
+        1055,
+        1018
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-condition-7.png",
+      "reviewed": false
+    },
+    "diagram": {
+      "page": 3,
+      "rect": [
+        283,
+        596,
+        824,
+        1002
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-diagram.png",
+      "reviewed": false
+    },
+    "conditions-header": {
+      "page": 3,
+      "rect": [
+        360,
+        190,
+        1080,
+        290
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-conditions-header.png",
+      "reviewed": false
+    },
+    "scope-header": {
+      "page": 2,
+      "rect": [
+        210,
+        200,
+        1103,
+        450
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-scope-header.png",
+      "reviewed": false
+    },
+    "findings": {
+      "page": 2,
+      "rect": [
+        735,
+        605,
+        1073,
+        701
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-findings.png",
+      "reviewed": false
+    },
+    "service-decking": {
+      "page": 2,
+      "rect": [
+        40,
+        778,
+        375,
+        902
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-service-decking.png",
+      "reviewed": false
+    },
+    "product-decking": {
+      "page": 2,
+      "rect": [
+        46,
+        1025,
+        161,
+        1093
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-product-decking.png",
+      "reviewed": false
+    },
+    "service-roofing": {
+      "page": 2,
+      "rect": [
+        392,
+        778,
+        727,
+        902
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-service-roofing.png",
+      "reviewed": false
+    },
+    "product-roofing": {
+      "page": 2,
+      "rect": [
+        398,
+        1025,
+        513,
+        1093
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-product-roofing.png",
+      "reviewed": false
+    },
+    "service-ventilation": {
+      "page": 2,
+      "rect": [
+        744,
+        778,
+        1079,
+        902
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-service-ventilation.png",
+      "reviewed": false
+    },
+    "product-ventilation": {
+      "page": 2,
+      "rect": [
+        750,
+        1025,
+        865,
+        1093
+      ],
+      "url": "/static/images/estimates/reference/fixture-roof-conversion-exterior-product-ventilation.png",
+      "reviewed": false
+    }
+  }
+}

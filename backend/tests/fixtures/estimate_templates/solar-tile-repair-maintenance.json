@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 1,
+  "sourceFile": "F7FEB147-290C-4E64-A303-5E8EA93D6E57.pdf",
+  "sourceSha256": "79fbe831b9ed99e14984bd6382c6a5c06bbb64c2c7069d20e41ab9eda6f12937",
+  "purpose": "Visual QA only; never used to initialize a new estimate",
+  "proposalData": {
+    "schemaVersion": 1,
+    "templateVersion": 1,
+    "templateId": "solar-tile-repair-maintenance",
+    "proposalDate": "2026-09-28",
+    "client": {
+      "name": "Louie Fonseca",
+      "property": "31839 Rouge Ln",
+      "city": "Menifee, CA 92584",
+      "phone": "",
+      "email": "Fonzyscrazy6@gmail.com",
+      "leadId": "",
+      "clientId": ""
+    },
+    "company": {
+      "name": "Rise Up Roofing & Construction",
+      "address": "2182 S El Camino Real, Suite 202,",
+      "city": "Oceanside, CA 92054",
+      "phone": "(760) 622 - 1230",
+      "email": "marc@riseuprac.com",
+      "website": "www.riseuprac.com",
+      "license": "#1096492",
+      "classifications": "B / C39 / C46",
+      "insurance": "$2,000,000",
+      "creditFee": "3.5% fee"
+    },
+    "content": {
+      "topLine": "ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "serviceArea": "RIVERSIDE COUNTY & SAN DIEGO COUNTY",
+      "trust": "LOCAL\nTRUSTED\nPROVEN",
+      "quality": "NORTH COUNTY ROOFS\nSTRONGER COMMUNITIES",
+      "slogan": "Same Home\nStronger Tomorrow",
+      "tagline": "PROTECTING YOUR HOME WITH QUALITY ROOFING SOLUTIONS.",
+      "coverTitleNavy": "SOLAR PANEL R&R",
+      "coverTitleBlue": "TILE ROOF REPAIR",
+      "coverSubtitle": "",
+      "optionsBadge": "",
+      "propertyLabel": "PROPERTY:",
+      "cityLabel": "CITY, ZIP:",
+      "clientLabel": "CLIENT:",
+      "emailLabel": "EMAIL:",
+      "dateLabel": "DATE:",
+      "craftsmanship": "EXPERT CRAFTSMANSHIP\nBUILT TO LAST",
+      "materials": "PREMIUM MATERIALS\nSUPERIOR PROTECTION",
+      "trustFooter": "YOUR TRUST\nOUR TOP PRIORITY",
+      "bonded": "BONDED & INSURED",
+      "licenseLabel": "LICENSE",
+      "localBadge": "LOCALLY\nOWNED &\nOPERATED",
+      "rating": "A+",
+      "ratingLabel": "RATING",
+      "preferred": "PREFERRED\nCONTRACTOR",
+      "footer": "NORTH COUNTY SAN DIEGO  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "signature": "Stronger Together",
+      "scopeTitleNavy": "ROOF LEAK REPAIR,",
+      "scopeTitleBlue": "SOLAR REMOVAL\n& TILE RELAYMENT",
+      "scopePersonalization": "CUSTOMIZED SOLUTIONS FOR {name}'S HOME",
+      "scopeNote": "All pricing areas intentionally left blank for final proposal entry.",
+      "conditionsTitleNavy": "EXISTING",
+      "conditionsTitleBlue": "ROOF",
+      "conditionsSubtitle": "A CLOSER LOOK AT YOUR HOME",
+      "conditionsDescription": "",
+      "findingsTitle": "ROOF INSPECTION FINDINGS",
+      "findings": "The leak is coming from improperly installed or waterproofed solar mounting brackets. These attachments penetrate the roof tiles and can allow water to get underneath, causing moisture damage to the underlayment and plywood.",
+      "findingsCaption": "SOLAR MOUNTING ATTACHMENT\nSOURCE OF LEAK",
+      "projectLocation": "PROJECT LOCATION:",
+      "investment": "INVESTMENT",
+      "originalPrice": "Original Price",
+      "discount": "DISCOUNT",
+      "projectInclusions": "PROJECT INCLUSIONS",
+      "inclusions": "Dump Fees|Materials|Labor & Installation|Project Coordination|Warranty Documentation|Licensed & Insured",
+      "leakCaption": "LEAK AREA CLOSE-UP",
+      "productTitle": "PREMIUM UNDERLAYMENT",
+      "productDescription": "Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+      "legendBlue": "Blue – Roofing Work Area",
+      "legendRed": "Red – Active Leak Area",
+      "legendYellow": "Yellow – Solar Panel Removal Area",
+      "diagramCaption": "Highlighted areas identify the proposed roofing work area, the active leak location, and the solar panels requiring temporary removal for access.",
+      "warrantyTitle": "WARRANTY",
+      "warrantySubtitle": "& PEACE OF MIND",
+      "warrantyIntro": "We stand behind our work. Our roofing systems are installed with premium materials and backed by industry-leading warranties, so you can have confidence for years to come.",
+      "workmanshipYears": "10",
+      "materialYears": "30",
+      "yearLabel": "YEAR",
+      "workmanshipLabel": "WORKMANSHIP\nWARRANTY",
+      "materialLabel": "MATERIAL\nWARRANTY",
+      "workmanshipDescription": "Our commitment to quality, craftsmanship and your peace of mind.",
+      "materialDescription": "Manufacturer warranty on underlayment and roofing materials.",
+      "warrantyBullets": "Warranty forms provided upon completion|Transferable where applicable (manufacturer terms apply)|Covers approved scope of work as specified|Our team is always here to support you",
+      "paymentTitle": "PAYMENT OPTIONS",
+      "paymentSubtitle": "FLEXIBLE SOLUTIONS TO FIT YOUR NEEDS",
+      "paymentScheduleTitle": "FOUR PROGRESS PAYMENTS",
+      "paymentScheduleSubtitle": "A SIMPLE & TRANSPARENT PROCESS",
+      "financingTitle": "FINANCING AVAILABLE",
+      "financingSubtitle": "AFFORDABLE MONTHLY PAYMENTS",
+      "financingBrand": "Hearth",
+      "financingTagline": "TURN YOUR HOME PLANS\nINTO REALITY",
+      "financingBenefits": "Quick & easy application|Competitive rates|Flexible monthly payments|Get the work you need, when you need it",
+      "paymentMethodsTitle": "WE ACCEPT MULTIPLE PAYMENT METHODS",
+      "paymentMethods": "CASH|CREDIT / DEBIT|CHECK|ZELLE|FINANCING",
+      "credentialsTitle": "OUR CREDENTIALS",
+      "credentialsSubtitle": "LICENSED. INSURED. CERTIFIED. TRUSTED.",
+      "contractorLicenseLabel": "CONTRACTOR LICENSE",
+      "insuranceLabel": "GENERAL LIABILITY INSURANCE",
+      "coverageLabel": "COVERAGE",
+      "insuranceDescription": "For your protection and peace of mind.",
+      "preferredDescription": "We are an Owens Corning Preferred Contractor, trusted for quality, professionalism, and industry-leading roofing systems.",
+      "localDescription": "PROUDLY SERVING\nNORTH COUNTY\nSAN DIEGO",
+      "thankYou": "Thank You",
+      "thankYouDescription": "FOR THE OPPORTUNITY\nTO EARN YOUR BUSINESS.",
+      "warrantySlogan": "Same Home\nStronger Future",
+      "warrantyFooterPeople": "PEOPLE\nYou Can Count On",
+      "warrantyFooterProperty": "PROPERTY\nWe Protect",
+      "warrantyFooterPeace": "PEACE OF MIND\nFor Years to Come",
+      "scopeTitleSuffix": "PROPOSAL",
+      "conditionsTitleSuffix": "CONDITIONS",
+      "coverTitleThird": "PLUS ROOF MAINTENANCE",
+      "coverFooter": "RIVERSIDE COUNTY & SAN DIEGO COUNTY  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION"
+    },
+    "services": [
+      {
+        "id": "maintenance",
+        "title": "ROOF MAINTENANCE",
+        "subtitle": "TILE ROOF SYSTEM",
+        "bullets": [
+          "Inspect all roof vents, flashings & penetrations",
+          "Reseal all existing roof air vents",
+          "Replace up to 15 broken or cracked tiles",
+          "Reposition loose tiles & seal exposed fasteners",
+          "Final inspection & cleanup"
+        ],
+        "price": 750,
+        "originalPrice": null,
+        "priceCaption": "",
+        "badge": "",
+        "allowance": "INCLUDES UP TO\n15 TILES",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-maintenance",
+        "productSlot": "product-maintenance",
+        "bulletNotes": {
+          "2": "(Replacement tiles subject to availability)"
+        }
+      },
+      {
+        "id": "solar",
+        "title": "SOLAR PANEL",
+        "subtitle": "REMOVAL & REINSTALLATION",
+        "bullets": [
+          "Carefully disconnect and remove 9 solar panels",
+          "Remove mounting hardware as needed",
+          "Inspect solar mounting attachments",
+          "Safely stage and protect solar panels",
+          "Reinstall 9 existing solar panels",
+          "Reconnect and verify proper operation"
+        ],
+        "price": 1800,
+        "originalPrice": null,
+        "priceCaption": "9 PANELS × $200 EACH",
+        "badge": "",
+        "allowance": "",
+        "warranty": "2-YEAR\nWORKMANSHIP WARRANTY",
+        "photoSlot": "service-solar",
+        "productSlot": null,
+        "bulletNotes": {}
+      },
+      {
+        "id": "repair",
+        "title": "TILE ROOF LEAK REPAIR",
+        "subtitle": "& RELAYMENT",
+        "bullets": [
+          "Remove tiles in affected area (approx. 3 squares)",
+          "Inspect & replace up to 3 plywood sheets",
+          "Install new double-layer 40-lb underlayment",
+          "Properly waterproof solar mounting penetrations",
+          "Reinstall existing tiles (up to 25 tiles included)",
+          "Final inspection & cleanup"
+        ],
+        "price": 3950,
+        "originalPrice": null,
+        "priceCaption": "3 SQUARES (300 SQ. FT.)",
+        "badge": "",
+        "allowance": "INCLUDES UP TO\n25 TILES",
+        "warranty": "5-YEAR WORKMANSHIP  |  30-YEAR UNDERLAYMENT WARRANTY",
+        "photoSlot": "service-repair",
+        "productSlot": "product-repair",
+        "bulletNotes": {
+          "1": "(Additional plywood $150 per sheet with signed change order)",
+          "4": "(Replacement tiles subject to availability)"
+        },
+        "secondaryProductSlot": "product-repair-plywood",
+        "secondaryAllowance": "INCLUDES UP TO\n3 PLYWOOD SHEETS",
+        "allowanceNote": "Additional plywood $150 per sheet\n(Only with signed change order)"
+      }
+    ],
+    "stages": [],
+    "payments": [
+      {
+        "title": "Due at Signing",
+        "subtitle": "",
+        "kind": "fixed",
+        "value": 1000,
+        "display": "$1,000",
+        "description": "Reserves your spot on our schedule and covers initial project planning and materials ordering."
+      },
+      {
+        "title": "After Removal",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "30%",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "After Underlayment",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "30%",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "Due at Completion",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 30,
+        "display": "30%",
+        "description": "Due upon completion of all work, final inspection and your 100% satisfaction."
+      }
+    ],
+    "photos": {
+      "cover-aerial": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-cover-aerial.png",
+        "filename": "cover-aerial.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "warranty-header": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-warranty-header.png",
+        "filename": "warranty-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-1": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-1.png",
+        "filename": "condition-1.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-2": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-2.png",
+        "filename": "condition-2.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-3": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-3.png",
+        "filename": "condition-3.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-4": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-4.png",
+        "filename": "condition-4.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-5": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-5.png",
+        "filename": "condition-5.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-6": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-6.png",
+        "filename": "condition-6.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "condition-7": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-7.png",
+        "filename": "condition-7.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "diagram": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-diagram.png",
+        "filename": "diagram.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "conditions-header": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-conditions-header.png",
+        "filename": "conditions-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "scope-header": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-scope-header.png",
+        "filename": "scope-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "findings": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-findings.png",
+        "filename": "findings.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-maintenance": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-service-maintenance.png",
+        "filename": "service-maintenance.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "product-maintenance": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-product-maintenance.png",
+        "filename": "product-maintenance.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "service-solar": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-service-solar.png",
+        "filename": "service-solar.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "service-repair": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-service-repair.png",
+        "filename": "service-repair.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "product-repair": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-product-repair.png",
+        "filename": "product-repair.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "appendix": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-appendix.png",
+        "filename": "appendix.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "product-repair-plywood": {
+        "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-product-repair-plywood.png",
+        "filename": "reference-product-repair-plywood.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      }
+    },
+    "captions": {
+      "cover-aerial": "Cover property aerial",
+      "warranty-header": "Warranty header property",
+      "condition-1": "Photo 1",
+      "condition-2": "Photo 2",
+      "condition-3": "Photo 3",
+      "condition-4": "Photo 4",
+      "condition-5": "Photo 5",
+      "condition-6": "Photo 6",
+      "condition-7": "Photo 7",
+      "diagram": "Annotated aerial diagram",
+      "conditions-header": "Conditions header panorama",
+      "scope-header": "Scope header property",
+      "findings": "SOLAR MOUNTING ATTACHMENT\nSOURCE OF LEAK",
+      "service-maintenance": "Maintenance service image",
+      "product-maintenance": "Maintenance product image",
+      "service-solar": "Solar service image",
+      "service-repair": "Repair service image",
+      "product-repair": "Repair product image",
+      "appendix": "Aerial appendix screenshot",
+      "product-repair-plywood": "Plywood allowance product image"
+    },
+    "pricingMode": "components",
+    "selectedServiceIds": [],
+    "total": null,
+    "wizardStep": 0,
+    "branding": {}
+  },
+  "photoCrops": {
+    "cover-aerial": {
+      "page": 1,
+      "rect": [
+        210,
+        260,
+        1103,
+        680
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-cover-aerial.png",
+      "reviewed": false
+    },
+    "warranty-header": {
+      "page": 4,
+      "rect": [
+        510,
+        0,
+        855,
+        233
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-warranty-header.png",
+      "reviewed": false
+    },
+    "condition-1": {
+      "page": 2,
+      "rect": [
+        50,
+        392,
+        357,
+        566
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-1.png",
+      "reviewed": false
+    },
+    "condition-2": {
+      "page": 2,
+      "rect": [
+        391,
+        392,
+        712,
+        566
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-2.png",
+      "reviewed": false
+    },
+    "condition-3": {
+      "page": 2,
+      "rect": [
+        744,
+        392,
+        1051,
+        566
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-3.png",
+      "reviewed": false
+    },
+    "condition-4": {
+      "page": 2,
+      "rect": [
+        50,
+        612,
+        304,
+        791
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-4.png",
+      "reviewed": false
+    },
+    "condition-5": {
+      "page": 2,
+      "rect": [
+        797,
+        612,
+        1051,
+        791
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-5.png",
+      "reviewed": false
+    },
+    "condition-6": {
+      "page": 2,
+      "rect": [
+        50,
+        839,
+        304,
+        1016
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-6.png",
+      "reviewed": false
+    },
+    "condition-7": {
+      "page": 2,
+      "rect": [
+        797,
+        839,
+        1051,
+        1016
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-condition-7.png",
+      "reviewed": false
+    },
+    "diagram": {
+      "page": 2,
+      "rect": [
+        323,
+        612,
+        778,
+        991
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-diagram.png",
+      "reviewed": false
+    },
+    "conditions-header": {
+      "page": 2,
+      "rect": [
+        360,
+        190,
+        1080,
+        290
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-conditions-header.png",
+      "reviewed": false
+    },
+    "scope-header": {
+      "page": 3,
+      "rect": [
+        210,
+        200,
+        1103,
+        450
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-scope-header.png",
+      "reviewed": false
+    },
+    "findings": {
+      "page": 3,
+      "rect": [
+        735,
+        605,
+        1073,
+        701
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-findings.png",
+      "reviewed": false
+    },
+    "service-maintenance": {
+      "page": 3,
+      "rect": [
+        40,
+        778,
+        370,
+        907
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-service-maintenance.png",
+      "reviewed": false
+    },
+    "product-maintenance": {
+      "page": 3,
+      "rect": [
+        50,
+        1053,
+        150,
+        1112
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-product-maintenance.png",
+      "reviewed": false
+    },
+    "service-solar": {
+      "page": 3,
+      "rect": [
+        398,
+        778,
+        709,
+        907
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-service-solar.png",
+      "reviewed": false
+    },
+    "service-repair": {
+      "page": 3,
+      "rect": [
+        734,
+        777,
+        1066,
+        879
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-service-repair.png",
+      "reviewed": false
+    },
+    "product-repair": {
+      "page": 3,
+      "rect": [
+        737,
+        1040,
+        794,
+        1090
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-product-repair.png",
+      "reviewed": false
+    },
+    "appendix": {
+      "page": 5,
+      "rect": [
+        0,
+        348.79,
+        1103,
+        1042.89
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-appendix.png",
+      "reviewed": false
+    },
+    "product-repair-plywood": {
+      "page": 3,
+      "rect": [
+        908,
+        1038,
+        961,
+        1082
+      ],
+      "url": "/static/images/estimates/reference/fixture-solar-tile-repair-maintenance-product-repair-plywood.png",
+      "reviewed": false
+    }
+  }
+}

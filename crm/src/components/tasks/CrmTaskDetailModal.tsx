@@ -17,6 +17,8 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CrmSelect } from '@/components/common/CrmSelect';
 import { CrmDateTimePicker } from '@/components/common/CrmDateTimePicker';
 import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { canDeleteTaskItem, canEditTaskItem, type TaskAuthContext } from '@/utils/taskPermissions';
 
 interface UserItem {
   id: number;
@@ -32,6 +34,7 @@ export interface CrmTaskDetailModalProps {
   onUpdateTask?: (updated: CrmTask) => void;
   onDeleteTask?: (taskId: string) => void;
   onToggleStatus?: (taskId: string) => void;
+  taskAuth?: TaskAuthContext;
 }
 
 function formatRole(role?: string): string {
@@ -56,7 +59,15 @@ export function CrmTaskDetailModal({
   onUpdateTask,
   onDeleteTask,
   onToggleStatus,
+  taskAuth: taskAuthProp,
 }: CrmTaskDetailModalProps) {
+  const { user, isOwner, hasPermission, getScope } = useAuth();
+  const effectiveAuth: TaskAuthContext = taskAuthProp ?? {
+    userId: user?.id,
+    isOwner,
+    hasPermission,
+    getScope,
+  };
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
   const [estimateAmount, setEstimateAmount] = useState<string>('');
@@ -118,8 +129,11 @@ export function CrmTaskDetailModal({
   if (!isOpen || !task) return null;
 
   const isCompleted = status === 'completed';
+  const canEdit = canEditTaskItem(task, effectiveAuth);
+  const canDelete = canDeleteTaskItem(task, effectiveAuth);
 
   const handleToggleCompleted = () => {
+    if (!canEdit) return;
     const nextStatus: TaskStatus = isCompleted ? 'active' : 'completed';
     setStatus(nextStatus);
     if (onToggleStatus) {
@@ -146,7 +160,7 @@ export function CrmTaskDetailModal({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!canEdit || !title.trim()) return;
 
     setIsSaving(true);
     try {
@@ -192,19 +206,24 @@ export function CrmTaskDetailModal({
   };
 
   const handleDelete = () => {
+    if (!canDelete) return;
     setIsConfirmDeleteOpen(true);
   };
 
   const footer = (
     <div className="w-full flex items-center justify-between gap-3">
-      <button
-        type="button"
-        onClick={handleDelete}
-        className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/50 transition-all cursor-pointer hover:border-rose-300 dark:hover:border-rose-700"
-      >
-        <Trash2 size={13} />
-        <span>Delete Task</span>
-      </button>
+      {canDelete ? (
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/50 transition-all cursor-pointer hover:border-rose-300 dark:hover:border-rose-700"
+        >
+          <Trash2 size={13} />
+          <span>Delete Task</span>
+        </button>
+      ) : (
+        <div />
+      )}
 
       <div className="flex items-center gap-2">
         <button
@@ -218,8 +237,9 @@ export function CrmTaskDetailModal({
         <button
           type="button"
           onClick={handleSave}
-          disabled={!title.trim() || isSaving}
-          className="flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] via-[#0284c7] to-[#38bdf8] hover:brightness-105 active:scale-[0.98] text-white text-xs font-black shadow-[0_4px_16px_rgba(24,120,184,0.35)] hover:shadow-[0_6px_22px_rgba(24,120,184,0.45)] transition-all disabled:opacity-50 cursor-pointer"
+          disabled={!canEdit || !title.trim() || isSaving}
+          title={!canEdit ? 'You do not have permission to edit this task' : undefined}
+          className="flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl bg-gradient-to-r from-brand-600 via-sky-600 to-sky-400 hover:brightness-105 active:scale-[0.98] text-white text-xs font-black shadow-[0_4px_16px_rgba(24,120,184,0.35)] hover:shadow-[0_6px_22px_rgba(24,120,184,0.45)] transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} className="stroke-[2.5]" />}
           <span>Save Changes</span>
@@ -240,19 +260,30 @@ export function CrmTaskDetailModal({
         variant: isCompleted ? 'emerald' : 'sky',
       }}
       icon={<CheckSquare size={18} className="stroke-[2.5]" />}
-      iconGradient="from-[#1878B8] to-[#0284c7]"
+      iconGradient="from-brand-600 to-sky-600"
       maxWidth="xl"
       footer={footer}
     >
       <form onSubmit={handleSave} className="space-y-4 text-xs text-slate-800 dark:text-slate-200">
+        {!canEdit && (
+          <div className="px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-white/10 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            Read-only view — you do not have permission to edit this task.
+          </div>
+        )}
+
         {/* Status Toggle Banner */}
-        <div
+        <button
+          type="button"
           onClick={handleToggleCompleted}
-          className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs ${
+          disabled={!canEdit}
+          aria-label={isCompleted ? 'Mark task active' : 'Mark task completed'}
+          className={[
+            'w-full text-left light-glass-card p-3.5 rounded-2xl border transition-all flex items-center justify-between shadow-2xs',
+            canEdit ? 'cursor-pointer' : 'cursor-not-allowed opacity-75',
             isCompleted
               ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/90 dark:hover:bg-emerald-900/40'
-              : 'bg-slate-50/80 dark:bg-white/5 border-slate-200/90 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-sky-50/80 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-700'
-          }`}
+              : 'border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-sky-50/80 dark:hover:bg-sky-950/30 hover:border-sky-300 dark:hover:border-sky-700',
+          ].join(' ')}
         >
           <div className="flex items-center gap-2.5">
             <div
@@ -269,7 +300,11 @@ export function CrmTaskDetailModal({
                 {isCompleted ? 'Marked as Completed' : 'Task Status: Active'}
               </div>
               <div className="text-[10.5px] opacity-75">
-                {isCompleted ? 'Click to mark as active follow-up' : 'Click to mark as completed'}
+                {!canEdit
+                  ? 'Status locked (read-only permission)'
+                  : isCompleted
+                    ? 'Click to mark as active follow-up'
+                    : 'Click to mark as completed'}
               </div>
             </div>
           </div>
@@ -283,12 +318,12 @@ export function CrmTaskDetailModal({
           >
             {isCompleted ? 'Done' : 'Active'}
           </span>
-        </div>
+        </button>
 
         {/* Task Title */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#1878B8] to-[#55C4F5]" />
+            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#087CAE] to-[#5BC3EF]" />
             <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Task Title
             </span>
@@ -298,9 +333,10 @@ export function CrmTaskDetailModal({
           <input
             type="text"
             required
+            disabled={!canEdit}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] focus:ring-3 focus:ring-sky-400/20 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] focus:ring-3 focus:ring-sky-400/20 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs disabled:opacity-70 disabled:cursor-not-allowed"
           />
         </div>
 
@@ -312,10 +348,11 @@ export function CrmTaskDetailModal({
               <User size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
+                disabled={!canEdit}
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
                 placeholder="David Martinez"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] text-xs font-semibold text-slate-900 dark:text-white outline-none shadow-2xs placeholder-slate-400 dark:placeholder-slate-500"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] text-xs font-semibold text-slate-900 dark:text-white outline-none shadow-2xs placeholder-slate-400 dark:placeholder-slate-500 disabled:opacity-70 disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -326,10 +363,11 @@ export function CrmTaskDetailModal({
               <DollarSign size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="number"
+                disabled={!canEdit}
                 value={estimateAmount}
                 onChange={(e) => setEstimateAmount(e.target.value)}
                 placeholder="24850"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] text-xs font-semibold text-slate-900 dark:text-white outline-none shadow-2xs placeholder-slate-400 dark:placeholder-slate-500"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] text-xs font-semibold text-slate-900 dark:text-white outline-none shadow-2xs placeholder-slate-400 dark:placeholder-slate-500 disabled:opacity-70 disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -341,6 +379,7 @@ export function CrmTaskDetailModal({
             <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 block">Priority</label>
             <CrmSelect
               value={priority}
+              disabled={!canEdit}
               onChange={(val) => setPriority(val as TaskPriority)}
               options={[
                 { value: 'urgent', label: '🔴 Urgent' },
@@ -355,6 +394,7 @@ export function CrmTaskDetailModal({
             <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 block">Category</label>
             <CrmSelect
               value={category}
+              disabled={!canEdit}
               onChange={(val) => setCategory(val as TaskCategory)}
               options={[
                 { value: 'rise_up', label: 'Rise Up Operations' },
@@ -374,6 +414,7 @@ export function CrmTaskDetailModal({
             <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 block">Due Date &amp; Time</label>
             <CrmDateTimePicker
               value={dueDateTime}
+              disabled={!canEdit}
               onChange={(val) => {
                 setDueDateTime(val);
                 if (val) {
@@ -395,12 +436,15 @@ export function CrmTaskDetailModal({
             <CrmSelect
               value={assignedToUserId ? String(assignedToUserId) : assignedTo}
               onChange={handleAssigneeSelect}
-              disabled={isLoadingUsers}
+              disabled={!canEdit || isLoadingUsers}
+              searchable
+              searchPlaceholder="Search team members..."
               options={[
                 { value: 'Unassigned', label: '⚠️ Unassigned' },
                 ...users.map((u) => ({
                   value: String(u.id),
                   label: `${u.name} (${formatRole(u.role)})`,
+                  keywords: u.email,
                 })),
               ]}
             />
@@ -412,10 +456,11 @@ export function CrmTaskDetailModal({
           <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 block">Notes &amp; Description</label>
           <textarea
             rows={3}
+            disabled={!canEdit}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add operational notes, customer phone notes, or permit status..."
-            className="w-full p-3 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] focus:ring-3 focus:ring-sky-400/20 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all resize-none shadow-2xs"
+            className="w-full p-3 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] focus:ring-3 focus:ring-sky-400/20 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all resize-none shadow-2xs disabled:opacity-70 disabled:cursor-not-allowed"
           />
         </div>
       </form>

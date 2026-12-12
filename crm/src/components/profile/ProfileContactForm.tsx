@@ -92,7 +92,7 @@ export function ProfileContactForm({ onSuccess }: ProfileContactFormProps) {
   return (
     <form onSubmit={handleSaveProfile} className="space-y-4">
       <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 dark:border-white/10">
-        <div className="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-400 flex items-center justify-center">
+        <div className="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-400 flex items-center justify-center">
           <User size={14} />
         </div>
         <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -124,7 +124,7 @@ export function ProfileContactForm({ onSuccess }: ProfileContactFormProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Sam Martinez"
-              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
+              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
             />
             <User size={14} className="absolute left-3 top-3 text-slate-400 dark:text-slate-500" />
           </div>
@@ -140,7 +140,7 @@ export function ProfileContactForm({ onSuccess }: ProfileContactFormProps) {
               value={phone}
               onChange={handlePhoneChange}
               placeholder="(760) 555-0123"
-              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] focus:ring-2 focus:ring-[#1878B8]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
+              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] focus:ring-2 focus:ring-[#087CAE]/20 font-bold text-slate-900 dark:text-white outline-none shadow-2xs transition-all placeholder-slate-400 dark:placeholder-slate-500"
             />
             <Phone size={14} className="absolute left-3 top-3 text-slate-400 dark:text-slate-500" />
           </div>
@@ -175,7 +175,7 @@ export function ProfileContactForm({ onSuccess }: ProfileContactFormProps) {
         <button
           type="submit"
           disabled={isSavingProfile}
-          className="px-4 py-2 rounded-xl bg-[#1878B8] hover:bg-[#14649a] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 rounded-xl bg-[#087CAE] hover:bg-[#14649a] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
         >
           {isSavingProfile ? (
             <>

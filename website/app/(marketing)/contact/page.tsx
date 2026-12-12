@@ -5,11 +5,11 @@ import { SectionHeading } from '@/components/shared/SectionHeading';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { ContactForm } from '@/components/marketing/ContactForm';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { PHONE_HREF, PHONE_NUMBER, LICENSE_NUMBER } from '@/lib/utils';
+import { PHONE_HREF, PHONE_NUMBER, LICENSE_NUMBER, COMPANY_ADDRESS } from '@/lib/utils';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Contact Us | Free Roofing Estimate',
-  description: 'Request a free roofing estimate from Rise Up Roofing & Construction. Serving San Diego County. Call (760) 622-1230 or fill out our online form.',
+  description: `Contact Rise Up Roofing & Construction at ${COMPANY_ADDRESS}. Free roofing estimates across San Diego, Orange & Riverside Counties. Call (760) 622-1230.`,
   path: '/contact',
 });
 
@@ -65,13 +65,18 @@ export default function ContactPage() {
                 </div>
               </a>
 
-              <div className="flex items-center gap-3.5 text-[var(--text-primary)]">
+              <div className="flex items-start gap-3.5 text-[var(--text-primary)]">
                 <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center flex-shrink-0">
                   <Icon name="map-pin" className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Primary Coverage</p>
-                  <p className="text-sm font-bold text-[var(--text-primary)]">San Diego County &amp; North County Hubs</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Oceanside Office</p>
+                  <address className="not-italic text-sm font-bold text-[var(--text-primary)]">
+                    {COMPANY_ADDRESS}
+                  </address>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    Serving San Diego, Orange &amp; Riverside Counties
+                  </p>
                 </div>
               </div>
 
@@ -81,8 +86,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Operating Hours</p>
-                  <p className="text-sm font-bold text-[var(--text-primary)]">Mon–Fri 7am–6pm, Sat 8am–2pm</p>
-                  <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">24/7 Storm Leak Dispatch</p>
+                  <p className="text-sm font-bold text-[var(--text-primary)]">Open 24 hours</p>
+                  <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">Mon–Sun · 24/7 Dispatch &amp; Estimates</p>
                 </div>
               </div>
             </div>

@@ -59,8 +59,8 @@ export default function HomeownerReviewPage({
         if (data.review.feedback) {
           setFeedback(data.review.feedback);
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to load review request.');
+      } catch (err: unknown) {
+        setError((err instanceof Error ? err.message : '') || 'Failed to load review request.');
       } finally {
         setLoading(false);
       }
@@ -91,8 +91,8 @@ export default function HomeownerReviewPage({
         // Direct to Google Business review link
         window.open('https://g.page/r/riseuproofing/review', '_blank');
       }
-    } catch (err: any) {
-      alert(err.message || 'Error submitting feedback.');
+    } catch (err: unknown) {
+      alert((err instanceof Error ? err.message : '') || 'Error submitting feedback.');
     } finally {
       setSubmitting(false);
     }

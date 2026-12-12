@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-export interface CrmModalBadge {
+interface CrmModalBadge {
   label: string;
   variant?: 'sky' | 'emerald' | 'amber' | 'purple' | 'rose' | 'slate';
 }
@@ -22,7 +22,7 @@ export interface CrmModalProps {
 }
 
 const BADGE_STYLES: Record<string, string> = {
-  sky: 'bg-sky-50 dark:bg-sky-500/20 text-[#0284c7] dark:text-sky-300 border-sky-200/80 dark:border-sky-500/30',
+  sky: 'bg-sky-50 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300 border-sky-200/80 dark:border-sky-500/30',
   emerald: 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30',
   amber: 'bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-500/30',
   purple: 'bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-500/30',
@@ -59,7 +59,7 @@ export function CrmModal({
   subtitle,
   badge,
   icon,
-  iconGradient = 'from-[#1878B8] to-[#0284c7]',
+  iconGradient = 'from-sky-600 to-sky-500',
   maxWidth = 'lg',
   children,
   footer,
@@ -99,7 +99,7 @@ export function CrmModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-md overflow-y-auto modal-backdrop-enter select-none"
     >
       {/* Ambient Caustic Light Orbs */}
       <div className="fixed top-1/4 left-1/3 w-96 h-96 bg-sky-400/20 rounded-full blur-[110px] pointer-events-none" />
@@ -108,7 +108,7 @@ export function CrmModal({
       {/* Main Optical Glass Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full ${maxWidthClass} rounded-[26px] bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-3xl border border-white/95 dark:border-white/12 shadow-[0_25px_90px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.9)_inset] dark:shadow-[0_25px_90px_rgba(0,0,0,0.85)] overflow-hidden my-auto animate-in zoom-in-95 duration-200 flex flex-col text-slate-800 dark:text-slate-100 ${className}`}
+        className={`relative w-full ${maxWidthClass} rounded-[26px] modal-glass-shell modal-spring-enter overflow-hidden my-auto flex flex-col text-slate-800 dark:text-slate-100 ${className}`}
       >
         {/* Specular Top Highlight Bevel */}
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/80 dark:via-white/20 to-transparent" />

@@ -86,7 +86,7 @@ export function ThemeToggleSwitch({
           onClick={(e) => theme !== 'dark' && toggleTheme(e)}
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
             isDark
-              ? 'bg-[#1878B8] text-white shadow-xs scale-100'
+              ? 'bg-[#087CAE] text-white shadow-xs scale-100'
               : 'text-slate-500 hover:text-slate-700 opacity-70 hover:opacity-100'
           }`}
         >
@@ -116,7 +116,7 @@ export function ThemeToggleSwitch({
         aria-hidden="true"
         className={`absolute top-0.5 bottom-0.5 w-6 rounded-full transition-transform duration-300 ease-out flex items-center justify-center pointer-events-none ${
           isDark
-            ? 'translate-x-[30px] bg-gradient-to-tr from-[#1878B8] to-sky-400 text-white shadow-[0_0_12px_rgba(56,189,248,0.6)] border border-sky-300/50'
+            ? 'translate-x-[30px] bg-gradient-to-tr from-[#087CAE] to-sky-400 text-white shadow-[0_0_12px_rgba(56,189,248,0.6)] border border-sky-300/50'
             : 'translate-x-0 bg-gradient-to-tr from-amber-400 to-amber-500 text-white shadow-[0_0_12px_rgba(245,158,11,0.6)] border border-amber-300/60'
         }`}
       >

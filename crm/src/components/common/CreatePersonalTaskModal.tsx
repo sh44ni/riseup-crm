@@ -80,7 +80,7 @@ export function CreatePersonalTaskModal({
         type="button"
         onClick={handleSubmit}
         disabled={!title.trim() || isSubmitting}
-        className="flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] via-[#0284c7] to-[#38bdf8] hover:brightness-105 active:scale-[0.98] text-white text-xs font-black shadow-[0_4px_16px_rgba(24,120,184,0.35)] hover:shadow-[0_6px_22px_rgba(24,120,184,0.45)] transition-all disabled:opacity-50 cursor-pointer"
+        className="btn-alive-sheen flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl bg-gradient-to-r from-[#087CAE] via-[#0284c7] to-[#38bdf8] hover:brightness-105 active:scale-[0.98] text-white text-xs font-black shadow-[0_4px_16px_rgba(24,120,184,0.35)] hover:shadow-[0_6px_22px_rgba(24,120,184,0.45)] transition-all disabled:opacity-50 cursor-pointer"
       >
         <Plus size={14} className="stroke-[3]" />
         <span>{isSubmitting ? 'Saving...' : 'Add Sticky Note'}</span>
@@ -96,7 +96,7 @@ export function CreatePersonalTaskModal({
       subtitle="Individual reminder saved to your personal dashboard dock."
       badge={{ label: 'Personal Scope', variant: 'sky' }}
       icon={<CheckSquare size={18} className="stroke-[2.5]" />}
-      iconGradient="from-[#1878B8] to-[#0284c7]"
+      iconGradient="from-[#087CAE] to-[#0284c7]"
       maxWidth="lg"
       footer={footer}
     >
@@ -106,7 +106,7 @@ export function CreatePersonalTaskModal({
             ======================================================== */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#1878B8] to-[#55C4F5]" />
+            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#087CAE] to-[#5BC3EF]" />
             <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Sticky Note Description
             </span>
@@ -121,7 +121,7 @@ export function CreatePersonalTaskModal({
             placeholder="e.g. Call HOA property manager regarding Vista permit"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#1878B8] focus:ring-3 focus:ring-sky-400/20 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/80 hover:bg-white focus:bg-white dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-slate-900 border border-slate-200/90 dark:border-white/10 focus:border-[#087CAE] focus:ring-3 focus:ring-sky-400/20 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-2xs"
           />
         </div>
 
@@ -185,7 +185,7 @@ export function CreatePersonalTaskModal({
             ======================================================== */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#1878B8] to-purple-500" />
+            <div className="w-1.5 h-3.5 rounded-full bg-gradient-to-b from-[#087CAE] to-purple-500" />
             <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Work Category
             </span>
@@ -222,7 +222,7 @@ export function CreatePersonalTaskModal({
                   onClick={() => setDueDate(chip)}
                   className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer border ${
                     isSelected
-                      ? 'bg-[#1878B8] text-white border-[#1878B8] shadow-xs font-bold scale-105'
+                      ? 'bg-[#087CAE] text-white border-[#087CAE] shadow-xs font-bold scale-105'
                       : 'bg-slate-50/80 hover:bg-white dark:bg-white/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-slate-200/90 dark:border-white/10 shadow-2xs font-semibold'
                   }`}
                 >

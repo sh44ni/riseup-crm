@@ -27,6 +27,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { DealValueBadge } from '@/components/shared/DealValueBadge';
 import { LeadSourceBadge } from '@/components/shared/LeadSourceBadge';
+import {
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 
 interface PipelineListViewProps {
   columns: ColumnData[];
@@ -54,15 +60,17 @@ export function PipelineListView({
   const [editingDealId, setEditingDealId] = useState<string | null>(null);
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
+  const [stateCode, setStateCode] = useState('CA');
   const [zip, setZip] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const handleStartEdit = (deal: EnrichedDeal, e: React.MouseEvent) => {
     e.stopPropagation();
     setEditingDealId(deal.id);
-    setStreet(deal.address || '');
-    setCity(deal.city || 'Oceanside');
-    setZip(deal.zip || '');
+    setStreet(formatStreetAddress(deal.address || ''));
+    setCity(formatCityName(deal.city || 'Oceanside'));
+    setStateCode('CA');
+    setZip(formatZipCode(deal.zip || ''));
   };
 
   const handleCancelEdit = (e?: React.MouseEvent | React.KeyboardEvent) => {
@@ -75,14 +83,16 @@ export function PipelineListView({
     if (isSaving) return;
     setIsSaving(true);
     try {
-      const cleanStreet = street.trim();
-      const cleanCity = city.trim();
-      const cleanZip = zip.trim();
+      const cleanStreet = formatStreetAddress(street);
+      const cleanCity = formatCityName(city) || 'Oceanside';
+      const cleanState = formatStateCode(stateCode) || 'CA';
+      const cleanZip = formatZipCode(zip);
       await leadsApi.updateLead(deal.id, {
         address: cleanStreet,
         city: cleanCity,
+        state: cleanState,
         zip: cleanZip,
-      });
+      } as any);
       queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
       queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() });
@@ -100,7 +110,7 @@ export function PipelineListView({
   // Stage options with counts
   const stageTabs = useMemo(() => {
     return [
-      { id: 'all', title: 'All Stages', count: allDeals.length, accentColor: '#1878B8' },
+      { id: 'all', title: 'All Stages', count: allDeals.length, accentColor: '#087CAE' },
       ...columns.map((c) => ({
         id: c.id,
         title: c.title,
@@ -178,7 +188,7 @@ export function PipelineListView({
     if (sortField !== field) {
       return <ArrowUpDown size={10} className="opacity-40" />;
     }
-    return sortAsc ? <ChevronUp size={11} className="text-[#1878B8]" /> : <ChevronDown size={11} className="text-[#1878B8]" />;
+    return sortAsc ? <ChevronUp size={11} className="text-[#087CAE]" /> : <ChevronDown size={11} className="text-[#087CAE]" />;
   };
 
   return (
@@ -193,7 +203,7 @@ export function PipelineListView({
               onClick={() => setSelectedStage(tab.id)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#55C4F5] text-white shadow-xs scale-[1.02]'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] text-white shadow-xs scale-[1.02]'
                   : 'bg-white/60 dark:bg-slate-900/60 hover:bg-white/90 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-white/80 dark:border-white/10 shadow-2xs'
               }`}
             >
@@ -211,7 +221,7 @@ export function PipelineListView({
       </div>
 
       {/* Main Liquid Glass Table Panel */}
-      <div className="rounded-2xl light-glass-panel border border-white/85 dark:border-white/10 shadow-xs overflow-hidden">
+      <div className="rounded-2xl light-glass-panel glossy-sheen border border-white/85 dark:border-white/10 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -288,7 +298,7 @@ export function PipelineListView({
                     {/* Customer / Homeowner */}
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-[11.5px] text-[#1F1F1F] dark:text-slate-100 group-hover:text-[#1878B8] dark:group-hover:text-[#55C4F5] transition-colors leading-snug">
+                        <span className="font-bold text-[11.5px] text-[#1F1F1F] dark:text-slate-100 group-hover:text-[#087CAE] dark:group-hover:text-[#5BC3EF] transition-colors leading-snug">
                           {deal.name}
                         </span>
                         <LeadSourceBadge dealOrLead={deal} size="xs" />
@@ -342,7 +352,7 @@ export function PipelineListView({
                         <div
                           onClick={(e) => e.stopPropagation()}
                           onMouseDown={(e) => e.stopPropagation()}
-                          className="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-[#1878B8]/40 shadow-md space-y-1 min-w-[200px]"
+                          className="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-[#087CAE]/40 shadow-md space-y-1 min-w-[200px]"
                         >
                           <input
                             type="text"
@@ -350,12 +360,13 @@ export function PipelineListView({
                             value={street}
                             autoFocus
                             onChange={(e) => setStreet(e.target.value)}
+                            onBlur={(e) => setStreet(formatStreetAddress(e.target.value))}
                             onKeyDown={(e) => {
                               e.stopPropagation();
                               if (e.key === 'Enter') handleSave(deal, e);
                               if (e.key === 'Escape') handleCancelEdit(e);
                             }}
-                            className="w-full px-2 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#1878B8]"
+                            className="w-full px-2 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#087CAE]"
                           />
                           <div className="flex items-center gap-1">
                             <input
@@ -363,24 +374,39 @@ export function PipelineListView({
                               placeholder="City"
                               value={city}
                               onChange={(e) => setCity(e.target.value)}
+                              onBlur={(e) => setCity(formatCityName(e.target.value))}
                               onKeyDown={(e) => {
                                 e.stopPropagation();
                                 if (e.key === 'Enter') handleSave(deal, e);
                                 if (e.key === 'Escape') handleCancelEdit(e);
                               }}
-                              className="w-2/3 px-2 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#1878B8]"
+                              className="w-1/2 px-2 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#087CAE]"
+                            />
+                            <input
+                              type="text"
+                              placeholder="State"
+                              value={stateCode}
+                              onChange={(e) => setStateCode(e.target.value)}
+                              onBlur={(e) => setStateCode(formatStateCode(e.target.value) || 'CA')}
+                              onKeyDown={(e) => {
+                                e.stopPropagation();
+                                if (e.key === 'Enter') handleSave(deal, e);
+                                if (e.key === 'Escape') handleCancelEdit(e);
+                              }}
+                              className="w-1/5 px-1.5 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#087CAE]"
                             />
                             <input
                               type="text"
                               placeholder="ZIP"
                               value={zip}
                               onChange={(e) => setZip(e.target.value)}
+                              onBlur={(e) => setZip(formatZipCode(e.target.value))}
                               onKeyDown={(e) => {
                                 e.stopPropagation();
                                 if (e.key === 'Enter') handleSave(deal, e);
                                 if (e.key === 'Escape') handleCancelEdit(e);
                               }}
-                              className="w-1/3 px-2 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#1878B8]"
+                              className="w-[30%] px-2 py-0.5 text-[11px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#087CAE]"
                             />
                           </div>
                           <div className="flex items-center justify-end gap-1 pt-0.5">
@@ -395,7 +421,7 @@ export function PipelineListView({
                               type="button"
                               disabled={isSaving}
                               onClick={(e) => handleSave(deal, e)}
-                              className="px-2 py-0.5 text-[10px] font-bold bg-[#1878B8] hover:bg-[#146399] text-white rounded flex items-center gap-1 shadow-2xs cursor-pointer"
+                              className="px-2 py-0.5 text-[10px] font-bold bg-[#087CAE] hover:bg-[#146399] text-white rounded flex items-center gap-1 shadow-2xs cursor-pointer"
                             >
                               {isSaving ? <Loader2 size={9} className="animate-spin" /> : <Check size={9} />}
                               <span>Save</span>
@@ -408,9 +434,9 @@ export function PipelineListView({
                             <div
                               onClick={(e) => handleStartEdit(deal, e)}
                               title="Click to edit address in Client 360"
-                              className="flex items-center gap-1 text-[11px] font-medium hover:text-[#1878B8] dark:hover:text-[#55C4F5] cursor-pointer group/loc transition-colors"
+                              className="flex items-center gap-1 text-[11px] font-medium hover:text-[#087CAE] dark:hover:text-[#5BC3EF] cursor-pointer group/loc transition-colors"
                             >
-                              <MapPin size={10} className="text-[#1878B8] shrink-0" />
+                              <MapPin size={10} className="text-[#087CAE] shrink-0" />
                               <span>{deal.location}</span>
                               <Pencil size={9} className="text-slate-400 opacity-0 group-hover/loc:opacity-100 ml-0.5 transition-opacity" />
                             </div>
@@ -509,7 +535,7 @@ export function PipelineListView({
             {selectedStage !== 'all' && (
               <button
                 onClick={() => setSelectedStage('all')}
-                className="text-[10px] font-bold text-[#1878B8] hover:underline cursor-pointer"
+                className="text-[10px] font-bold text-[#087CAE] hover:underline cursor-pointer"
               >
                 Reset Stage Filter
               </button>

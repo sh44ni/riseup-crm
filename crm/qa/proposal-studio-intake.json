@@ -1,0 +1,384 @@
+{
+  "documentType": "composed-proposal",
+  "schemaVersion": 1,
+  "id": "11324fbc-f907-4e90-b292-787deebad99d",
+  "revision": 1,
+  "status": "draft",
+  "currency": "USD",
+  "title": "Synthetic Roofing Proposal",
+  "subtitle": "",
+  "summary": "",
+  "customer": {
+    "clientId": null,
+    "leadId": null,
+    "name": "Synthetic Customer",
+    "email": "",
+    "phone": ""
+  },
+  "property": {
+    "address": "Example Property",
+    "city": "",
+    "postalCode": ""
+  },
+  "brand": {
+    "id": "riseup",
+    "version": 1,
+    "assets": [
+      {
+        "role": "logo_light",
+        "storageKey": "branding/riseup-v1/riseupbranding-basickit-01.svg",
+        "sha256": "82f331792b3a11b9590a488a0b34a6d5e5be9d23527a2528c9bfa3381ece9d8c"
+      },
+      {
+        "role": "logo_dark",
+        "storageKey": "branding/riseup-v1/riseupbranding-basickit-02.svg",
+        "sha256": "720b716a1c427b5908c08991065020095b6d420b661142f5f433654ffdf7ca09"
+      },
+      {
+        "role": "mark",
+        "storageKey": "branding/riseup-v1/riseupbranding-basickit-03.svg",
+        "sha256": "6cf877470bf939b3337796d782cada9c6b89ca639f508fd63ea04962b432ccb3"
+      }
+    ],
+    "colors": {
+      "ink": "#1F1F1F",
+      "sky": "#5BC3EF",
+      "sun": "#F8C512",
+      "roof": "#E63A2E",
+      "paper": "#FFFFFF"
+    }
+  },
+  "company": {
+    "version": 1,
+    "name": "RiseUp Roofing & Construction Inc.",
+    "address": "",
+    "phone": "",
+    "email": "",
+    "licenseNumbers": [],
+    "credentials": [],
+    "approved": false
+  },
+  "findings": [],
+  "services": [
+    {
+      "id": "repair",
+      "catalog": null,
+      "title": "Roof Repair",
+      "scope": [
+        {
+          "id": "repair-scope",
+          "text": "Remove cracked tiles, replace underlayment in the confirmed repair area and reinstall serviceable tiles."
+        }
+      ],
+      "pricingModel": "fixed",
+      "quantity": null,
+      "unit": "",
+      "unitPriceCents": null,
+      "fixedPriceCents": 75000,
+      "discount": null,
+      "warrantyIds": [],
+      "noWarrantyConfirmed": true,
+      "materials": [],
+      "inclusions": [],
+      "exclusions": [],
+      "confirmed": false,
+      "locked": false,
+      "requiredInputs": [],
+      "inputs": {}
+    },
+    {
+      "id": "maintenance",
+      "catalog": null,
+      "title": "Maintenance",
+      "scope": [
+        {
+          "id": "maintenance-scope",
+          "text": "Inspect flashings and reseal agreed penetrations."
+        }
+      ],
+      "pricingModel": "fixed",
+      "quantity": null,
+      "unit": "",
+      "unitPriceCents": null,
+      "fixedPriceCents": 95000,
+      "discount": null,
+      "warrantyIds": [],
+      "noWarrantyConfirmed": true,
+      "materials": [],
+      "inclusions": [],
+      "exclusions": [],
+      "confirmed": false,
+      "locked": false,
+      "requiredInputs": [],
+      "inputs": {}
+    },
+    {
+      "id": "solar",
+      "catalog": null,
+      "title": "Solar Removal and Reinstallation",
+      "scope": [
+        {
+          "id": "solar-scope",
+          "text": "Disconnect and protect the panels, then reinstall them and verify operation."
+        }
+      ],
+      "pricingModel": "per_unit",
+      "quantity": "9",
+      "unit": "panel",
+      "unitPriceCents": 20000,
+      "fixedPriceCents": null,
+      "discount": null,
+      "warrantyIds": [],
+      "noWarrantyConfirmed": true,
+      "materials": [],
+      "inclusions": [],
+      "exclusions": [],
+      "confirmed": false,
+      "locked": false,
+      "requiredInputs": [],
+      "inputs": {}
+    }
+  ],
+  "offers": [
+    {
+      "id": "base",
+      "title": "Base",
+      "serviceIds": [
+        "repair",
+        "maintenance"
+      ],
+      "optionalServiceIds": [],
+      "pricingBasis": "sum_services",
+      "packagePriceCents": null,
+      "discount": null,
+      "taxBasisPoints": 0
+    },
+    {
+      "id": "complete",
+      "title": "Complete",
+      "serviceIds": [
+        "repair",
+        "maintenance",
+        "solar"
+      ],
+      "optionalServiceIds": [],
+      "pricingBasis": "package",
+      "packagePriceCents": 290000,
+      "discount": null,
+      "taxBasisPoints": 0
+    }
+  ],
+  "selection": {
+    "offerId": "base",
+    "addonServiceIds": []
+  },
+  "warranties": [],
+  "paymentSchedule": {
+    "policy": null,
+    "approved": false,
+    "milestones": [
+      {
+        "id": "deposit",
+        "title": "Deposit",
+        "trigger": "At signing",
+        "kind": "percent",
+        "amountCents": null,
+        "basisPoints": 2000
+      },
+      {
+        "id": "balance",
+        "title": "Remaining Balance",
+        "trigger": "After final completion",
+        "kind": "balance",
+        "amountCents": null,
+        "basisPoints": null
+      }
+    ]
+  },
+  "financingNotes": [],
+  "assets": [],
+  "placements": [],
+  "annotations": [],
+  "pages": [
+    {
+      "id": "auto-3fa405a8301ace34d11c",
+      "category": "cover",
+      "layout": {
+        "id": "cover.branded",
+        "version": 1
+      },
+      "title": "",
+      "serviceIds": [],
+      "serviceScopeIds": {},
+      "serviceMaterialIds": {},
+      "serviceInclusionIds": {},
+      "serviceExclusionIds": {},
+      "serviceImagePlacementIds": {},
+      "offerIds": [],
+      "offerServiceIds": {},
+      "findingIds": [],
+      "warrantyIds": [],
+      "warrantyTermIds": {},
+      "paymentIds": [],
+      "placementIds": [],
+      "annotationIds": [],
+      "financingNoteIds": [],
+      "showFinancing": false,
+      "showSummary": true,
+      "summaryRange": null,
+      "hidden": false,
+      "locked": false,
+      "overrideReason": ""
+    },
+    {
+      "id": "auto-a4ab37a7846a0d6462e3",
+      "category": "scope",
+      "layout": {
+        "id": "scope.three-column",
+        "version": 1
+      },
+      "title": "",
+      "serviceIds": [
+        "repair",
+        "maintenance",
+        "solar"
+      ],
+      "serviceScopeIds": {},
+      "serviceMaterialIds": {},
+      "serviceInclusionIds": {},
+      "serviceExclusionIds": {},
+      "serviceImagePlacementIds": {},
+      "offerIds": [],
+      "offerServiceIds": {},
+      "findingIds": [],
+      "warrantyIds": [],
+      "warrantyTermIds": {},
+      "paymentIds": [],
+      "placementIds": [],
+      "annotationIds": [],
+      "financingNoteIds": [],
+      "showFinancing": false,
+      "showSummary": false,
+      "summaryRange": null,
+      "hidden": false,
+      "locked": false,
+      "overrideReason": ""
+    },
+    {
+      "id": "auto-7c07b12403f86f9b2a6e",
+      "category": "pricing",
+      "layout": {
+        "id": "pricing.offers",
+        "version": 1
+      },
+      "title": "",
+      "serviceIds": [],
+      "serviceScopeIds": {},
+      "serviceMaterialIds": {},
+      "serviceInclusionIds": {},
+      "serviceExclusionIds": {},
+      "serviceImagePlacementIds": {},
+      "offerIds": [
+        "base",
+        "complete"
+      ],
+      "offerServiceIds": {},
+      "findingIds": [],
+      "warrantyIds": [],
+      "warrantyTermIds": {},
+      "paymentIds": [],
+      "placementIds": [],
+      "annotationIds": [],
+      "financingNoteIds": [],
+      "showFinancing": false,
+      "showSummary": false,
+      "summaryRange": null,
+      "hidden": false,
+      "locked": false,
+      "overrideReason": ""
+    },
+    {
+      "id": "auto-8100d0c5924373fefaf6",
+      "category": "payments",
+      "layout": {
+        "id": "payments.extended",
+        "version": 1
+      },
+      "title": "",
+      "serviceIds": [],
+      "serviceScopeIds": {},
+      "serviceMaterialIds": {},
+      "serviceInclusionIds": {},
+      "serviceExclusionIds": {},
+      "serviceImagePlacementIds": {},
+      "offerIds": [],
+      "offerServiceIds": {},
+      "findingIds": [],
+      "warrantyIds": [],
+      "warrantyTermIds": {},
+      "paymentIds": [
+        "deposit",
+        "balance"
+      ],
+      "placementIds": [],
+      "annotationIds": [],
+      "financingNoteIds": [],
+      "showFinancing": false,
+      "showSummary": false,
+      "summaryRange": null,
+      "hidden": false,
+      "locked": false,
+      "overrideReason": ""
+    }
+  ],
+  "pendingReview": [
+    {
+      "id": "review-identity",
+      "target": "identity",
+      "targetId": null,
+      "message": "Review the customer and property identity"
+    },
+    {
+      "id": "review-project",
+      "target": "project",
+      "targetId": null,
+      "message": "Review the proposed project wording"
+    },
+    {
+      "id": "review-service-a1a14ff4aab4f1d3efbe",
+      "target": "service",
+      "targetId": "repair",
+      "message": "Review the service warranty selection"
+    },
+    {
+      "id": "review-service-8589c63b0943a62bfda9",
+      "target": "service",
+      "targetId": "maintenance",
+      "message": "Review the service warranty selection"
+    },
+    {
+      "id": "review-service-2bfbc118abcafe8c53ee",
+      "target": "service",
+      "targetId": "solar",
+      "message": "Review the service warranty selection"
+    },
+    {
+      "id": "review-offer-eebbf6457e46a7f63acd",
+      "target": "offer",
+      "targetId": "complete",
+      "message": "Review this offer and its inclusion/alternative structure"
+    },
+    {
+      "id": "review-offer-cae662172fd450bb0cd7",
+      "target": "offer",
+      "targetId": "base",
+      "message": "Review the selected offer and upgrades"
+    },
+    {
+      "id": "review-payments",
+      "target": "payments",
+      "targetId": null,
+      "message": "Review the payment schedule and due triggers"
+    }
+  ]
+}

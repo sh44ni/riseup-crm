@@ -1,5 +1,6 @@
 import React from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { loginRedirect } from '@/lib/authRedirect';
 import { ShieldAlert, ArrowLeft, Lock, Home } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -12,12 +13,13 @@ interface PermissionRouteProps {
 export function PermissionRoute({ permission, scope, children }: PermissionRouteProps) {
   const { user, hasPermission, isOwner, isLoading, isHydrating } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   if (isLoading || isHydrating) {
     return (
       <div className="min-h-screen bg-[#070B12] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-full border-2 border-[#1878B8] border-t-transparent animate-spin" />
+          <div className="w-10 h-10 rounded-full border-2 border-[#087CAE] border-t-transparent animate-spin" />
           <div className="text-xs font-semibold text-slate-400">Loading Rise Up CRM...</div>
         </div>
       </div>
@@ -25,7 +27,7 @@ export function PermissionRoute({ permission, scope, children }: PermissionRoute
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginRedirect(location.pathname, location.search, location.hash)} replace />;
   }
 
   const allowed = isOwner || hasPermission(permission, scope);
@@ -66,7 +68,7 @@ export function PermissionRoute({ permission, scope, children }: PermissionRoute
             </button>
             <button
               onClick={() => navigate('/')}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] hover:opacity-95 transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#087CAE] via-sky-500 to-[#5BC3EF] hover:opacity-95 transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
             >
               <Home size={14} />
               <span>Dashboard</span>

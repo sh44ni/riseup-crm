@@ -77,7 +77,7 @@ export interface TeamOperationEvent {
   foremanPhone?: string;
 }
 
-export type DispatchEvent = TeamOperationEvent;
+type DispatchEvent = TeamOperationEvent;
 
 export interface CalendarStats {
   activeTeamMembers: number;
@@ -112,9 +112,9 @@ export interface TeamMemberResource {
 }
 
 /** @deprecated Transitioned to TeamMemberResource */
-export type CrewResource = TeamMemberResource;
+type CrewResource = TeamMemberResource;
 
-export interface WeatherCityInfo {
+interface WeatherCityInfo {
   city: string;
   tempF: number;
   condition: string;

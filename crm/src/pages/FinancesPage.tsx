@@ -33,6 +33,16 @@ export function FinancesPage() {
     { id: 'INV-307', client: 'Gregory Stone', amount: 19500, type: 'Final Completion', status: 'Paid', date: 'Mar 08, 2026' },
   ];
 
+  const q = search.trim().toLowerCase();
+  const filteredInvoices = INVOICES.filter(
+    (inv) =>
+      !q ||
+      inv.id.toLowerCase().includes(q) ||
+      inv.client.toLowerCase().includes(q) ||
+      inv.type.toLowerCase().includes(q) ||
+      inv.status.toLowerCase().includes(q)
+  );
+
   return (
     <div className="space-y-6 w-full select-none pb-16">
       <CrmPageHero
@@ -45,12 +55,12 @@ export function FinancesPage() {
         onSearchClear={() => setSearch('')}
         searchPlaceholder="Search invoices, progress draws, clients..."
         bottomRightBadges={
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>MTD Revenue: $112,400</span>
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 shadow-2xs">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50/90 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 shadow-2xs">
               <span>Avg Margin: 41.8%</span>
             </span>
           </div>
@@ -102,7 +112,7 @@ export function FinancesPage() {
           label="Average Gross Margin"
           value={finances?.realizedMarginPct != null ? `${finances.realizedMarginPct}%` : '—'}
           icon={FileCheck}
-          iconGradient="from-[#1878B8] to-[#55C4F5]"
+          iconGradient="from-[#087CAE] to-[#5BC3EF]"
           color="#0284c7"
           hoverBorderColor="hover:border-sky-400"
           blurColor="bg-sky-400/15 group-hover:bg-sky-400/25"
@@ -116,7 +126,7 @@ export function FinancesPage() {
         />
       </div>
 
-      <div className="light-glass-panel border border-white/80 dark:border-white/10 rounded-3xl overflow-hidden shadow-xl">
+      <div className="light-glass-panel glossy-sheen border border-white/80 dark:border-white/10 rounded-3xl overflow-hidden shadow-xl">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50/90 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400 font-bold">
             <tr>
@@ -129,7 +139,7 @@ export function FinancesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-            {INVOICES.map((inv) => (
+            {filteredInvoices.map((inv) => (
               <tr key={inv.id} className="hover:bg-slate-50/80 dark:hover:bg-white/5 transition-colors">
                 <td className="px-6 py-4 font-bold text-[#0284C7] dark:text-sky-400">{inv.id}</td>
                 <td className="px-6 py-4 font-semibold text-slate-900 dark:text-white">{inv.client}</td>

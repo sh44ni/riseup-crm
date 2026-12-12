@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "concrete-tile-leak-repair",
+      "source": "418DCBD4-6F96-4AC8-B34C-AD38ABD37510.pdf",
+      "sha256": "bda5e421c09e3806298d302b2ec483f6bf6fc25874feefbb357b9423c57ed45e",
+      "pages": [
+        {
+          "number": 1,
+          "role": "cover",
+          "widthPt": 827.25,
+          "heightPt": 1069.5,
+          "fonts": [
+            "AAAAAA+CanvaSans-Bold"
+          ],
+          "extractableText": "carlsbad\n1613 Frazier Ave Carlsbad\nJeff Hanser\njhansercrac@smart.com\n10/13/2026\n",
+          "images": [
+            {
+              "width": 1103,
+              "height": 1426
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "role": "repair-scope",
+          "widthPt": 827.25,
+          "heightPt": 1069.5,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1103,
+              "height": 1426
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "role": "warranty-payments",
+          "widthPt": 827.25,
+          "heightPt": 1069.5,
+          "fonts": [
+            "AAAAAA+CanvaSans-BoldItalic"
+          ],
+          "extractableText": "10%\n45%\n45%\n",
+          "images": [
+            {
+              "width": 1103,
+              "height": 1426
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gutters-fascia-maintenance",
+      "source": "69B6CDCC-ABEA-4088-BBD3-43226FB277A6.pdf",
+      "sha256": "97c1e60618353b3fb671149fb036ee8e7f194d2590d3440abfd6d7db86c59e3a",
+      "pages": [
+        {
+          "number": 1,
+          "role": "cover",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1103,
+              "height": 1426
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "role": "four-options",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 993,
+              "height": 1284
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "role": "conditions-eight",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 993,
+              "height": 1284
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "role": "warranty-payments",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 993,
+              "height": 1284
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "solar-tile-repair-maintenance",
+      "source": "F7FEB147-290C-4E64-A303-5E8EA93D6E57.pdf",
+      "sha256": "79fbe831b9ed99e14984bd6382c6a5c06bbb64c2c7069d20e41ab9eda6f12937",
+      "pages": [
+        {
+          "number": 1,
+          "role": "cover",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1160,
+              "height": 1500
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "role": "conditions-diagram",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1160,
+              "height": 1500
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "role": "three-services",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1160,
+              "height": 1500
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "role": "warranty-payments",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1160,
+              "height": 1500
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "role": "aerial-appendix",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 1163,
+              "height": 733
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roof-conversion-exterior",
+      "source": "FEF7456C-983F-404C-9059-991A0B804551.pdf",
+      "sha256": "7968e363ac7052a2f48642ca45223a0bc781ed5b7010153994768cd0c3924b8b",
+      "pages": [
+        {
+          "number": 1,
+          "role": "cover",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [
+            "AAAAAA+CanvaSans-Regular",
+            "BAAAAA+CanvaSans-Bold"
+          ],
+          "extractableText": "739 alta vista \n739 alta vista\n",
+          "images": [
+            {
+              "width": 1103,
+              "height": 1426
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "role": "three-services",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [
+            "AAAAAA+CanvaSans-Bold"
+          ],
+          "extractableText": "vista\n",
+          "images": [
+            {
+              "width": 993,
+              "height": 1284
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "role": "conditions-diagram",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 993,
+              "height": 1284
+            },
+            {
+              "width": 438,
+              "height": 324
+            },
+            {
+              "width": 807,
+              "height": 605
+            },
+            {
+              "width": 807,
+              "height": 605
+            },
+            {
+              "width": 380,
+              "height": 285
+            },
+            {
+              "width": 807,
+              "height": 605
+            },
+            {
+              "width": 404,
+              "height": 303
+            },
+            {
+              "width": 807,
+              "height": 605
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "role": "warranty-payments",
+          "widthPt": 612.0,
+          "heightPt": 792.0,
+          "fonts": [],
+          "extractableText": "",
+          "images": [
+            {
+              "width": 993,
+              "height": 1284
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

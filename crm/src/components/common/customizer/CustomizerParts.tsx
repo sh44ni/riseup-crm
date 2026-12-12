@@ -13,7 +13,7 @@ export function CustomizerSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="p-4 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 space-y-4">
+    <section className="p-4 rounded-2xl modal-inner-tile space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{title}</h3>
@@ -49,7 +49,7 @@ export function SliderField({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
         <span className="font-semibold text-slate-700 dark:text-slate-300">{label}</span>
-        <span className="font-mono text-[#1878B8] dark:text-sky-400 font-bold">
+        <span className="font-mono text-sky-600 dark:text-sky-400 font-bold">
           {value}
           {unit}
         </span>
@@ -62,7 +62,7 @@ export function SliderField({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#1878B8] dark:accent-sky-400 cursor-pointer"
+        className="w-full accent-sky-600 dark:accent-sky-400 cursor-pointer"
       />
       {hint && (
         <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-500">
@@ -93,7 +93,7 @@ export function ToggleField({
       </div>
       <span className="relative inline-flex items-center shrink-0 mt-0.5">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="sr-only peer" aria-label={label} />
-        <span className="w-11 h-6 bg-slate-300 dark:bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1878B8] dark:peer-checked:bg-sky-500" />
+        <span className="w-11 h-6 bg-slate-300 dark:bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600 dark:peer-checked:bg-sky-500" />
       </span>
     </label>
   );
@@ -125,7 +125,7 @@ export function CustomizerTabs<T extends string>({
           onClick={() => onChange(t.id)}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
             active === t.id
-              ? 'border-[#1878B8] text-[#1878B8] dark:border-sky-400 dark:text-sky-300'
+              ? 'border-sky-600 text-sky-600 dark:border-sky-400 dark:text-sky-300'
               : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
           }`}
         >

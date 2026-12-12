@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   Image as ImageIcon,
   Receipt,
+  ShieldCheck,
 } from 'lucide-react';
 import { Client360Record } from '@/types/client360Types';
 import { getTelUrl, getMailtoUrl, getSmsUrl } from '@/utils/contactValidation';
@@ -28,9 +29,10 @@ interface ClientProfileHeaderProps {
   onTabChange: (tab: ClientProfileTab) => void;
   canViewFinances: boolean;
   onOpenLogModal: () => void;
-  onOpenEditSpecs: () => void;
+  onOpenEditSpecs?: () => void;
   onOpenEditContact: () => void;
   onOpenCreateInvoice?: () => void;
+  onOpenIssueWarranty?: () => void;
   onReactivateDeal: () => void;
   onOpenMarkLost: () => void;
 }
@@ -45,9 +47,9 @@ export function ClientProfileHeader({
   onTabChange,
   canViewFinances,
   onOpenLogModal,
-  onOpenEditSpecs,
   onOpenEditContact,
   onOpenCreateInvoice,
+  onOpenIssueWarranty,
   onReactivateDeal,
   onOpenMarkLost,
 }: ClientProfileHeaderProps) {
@@ -70,9 +72,12 @@ export function ClientProfileHeader({
             <CrmSelect
               value={selectedClientId ?? ''}
               onChange={onSelectClientId}
+              searchable
+              searchPlaceholder="Search name, phone, email, address..."
               options={clients.map((c) => ({
                 value: c.id,
                 label: c.name,
+                keywords: [c.phone, c.email, c.address].filter(Boolean).join(' '),
                 badge: c.status === 'active_job' ? 'Active' : c.status === 'closed_lost' ? 'Lost' : 'Completed',
                 badgeClass: c.status === 'active_job' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
               }))}
@@ -83,7 +88,7 @@ export function ClientProfileHeader({
       </div>
 
       {/* CLIENT 360 HEADER PANEL */}
-      <div className="light-glass-panel rounded-3xl p-5 md:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] select-none">
+      <div className="light-glass-panel glossy-sheen rounded-3xl p-5 md:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] select-none">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           {/* Left Side: Avatar + Client Name + Contact Metadata + Rep Badge */}
           <div className="flex items-start gap-4">
@@ -131,7 +136,7 @@ export function ClientProfileHeader({
 
               {/* Assigned Rep & Source Pill */}
               <div className="inline-flex items-center gap-2 pt-1">
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 dark:bg-slate-800/80 border border-slate-200/90 dark:border-white/10 text-xs shadow-2xs">
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full modal-inner-tile text-xs shadow-2xs">
                   {client.assignedRep.avatar ? (
                     <img
                       src={client.assignedRep.avatar}
@@ -197,18 +202,10 @@ export function ClientProfileHeader({
               </button>
 
               <button
-                onClick={onOpenEditSpecs}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200/90 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition-all cursor-pointer"
-              >
-                <Edit3 size={13} className="text-slate-500 dark:text-slate-400" />
-                <span>Edit Specs</span>
-              </button>
-
-              <button
                 type="button"
                 onClick={onOpenEditContact}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200/90 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition-all cursor-pointer"
-                title="Edit Contact Info (Name, Phone, Email, Address)"
+                title="Edit Contact & Property Specifications"
               >
                 <Edit3 size={13} className="text-slate-500 dark:text-slate-400" />
                 <span>Edit Contact</span>
@@ -224,6 +221,19 @@ export function ClientProfileHeader({
                 >
                   <Receipt size={13} />
                   <span>+ Create Invoice</span>
+                </button>
+              )}
+
+              {/* Issue Warranty Certificate button */}
+              {onOpenIssueWarranty && (
+                <button
+                  type="button"
+                  onClick={onOpenIssueWarranty}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-600 dark:hover:bg-teal-600 border border-teal-200 dark:border-teal-800/60 hover:border-teal-600 text-teal-700 dark:text-teal-300 hover:text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
+                  title="Issue Branded Warranty Certificate for this Client"
+                >
+                  <ShieldCheck size={13} />
+                  <span>+ Issue Warranty</span>
                 </button>
               )}
 

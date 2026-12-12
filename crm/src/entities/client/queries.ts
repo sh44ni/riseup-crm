@@ -25,7 +25,7 @@ export function useClientsListQuery(
   });
 }
 
-export function useClientDetailQuery(id: string | number, options?: { enabled?: boolean }) {
+function useClientDetailQuery(id: string | number, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.clients.detail(id),
     queryFn: () => fetchClient360(id),
@@ -43,7 +43,7 @@ export function useClient360Query(id: string | number, options?: { enabled?: boo
   });
 }
 
-export function useCheckClientContactQuery(params: {
+function useCheckClientContactQuery(params: {
   email?: string;
   phone?: string;
   excludeClientId?: number;

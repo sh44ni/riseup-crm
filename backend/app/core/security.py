@@ -1,9 +1,13 @@
-import secrets
 import hashlib
 import hmac
-from typing import Optional, Tuple
-from passlib.hash import argon2, bcrypt
-from app.core.config import settings
+import secrets
+
+import bcrypt
+from argon2 import PasswordHasher
+from argon2.exceptions import Argon2Error
+
+_argon2_hasher = PasswordHasher(time_cost=4, memory_cost=65536, parallelism=2)
+
 
 def verify_scrypt_password(password: str, stored_hash: str, salt_hex: str) -> bool:
     """
@@ -18,13 +22,14 @@ def verify_scrypt_password(password: str, stored_hash: str, salt_hex: str) -> bo
             n=16384,
             r=8,
             p=1,
-            dklen=64
+            dklen=64,
         ).hex()
         return hmac.compare_digest(derived, stored_hash)
-    except Exception:
+    except (ValueError, TypeError):
         return False
 
-def hash_scrypt_password(password: str) -> Tuple[str, str]:
+
+def hash_scrypt_password(password: str) -> tuple[str, str]:
     """Generates Node-compatible scrypt salt & hash."""
     salt_bytes = secrets.token_bytes(16)
     salt_hex = salt_bytes.hex()
@@ -34,41 +39,37 @@ def hash_scrypt_password(password: str) -> Tuple[str, str]:
         n=16384,
         r=8,
         p=1,
-        dklen=64
+        dklen=64,
     ).hex()
     return derived, salt_hex
 
+
 def hash_password_argon2(password: str) -> str:
     """Modern, high-security Argon2id password hash."""
-    return argon2.using(rounds=4, memory_cost=65536, parallelism=2).hash(password)
+    return str(_argon2_hasher.hash(password))
 
-def verify_password(password: str, password_hash: str, salt: Optional[str] = None) -> bool:
+
+def verify_password(password: str, password_hash: str, salt: str | None = None) -> bool:
     """
     Dual verifier: supports Argon2id, bcrypt, and historical Node scrypt.
     """
-    # 1. Try Argon2
     if password_hash.startswith("$argon2"):
         try:
-            return argon2.verify(password, password_hash)
-        except Exception:
+            return bool(_argon2_hasher.verify(password_hash, password))
+        except (Argon2Error, ValueError, TypeError):
             return False
 
-    # 2. Try Bcrypt
-    if password_hash.startswith("$2b$") or password_hash.startswith("$2a$"):
+    if password_hash.startswith(("$2b$", "$2a$")):
         try:
-            return bcrypt.verify(password, password_hash)
-        except Exception:
-            try:
-                import bcrypt as _b
-                return _b.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
-            except Exception:
-                return False
+            return bool(bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8")))
+        except (ValueError, TypeError):
+            return False
 
-    # 3. Historical Node scrypt fallback
     if salt:
         return verify_scrypt_password(password, password_hash, salt)
 
     return False
+
 
 def generate_session_token() -> str:
     """Generates a secure 64-character hexadecimal session token."""

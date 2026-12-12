@@ -127,10 +127,15 @@ export function useJobs(filterStatus: string = 'all', searchQuery: string = '') 
   const markJobComplete = useCallback(
     async (
       jobId: number,
-      _notes?: string,
-      _authorInfo?: { name?: string; role?: string }
+      notes?: string,
+      authorInfo?: { name?: string; role?: string }
     ) => {
-      const completed = await completeJobMutation.mutateAsync(jobId);
+      const completed = await completeJobMutation.mutateAsync({
+        id: jobId,
+        notes,
+        authorName: authorInfo?.name,
+        authorRole: authorInfo?.role,
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
       return completed;
     },

@@ -75,6 +75,20 @@ export function SettingsNavigation({
       badge: 'Live Formula',
       color: 'from-amber-500 to-orange-600',
     },
+    {
+      id: 'pipeline',
+      label: 'Pipeline & Stages',
+      icon: Sliders,
+      badge: 'Workflow',
+      color: 'from-cyan-500 to-blue-600',
+    },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: Bell,
+      badge: 'Alerts',
+      color: 'from-rose-500 to-orange-500',
+    },
   ];
 
   return (
@@ -109,7 +123,7 @@ export function SettingsNavigation({
               onClick={() => onTabChange(tab.id)}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2.5 relative cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#2F9FE3] text-white shadow-[0_4px_14px_rgba(47,159,227,0.35)] border border-sky-300/40'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#2F9FE3] text-white shadow-[0_4px_14px_rgba(47,159,227,0.35)] border border-sky-300/40'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80 border border-transparent'
               }`}
             >

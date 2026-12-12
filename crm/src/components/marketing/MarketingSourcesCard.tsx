@@ -34,7 +34,7 @@ export const MarketingSourcesCard: React.FC<MarketingSourcesCardProps> = ({
 
   const channelColors: Record<string, { bar: string; text: string; bg: string }> = {
     organic: { bar: 'bg-[#059669]', text: 'text-emerald-800 dark:text-emerald-300', bg: 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-200/90 dark:border-emerald-800/60' },
-    direct: { bar: 'bg-[#1878B8]', text: 'text-sky-800 dark:text-sky-300', bg: 'bg-sky-50/90 dark:bg-sky-950/60 border-sky-200/90 dark:border-sky-800/60' },
+    direct: { bar: 'bg-[#087CAE]', text: 'text-sky-800 dark:text-sky-300', bg: 'bg-sky-50/90 dark:bg-sky-950/60 border-sky-200/90 dark:border-sky-800/60' },
     google: { bar: 'bg-[#0284C7]', text: 'text-blue-800 dark:text-blue-300', bg: 'bg-blue-50/90 dark:bg-blue-950/60 border-blue-200/90 dark:border-blue-800/60' },
     facebook: { bar: 'bg-[#6366f1]', text: 'text-indigo-800 dark:text-indigo-300', bg: 'bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-200/90 dark:border-indigo-800/60' },
     instagram: { bar: 'bg-[#e11d48]', text: 'text-rose-800 dark:text-rose-300', bg: 'bg-rose-50/90 dark:bg-rose-950/60 border-rose-200/90 dark:border-rose-800/60' },
@@ -135,7 +135,7 @@ export const MarketingSourcesCard: React.FC<MarketingSourcesCardProps> = ({
           Device Distribution
         </h4>
         <div className="w-full h-2 rounded-full overflow-hidden flex bg-slate-200/50 dark:bg-slate-700/50 gap-0.5 mb-2">
-          <div style={{ width: `${desktopPct}%` }} className="bg-[#1878B8] h-full" title={`Desktop: ${desktopPct}%`} />
+          <div style={{ width: `${desktopPct}%` }} className="bg-[#087CAE] h-full" title={`Desktop: ${desktopPct}%`} />
           <div style={{ width: `${mobilePct}%` }} className="bg-[#059669] h-full" title={`Mobile: ${mobilePct}%`} />
           <div style={{ width: `${tabletPct}%` }} className="bg-[#d97706] h-full" title={`Tablet: ${tabletPct}%`} />
         </div>

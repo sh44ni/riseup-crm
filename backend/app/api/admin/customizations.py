@@ -4,7 +4,7 @@ Every user manages only their own customizations; no admin permission is require
 """
 import os
 import uuid
-from typing import Any, Dict
+from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -18,6 +18,7 @@ from app.schemas.customization import (
     slot_type,
 )
 from app.services import customizations as svc
+
 
 class CustomizationPayload(BaseModel):
     """Slot-specific body; the strict per-slot model validates it in the service layer."""
@@ -54,7 +55,7 @@ async def get_my_customizations(
     return {"success": True, "data": data}
 
 
-@router.post("/upload", response_model=Dict[str, Any])
+@router.post("/upload", response_model=dict[str, Any])
 async def upload_customization_image(
     file: UploadFile = File(...),
     user: Any = Depends(require_auth_user()),

@@ -48,8 +48,9 @@ describe('ClientEditContactModal', () => {
         name: 'Carol Davis',
         email: 'carol.davis@example.com',
         phone: '(760) 550-1033',
-        address: '303 Vista Way Suite B',
+        address: '303 Vista Way Ste B',
         city: 'Oceanside',
+        state: 'CA',
         zip: '92054',
       });
     });

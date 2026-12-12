@@ -106,9 +106,12 @@ export interface PricingConfig {
     salesCommissionRate: number;
   };
   wasteFactors: {
-    gableSimple: number;
-    hipValleyComplex: number;
-    mansardTurret: number;
+    gableStandard?: number;
+    hipComplex?: number;
+    cutValleysDormers?: number;
+    gableSimple?: number;
+    hipValleyComplex?: number;
+    mansardTurret?: number;
   };
   permitFees: {
     oceanside: number;
@@ -136,7 +139,7 @@ export interface EstimatorPricingRuleItem {
   financing_term_months: number;
 }
 
-export interface EstimatorServiceItem {
+interface EstimatorServiceItem {
   id: number;
   slug: string;
   name: string;

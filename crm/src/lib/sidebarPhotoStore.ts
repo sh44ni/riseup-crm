@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useCustomizationMutations, useMySlot } from '@/hooks/useMyCustomizations';
 
-export const SIDEBAR_SLOT = 'sidebar';
+const SIDEBAR_SLOT = 'sidebar';
 
 /** Per-user sidebar photo. Empty string = nothing uploaded (neutral obsidian sidebar). */
 export function useSidebarPhoto() {

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { UserCog, X, AlertTriangle, Loader2, User, ChevronDown, Check } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { reassignLead } from '@/api/pipelineApi';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { CrmSelect } from '@/components/common/CrmSelect';
 
 export interface ReassignLeadModalProps {
@@ -32,6 +34,7 @@ export function ReassignLeadModal({
   currentAssigneeName,
   currentAssigneeId,
 }: ReassignLeadModalProps) {
+  const queryClient = useQueryClient();
   const [users, setUsers] = useState<TeamMember[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
@@ -46,7 +49,7 @@ export function ReassignLeadModal({
       setNotes('');
       api
         .getUsers()
-        .then((res: any) => {
+        .then((res: { users?: TeamMember[] }) => {
           if (res?.users && Array.isArray(res.users)) {
             // Filter active users
             const activeUsers = res.users.filter((u: TeamMember) => u.is_active !== false);
@@ -86,10 +89,11 @@ export function ReassignLeadModal({
     setError(null);
     try {
       await reassignLead(leadId, selectedUserId, notes.trim() || undefined);
+      await invalidateCrmGraph(queryClient, 'lead', { leadId });
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to reassign lead. Please try again.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to reassign lead. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -106,10 +110,10 @@ export function ReassignLeadModal({
   return createPortal(
     <div
       onClick={handleCancel}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md modal-backdrop-enter"
     >
       <div
-        className="relative w-full max-w-md rounded-3xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-3xl border border-white/90 dark:border-white/10 shadow-[0_25px_90px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_90px_rgba(0,0,0,0.85)] p-6 space-y-5 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-3xl modal-glass-shell modal-spring-enter p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Specular top bevel */}
@@ -141,7 +145,7 @@ export function ReassignLeadModal({
         </div>
 
         {/* Current Lead & Assignee Info */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 space-y-2">
+        <div className="p-3.5 rounded-2xl modal-inner-tile space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Target Lead:</span>
             <span className="text-xs font-black text-slate-900 dark:text-white truncate max-w-[220px]">
@@ -173,9 +177,12 @@ export function ReassignLeadModal({
                 value={selectedUserId !== null && selectedUserId !== undefined ? String(selectedUserId) : ''}
                 onChange={(val) => setSelectedUserId(val ? Number(val) : null)}
                 placeholder="Select team member..."
+                searchable
+                searchPlaceholder="Search by name, role or email..."
                 options={users.map((u) => ({
                   value: String(u.id),
                   label: `${u.name} (${u.role?.replace('_', ' ') || 'Staff'}) — ${u.email}`,
+                  keywords: u.role,
                   badge: u.id === currentAssigneeId ? 'Current' : undefined,
                   badgeClass: 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300',
                 }))}
@@ -194,7 +201,7 @@ export function ReassignLeadModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Assigned to John for commercial estimating..."
-              className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121c2e] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-[#1878B8] resize-none"
+              className="w-full p-2.5 rounded-xl recessed-glass-input text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none resize-none"
             />
           </div>
         </div>
@@ -220,7 +227,7 @@ export function ReassignLeadModal({
             type="button"
             onClick={handleConfirm}
             disabled={isSubmitting || !selectedUserId || selectedUserId === currentAssigneeId}
-            className="px-4 py-2 rounded-xl bg-[#1878B8] hover:bg-[#14649a] text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="btn-alive-sheen px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting ? (
               <>

@@ -5,6 +5,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { TaskCategory } from '@/types/taskTypes';
+import { ViewToggle } from '@/components/common/ViewToggle';
 
 interface TasksFilterBarProps {
   activeTab: 'operations' | 'personal_notes';
@@ -14,6 +15,8 @@ interface TasksFilterBarProps {
   activeTasksCount: number;
   personalTasksCount?: number;
   categoryCounts: Record<string, number>;
+  viewMode: 'table' | 'cards';
+  onViewModeChange: (mode: 'table' | 'cards') => void;
 }
 
 export function TasksFilterBar({
@@ -24,6 +27,8 @@ export function TasksFilterBar({
   activeTasksCount,
   personalTasksCount = 0,
   categoryCounts,
+  viewMode,
+  onViewModeChange,
 }: TasksFilterBarProps) {
   const CATEGORIES: Array<{ id: 'all' | TaskCategory; label: string }> = [
     { id: 'all', label: 'All Categories' },
@@ -36,15 +41,16 @@ export function TasksFilterBar({
 
   return (
     <div className="space-y-3 select-none">
-      {/* 1. Executive Glass Segmented Mode Switcher */}
-      <div className="light-glass-card rounded-2xl p-1.5 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-2xs inline-flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
+      {/* 1. Executive Glass Segmented Mode Switcher + List/Cards Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="light-glass-card rounded-2xl p-1.5 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md shadow-2xs inline-flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
         {/* Tab 1: My Personal Notes & Reminders (First) */}
         <button
           type="button"
           onClick={() => onTabChange('personal_notes')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2.5 relative cursor-pointer shrink-0 ${
             activeTab === 'personal_notes'
-              ? 'bg-gradient-to-r from-[#1878B8] to-[#2F9FE3] text-white shadow-[0_4px_14px_rgba(47,159,227,0.35)] border border-sky-300/40'
+              ? 'bg-gradient-to-r from-[#087CAE] to-[#2F9FE3] text-white shadow-[0_4px_14px_rgba(47,159,227,0.35)] border border-sky-300/40'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80 border border-transparent'
           }`}
         >
@@ -72,7 +78,7 @@ export function TasksFilterBar({
           onClick={() => onTabChange('operations')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2.5 relative cursor-pointer shrink-0 ${
             activeTab === 'operations'
-              ? 'bg-gradient-to-r from-[#1878B8] to-[#2F9FE3] text-white shadow-[0_4px_14px_rgba(47,159,227,0.35)] border border-sky-300/40'
+              ? 'bg-gradient-to-r from-[#087CAE] to-[#2F9FE3] text-white shadow-[0_4px_14px_rgba(47,159,227,0.35)] border border-sky-300/40'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80 border border-transparent'
           }`}
         >
@@ -93,6 +99,14 @@ export function TasksFilterBar({
             {activeTasksCount}
           </span>
         </button>
+        </div>
+
+        <ViewToggle
+          viewMode={viewMode}
+          onViewModeChange={onViewModeChange}
+          tableLabel="List"
+          cardsLabel="Cards"
+        />
       </div>
 
       {/* 2. Category Filter Pills (when in operations mode) */}
@@ -114,7 +128,7 @@ export function TasksFilterBar({
                   onClick={() => onSelectCategory(cat.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer shrink-0 ${
                     isSelected
-                      ? 'bg-gradient-to-r from-[#1878B8] to-[#2F9FE3] text-white shadow-xs border border-sky-300/40'
+                      ? 'bg-gradient-to-r from-[#087CAE] to-[#2F9FE3] text-white shadow-xs border border-sky-300/40'
                       : 'bg-white/70 dark:bg-slate-900/60 hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-white/10 shadow-2xs'
                   }`}
                 >

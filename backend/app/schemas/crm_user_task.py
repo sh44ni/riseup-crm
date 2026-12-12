@@ -1,7 +1,8 @@
-from pydantic import BaseModel, Field, ConfigDict
-from pydantic.alias_generators import to_camel
-from typing import Optional, List, Literal
 from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 PriorityEnum = Literal["urgent", "high", "normal", "low"]
 WorkCategoryEnum = str
@@ -19,23 +20,23 @@ class PersonalTaskBase(CamelModel):
     title: str = Field(..., min_length=1, max_length=255, description="Task content or reminder title")
     priority: PriorityEnum = Field("normal", description="Urgent, High, Normal, Low")
     work_category: str = Field("", max_length=50, description="Custom category label")
-    due_date: Optional[str] = Field("Today", max_length=50)
-    sort_order: Optional[int] = Field(0)
-    notes: Optional[str] = None
+    due_date: str | None = Field("Today", max_length=50)
+    sort_order: int | None = Field(0)
+    notes: str | None = None
 
 
 class PersonalTaskCreate(PersonalTaskBase):
-    id: Optional[str] = None
+    id: str | None = None
 
 
 class PersonalTaskUpdate(CamelModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
-    priority: Optional[PriorityEnum] = None
-    work_category: Optional[WorkCategoryEnum] = None
-    completed: Optional[bool] = None
-    due_date: Optional[str] = None
-    sort_order: Optional[int] = None
-    notes: Optional[str] = None
+    title: str | None = Field(None, min_length=1, max_length=255)
+    priority: PriorityEnum | None = None
+    work_category: WorkCategoryEnum | None = None
+    completed: bool | None = None
+    due_date: str | None = None
+    sort_order: int | None = None
+    notes: str | None = None
 
 
 class PersonalTaskResponse(PersonalTaskBase):
@@ -48,7 +49,7 @@ class PersonalTaskResponse(PersonalTaskBase):
 
 class PersonalTaskListResponse(CamelModel):
     success: bool = True
-    data: List[PersonalTaskResponse]
+    data: list[PersonalTaskResponse]
     total: int
     completed_count: int
     message: str = "Personal tasks retrieved successfully"

@@ -1,0 +1,4 @@
+{% import 'primitives.html.j2' as p with context %}{% import 'composites.html.j2' as c with context %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{{ document.title }}</title><style>{% include 'foundations.css' %}{% include 'primitives.css' %}{% include 'composites.css' %}{% include 'layouts.css' %}{% include 'commercial-layouts.css' %}</style></head><body>
+{% for view in views %}{% set page = view.page %}{% set page_number=view.number %}{% set page_images=view.images %}{% set page_services=view.services %}{% set page_offers=view.offers %}{% set service_images=view.serviceImages %}<article class="sheet {{ ('cover framed long-title' if page.layout.id == 'cover.long-title' else 'cover framed') if page.category == 'cover' else '' }}" data-page-id="{{ page.id }}" data-layout="{{ page.layout.id }}">{% include view.template %}</article>{% endfor %}
+</body></html>

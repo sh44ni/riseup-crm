@@ -89,7 +89,7 @@ export function ProfileAvatarSection({ onSuccess }: ProfileAvatarSectionProps) {
   return (
     <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-sky-50/50 dark:from-slate-900/70 dark:to-slate-900/40 border border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
       <div className="relative group shrink-0">
-        <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#1878B8] to-[#55C4F5] flex items-center justify-center font-black text-white text-2xl shadow-md border-2 border-white dark:border-white/20 overflow-hidden">
+        <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#087CAE] to-[#5BC3EF] flex items-center justify-center font-black text-white text-2xl shadow-md border-2 border-white dark:border-white/20 overflow-hidden">
           {avatarSrc ? (
             <img src={avatarSrc} alt={displayName} className="w-full h-full object-cover" />
           ) : (
@@ -126,7 +126,7 @@ export function ProfileAvatarSection({ onSuccess }: ProfileAvatarSectionProps) {
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
           <h3 className="text-base font-black text-slate-900 dark:text-white leading-tight">{displayName}</h3>
           {isDevEmail(user?.email) && <DevBadge size="sm" />}
-          <span className="px-2 py-0.5 rounded-md bg-[#1878B8]/10 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-300 border border-[#1878B8]/20 dark:border-sky-800/40 text-[10px] font-bold">
+          <span className="px-2 py-0.5 rounded-md bg-[#087CAE]/10 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-300 border border-[#087CAE]/20 dark:border-sky-800/40 text-[10px] font-bold">
             {roleTitle}
           </span>
           <span className="px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/40 text-[10px] font-bold">
@@ -140,7 +140,7 @@ export function ProfileAvatarSection({ onSuccess }: ProfileAvatarSectionProps) {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploadingAvatar}
-            className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#1878B8] dark:hover:border-sky-400 hover:text-[#1878B8] dark:hover:text-sky-300 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#087CAE] dark:hover:border-sky-400 hover:text-[#087CAE] dark:hover:text-sky-300 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Camera size={13} />
             <span>{isUploadingAvatar ? 'Uploading...' : 'Upload New Photo'}</span>

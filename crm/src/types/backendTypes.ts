@@ -5,13 +5,17 @@
  */
 
 export interface BackendLead {
+  ai_review_status?: string | null;
+  ai_review_reason?: string | null;
   id: number;
   client_id?: number | null;
+  clientId?: number | string | null;
   full_name: string;
   phone?: string | null;
   email?: string | null;
   address?: string | null;
   city?: string | null;
+  state?: string | null;
   zip?: string | null;
   service_type?: string | null;
   pipeline_stage?: string | null;
@@ -32,6 +36,7 @@ export interface BackendLead {
   site_visit_completed_at?: string | null;
   proposal_sent_at?: string | null;
   contract_signed_at?: string | null;
+  is_contract_signed?: boolean;
   contract_status?: string | null;
   contract_id?: number | null;
   contract_number?: string | null;
@@ -72,20 +77,24 @@ export interface BackendLead {
   property_type?: string | null;
   roof_type?: string | null;
   roof_sqf?: number | null;
+  roof_age?: number | null;
   pitch?: string | null;
-  stories?: string | null;
-  hoa?: boolean;
+  stories?: number | string | null;
+  hoa?: boolean | null;
 }
 
 export interface BackendClient {
   id: number;
   full_name: string;
+  documents?: unknown[];
+  media?: unknown[];
   phone?: string | null;
   phone_normalized?: string | null;
   email?: string | null;
   secondary_phone?: string | null;
   address?: string | null;
   city?: string | null;
+  state?: string | null;
   zip?: string | null;
   zip_code?: string | null;
   property_type?: string | null;
@@ -112,7 +121,10 @@ export interface BackendClient {
   updated_at?: string | null;
   lost_reason?: string | null;
   lead_lost_reason?: string | null;
+  lead_pipeline_stage?: string | null;
+  lead_estimated_value?: number | null;
   latest_estimate_total?: number | null;
+  active_job_contract_value?: number | null;
   total_billed?: number | null;
   total_paid?: number | null;
   balance_due?: number | null;
@@ -128,6 +140,7 @@ export interface BackendJob {
   customer_email?: string;
   address?: string;
   city?: string;
+  state?: string;
   zip?: string;
   service_type?: string;
   contract_value?: number;

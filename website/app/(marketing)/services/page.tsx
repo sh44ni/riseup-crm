@@ -4,13 +4,15 @@ import Image from 'next/image';
 import { Icon, type IconName } from '@/components/shared/Icon';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { services } from '@/lib/data/services';
+import { SERVED_CITY_COUNT } from '@/lib/data/serviceAreas';
 import { Section } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Roofing Services San Diego | Residential & Commercial Roofing',
-  description: 'Premier roofing services in San Diego County. Drone roof inspections, residential replacements, emergency leak repairs, commercial TPO, and solar roofing.',
+  title: 'Roofing & Construction Services | Rise Up Roofing',
+  description:
+    'Complete roofing, solar detach & battery storage, rain gutters, patio covers, siding, stucco, and kitchen & bathroom remodeling across San Diego, Orange & Riverside Counties.',
   path: '/services',
 });
 
@@ -25,7 +27,90 @@ const ICON_NAME_MAP: Record<string, IconName> = {
   Wrench: 'wrench',
 };
 
+const SERVICE_GROUPS = [
+  {
+    id: 'residential-roofing',
+    title: 'Residential Roof Replacement, Shingles & Tile',
+    subtitle: 'Complete bare-deck tear-offs, Owens Corning Duration® shingles, concrete & clay tile relays, standing seam metal, and escrow certifications.',
+    slugs: [
+      'roof-replacement',
+      'residential',
+      'shingle-roofing',
+      'tile-roofing',
+      'tile-roof-underlayment-replacement',
+      'spanish-tile-roofing',
+      'metal-roofing',
+      'flat-roof-repair-replacement',
+      'roof-inspection',
+      'roof-certification',
+    ],
+  },
+  {
+    id: 'repairs-maintenance',
+    title: 'Roof Repairs, Storm Tarping & Maintenance',
+    subtitle: 'General broken tile & shingle repairs, 60–90 minute 24/7 leak dispatch, insurance storm documentation, and valley/scupper cleaning.',
+    slugs: [
+      'roof-repair',
+      'emergency-roof-leak-repair',
+      'storm-damage-roof-repair',
+      'roof-maintenance-cleaning',
+    ],
+  },
+  {
+    id: 'solar-storage',
+    title: 'Solar Roofing, Detach & Reset & Battery Storage',
+    subtitle: 'In-house panel removal, storage, flashed UL 2703 reset, plus Tesla Powerwall 3 and Enphase IQ 5P NEM 3.0 storage.',
+    slugs: ['solar-roofing', 'solar-detach-reset', 'solar-battery-storage'],
+  },
+  {
+    id: 'commercial-roofing',
+    title: 'Commercial & Industrial Flat Roofing',
+    subtitle: '60–80 mil TPO/PVC membranes, silicone restorations, modified bitumen, and infrared moisture surveys.',
+    slugs: [
+      'commercial-roofing',
+      'commercial-roof-inspection',
+      'roof-coating',
+      'modified-bitumen',
+      'industrial-roofing',
+    ],
+  },
+  {
+    id: 'exterior-carpentry',
+    title: 'Gutters, Siding, Stucco & Dry-Rot Carpentry',
+    subtitle: 'Dual-licensed C-39 + Class B exterior envelope repairs, seamless Kynar rain gutters, stucco texture matching, and Hardie cladding.',
+    slugs: [
+      'gutters',
+      'fascia-soffit-dry-rot-repair',
+      'stucco-repair',
+      'siding',
+      'siding-repair',
+      'deck-builder',
+      'patio-covers-pergolas',
+    ],
+  },
+  {
+    id: 'adus-remodeling',
+    title: 'Garage Conversions, ADUs, Additions & Remodeling',
+    subtitle: 'Permitted Class B living spaces, custom kitchens, accessible senior bathroom conversions, and full home additions.',
+    slugs: [
+      'garage-conversions',
+      'adu-construction',
+      'home-additions',
+      'kitchen-remodeling',
+      'bathroom-remodeling',
+      'construction',
+    ],
+  },
+] as const;
+
 export default function ServicesPage() {
+  const bySlug = new Map(services.map((s) => [s.slug, s]));
+  const groupedSlugs = new Set<string>(SERVICE_GROUPS.flatMap((g) => [...g.slugs]));
+  const ungrouped = services.filter((s) => !groupedSlugs.has(s.slug));
+  const groups = ungrouped.length
+    ? [...SERVICE_GROUPS, { id: 'more', title: 'Additional Capabilities', subtitle: '', slugs: ungrouped.map((s) => s.slug) }]
+    : SERVICE_GROUPS;
+
   return (
     <Section alternate={false} className="pt-32 sm:pt-36">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Services' }]} />
@@ -33,66 +118,95 @@ export default function ServicesPage() {
       <SectionHeading
         as="h1"
         label="Our Capabilities"
-        title="San Diego Roofing &amp; Construction Services"
-        subtitle="From certified drone roof inspections and tile relays to commercial flat roofing and emergency leak detection, our licensed team delivers professional results built for coastal longevity."
+        title="Roofing, Solar &amp; Construction Services"
+        subtitle={`Explore all ${services.length} licensed C-39 & Class B scopes across ${SERVED_CITY_COUNT} communities in San Diego, Orange, and Riverside Counties.`}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-        {services.map((service) => {
-          const iconName = ICON_NAME_MAP[service.icon] || 'home';
-          const topIncludes = service.includes.slice(0, 3);
+      <div className="space-y-14">
+        {groups.map((group) => {
+          const groupServices = group.slugs
+            .map((slug) => bySlug.get(slug))
+            .filter((s): s is (typeof services)[number] => Boolean(s));
+          if (groupServices.length === 0) return null;
 
           return (
-            <Link key={service.slug} href={`/services/${service.slug}`} className="group flex">
-              <div className="glass-card-interactive rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col w-full h-full border border-slate-200/80 hover:border-brand-blue/30 shadow-xs transition-all duration-300">
-                {/* Image */}
-                <div className="relative h-52 -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 mb-5 overflow-hidden rounded-t-xl">
-                  <Image
-                    src={service.heroImage}
-                    alt={service.name}
-                    fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B2B] via-[#0B1B2B]/20 to-transparent" />
-                  
-                  <div className="absolute top-3 left-3">
-                    <span className="glass-chip px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-md border-white/20">
-                      {service.name.split(' ')[0]}
-                    </span>
-                  </div>
+            <div key={group.id} id={group.id} className="scroll-mt-28">
+              <div className="mb-6 pb-3 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    {group.title}
+                  </h2>
+                  {group.subtitle && (
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+                      {group.subtitle}
+                    </p>
+                  )}
                 </div>
-
-                {/* Icon & Title */}
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue border border-blue-100 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-blue group-hover:text-white transition-colors">
-                    <Icon name={iconName} className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-bold text-[var(--text-primary)] group-hover:text-brand-blue transition-colors">
-                    {service.name}
-                  </h3>
-                </div>
-
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed flex-1 mb-4 line-clamp-2">
-                  {service.shortDescription}
-                </p>
-
-                {/* Includes chips */}
-                <ul className="space-y-1.5 mb-5">
-                  {topIncludes.map((item) => (
-                    <li key={item} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                      <Icon name="check-circle" className="w-3.5 h-3.5 text-brand-blue flex-shrink-0" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-brand-blue group-hover:text-[#1C88DD] transition-colors">
-                  <span>View Specifications &amp; Pricing</span>
-                  <Icon name="arrow-right" className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
-                </div>
+                <span className="text-xs font-bold text-brand-blue uppercase tracking-wider shrink-0">
+                  {groupServices.length} Services
+                </span>
               </div>
-            </Link>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                {groupServices.map((service) => {
+                  const iconName = ICON_NAME_MAP[service.icon] || 'home';
+                  const topIncludes = service.includes.slice(0, 3);
+
+                  return (
+                    <Link key={service.slug} href={`/services/${service.slug}`} className="group flex">
+                      <div className="glass-card-interactive rounded-2xl overflow-hidden p-5 sm:p-6 flex flex-col w-full h-full border border-slate-200/80 hover:border-brand-blue/30 shadow-xs transition-all duration-300">
+                        {/* Image */}
+                        <div className="relative h-52 -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 mb-5 overflow-hidden rounded-t-xl">
+                          <Image
+                            src={service.heroImage}
+                            alt={service.name}
+                            fill
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1B2B] via-[#0B1B2B]/20 to-transparent" />
+                          
+                          <div className="absolute top-3 left-3">
+                            <span className="glass-chip px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-md border-white/20">
+                              {service.name.split(' ')[0]}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Icon & Title */}
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue border border-blue-100 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-blue group-hover:text-white transition-colors">
+                            <Icon name={iconName} className="w-5 h-5" />
+                          </div>
+                          <h3 className="text-lg font-bold text-[var(--text-primary)] group-hover:text-brand-blue transition-colors">
+                            {service.name}
+                          </h3>
+                        </div>
+
+                        <p className="text-xs text-[var(--text-secondary)] leading-relaxed flex-1 mb-4 line-clamp-2">
+                          {service.shortDescription}
+                        </p>
+
+                        {/* Includes chips */}
+                        <ul className="space-y-1.5 mb-5">
+                          {topIncludes.map((item) => (
+                            <li key={item} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                              <Icon name="check-circle" className="w-3.5 h-3.5 text-brand-blue flex-shrink-0" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-brand-blue group-hover:text-[#1C88DD] transition-colors">
+                          <span>View Specifications &amp; Pricing</span>
+                          <Icon name="arrow-right" className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </div>

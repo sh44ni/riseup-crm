@@ -1,3 +1,4 @@
+import { LeadAiReviewBadge } from './LeadAiReviewBadge';
 import React from 'react';
 import { MapPin, Phone, Zap, Mail, Globe, UserCog, UserCheck, Clock, RotateCcw, Eye, X } from 'lucide-react';
 import { Lead } from '@/types/leadTypes';
@@ -59,8 +60,8 @@ export function LeadTableRow({
               .toUpperCase()}
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-[#1F1F1F] dark:text-slate-100 group-hover:text-[#1878B8] dark:group-hover:text-sky-400 transition-colors flex items-center gap-1.5">
-              <span className="truncate">{lead.name}</span>
+            <div className="font-bold text-[#1F1F1F] dark:text-slate-100 group-hover:text-[#087CAE] dark:group-hover:text-sky-400 transition-colors flex items-center gap-1.5">
+              <span className="truncate">{lead.name}</span><LeadAiReviewBadge status={lead.aiReviewStatus} reason={lead.aiReviewReason}/>
             </div>
             <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1">
               <MapPin size={9} className="text-slate-400 dark:text-slate-500 shrink-0" />
@@ -78,7 +79,7 @@ export function LeadTableRow({
               href={getTelUrl(lead.phone)}
               title={`Call ${lead.name}`}
               aria-label={`Call ${lead.name}`}
-              className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-300 hover:bg-[#1878B8] dark:hover:bg-sky-600 hover:text-white transition-colors flex items-center justify-center shadow-2xs border border-sky-200/60 dark:border-sky-800/60 cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-300 hover:bg-[#087CAE] dark:hover:bg-sky-600 hover:text-white transition-colors flex items-center justify-center shadow-2xs border border-sky-200/60 dark:border-sky-800/60 cursor-pointer"
             >
               <Phone size={12} />
             </a>

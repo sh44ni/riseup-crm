@@ -33,9 +33,9 @@ export function SpecialPricingStep({ data, onDataChange }: StepProps) {
 
   return (
     <div className="space-y-8">
-      <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+      <div className="modal-inner-tile p-5 rounded-2xl">
         <div className="w-1/2 mb-6">
-          <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1">
             Lock-In Window (Days)
           </label>
           <input
@@ -44,43 +44,43 @@ export function SpecialPricingStep({ data, onDataChange }: StepProps) {
             max={90}
             value={pricing.lockInDays}
             onChange={handleLockInDaysChange}
-            className="w-full px-4 py-2.5 mt-1.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#1a5ba5] focus:outline-none focus:ring-2 focus:ring-[#1a5ba5]/20 focus:border-[#1a5ba5]"
+            className="w-full px-4 py-2.5 mt-1.5 recessed-glass-input rounded-xl text-sm font-bold text-brand-600 dark:text-sky-400 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 dark:focus:border-sky-400"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-6">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1 truncate block">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1 truncate block">
               Standard Price &mdash; {plans[0].name || 'Plan A'}
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500 dark:text-slate-400">$</span>
               <input
                 type="text"
                 value={pricing.standardPrices[0] === 0 ? '' : pricing.standardPrices[0].toLocaleString('en-US')}
                 onChange={(e) => handleStandardPriceChange(0, e.target.value)}
-                className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1a5ba5]/20 focus:border-[#1a5ba5]"
+                className="w-full pl-8 pr-4 py-2.5 recessed-glass-input rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 dark:focus:border-sky-400"
               />
             </div>
-            <div className="text-[10px] font-bold text-amber-600 pl-1">
+            <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400 pl-1">
               Lock-in price: ${plans[0].price.toLocaleString('en-US')}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider pl-1 truncate block">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider pl-1 truncate block">
               Standard Price &mdash; {plans[1].name || 'Plan B'}
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500 dark:text-slate-400">$</span>
               <input
                 type="text"
                 value={pricing.standardPrices[1] === 0 ? '' : pricing.standardPrices[1].toLocaleString('en-US')}
                 onChange={(e) => handleStandardPriceChange(1, e.target.value)}
-                className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1a5ba5]/20 focus:border-[#1a5ba5]"
+                className="w-full pl-8 pr-4 py-2.5 recessed-glass-input rounded-xl text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 dark:focus:border-sky-400"
               />
             </div>
-            <div className="text-[10px] font-bold text-amber-600 pl-1">
+            <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400 pl-1">
               Lock-in price: ${plans[1].price.toLocaleString('en-US')}
             </div>
           </div>
@@ -97,11 +97,11 @@ export function SpecialPricingStep({ data, onDataChange }: StepProps) {
           rows={3}
         />
         
-        <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-4">
-          <label className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block mb-1">
+        <div className="bg-sky-50/50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-800/50 rounded-xl p-4">
+          <label className="text-[10px] font-bold text-sky-500 dark:text-sky-400 uppercase tracking-wider block mb-1">
             Live Preview
           </label>
-          <p className="text-sm text-slate-700 font-medium italic">
+          <p className="text-sm text-slate-700 dark:text-slate-200 font-medium italic">
             "{renderedNote}"
           </p>
         </div>

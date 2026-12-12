@@ -2,6 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, User, Phone, Mail, MapPin, Home, Layers, Plus, Sparkles } from 'lucide-react';
 import { CreateClientPayload, checkClientContact } from '@/api/clientsApi';
+import {
+  formatPersonName,
+  formatStreetAddress,
+  formatCityName,
+  formatStateCode,
+  formatZipCode,
+} from '@/utils/formatters';
 import { CrmSelect } from '@/components/common/CrmSelect';
 import { z } from 'zod';
 
@@ -25,6 +32,7 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
     email: '',
     address: '',
     city: 'Oceanside',
+    state: 'CA',
     zip: '92054',
     roofType: 'Eagle Concrete Tile',
     roofSqf: 2400,
@@ -161,7 +169,14 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
     }
 
     try {
-      await onSave(formData);
+      await onSave({
+        ...formData,
+        fullName: formatPersonName(formData.fullName),
+        address: formData.address ? formatStreetAddress(formData.address) : '',
+        city: formatCityName(formData.city) || 'Oceanside',
+        state: formatStateCode(formData.state) || 'CA',
+        zip: formatZipCode(formData.zip) || '92054',
+      });
       onClose();
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to create client');
@@ -173,16 +188,16 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg rounded-3xl bg-white/95 dark:bg-[#0B1320]/95 backdrop-blur-2xl border border-white/90 dark:border-white/10 shadow-[0_25px_80px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden my-auto flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-lg rounded-3xl modal-glass-shell modal-spring-enter overflow-hidden my-auto flex flex-col max-h-[90vh]"
       >
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between p-5 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-r from-sky-50/50 dark:from-sky-950/20 to-white dark:to-transparent">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1878B8] to-[#55C4F5] text-white flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#087CAE] to-[#5BC3EF] text-white flex items-center justify-center shadow-xs">
               <Plus size={20} className="stroke-[2.5]" />
             </div>
             <div>
@@ -219,6 +234,7 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
                 required
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                onBlur={(e) => setFormData((prev) => ({ ...prev, fullName: formatPersonName(e.target.value) }))}
                 placeholder="e.g. Robert Vance"
                 className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
               />
@@ -306,19 +322,35 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
                 type="text"
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                onBlur={(e) => setFormData((prev) => ({ ...prev, address: formatStreetAddress(e.target.value) }))}
                 placeholder="1234 Ocean Crest Way"
                 className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">City</label>
               <input
                 type="text"
                 value={formData.city}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                onBlur={(e) => setFormData((prev) => ({ ...prev, city: formatCityName(e.target.value) }))}
+                placeholder="Oceanside"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">State</label>
+              <input
+                type="text"
+                value={formData.state || 'CA'}
+                onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                onBlur={(e) => setFormData((prev) => ({ ...prev, state: formatStateCode(e.target.value) || 'CA' }))}
+                placeholder="CA"
+                maxLength={20}
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
               />
             </div>
@@ -329,6 +361,8 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
                 type="text"
                 value={formData.zip}
                 onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
+                onBlur={(e) => setFormData((prev) => ({ ...prev, zip: formatZipCode(e.target.value) }))}
+                placeholder="92054"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#0284C7] dark:focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
               />
             </div>
@@ -388,7 +422,7 @@ export function CreateClientModal({ isOpen, onClose, onSave }: CreateClientModal
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] to-[#55C4F5] text-white text-xs font-bold shadow-xs hover:shadow-md hover:scale-[1.02] transition-all disabled:opacity-50 cursor-pointer"
+              className="btn-alive-sheen flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] text-white text-xs font-bold shadow-xs hover:shadow-md hover:scale-[1.02] transition-all disabled:opacity-50 cursor-pointer"
             >
               <Sparkles size={14} />
               <span>{isSubmitting ? 'Creating...' : 'Save Homeowner'}</span>

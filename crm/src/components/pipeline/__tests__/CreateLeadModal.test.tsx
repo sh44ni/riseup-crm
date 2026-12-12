@@ -65,11 +65,13 @@ describe('CreateLeadModal', () => {
     const nameInput = screen.getByPlaceholderText('e.g. Robert Johnson');
     const phoneInput = screen.getByPlaceholderText('(760) 000-0000');
     const emailInput = screen.getByPlaceholderText('name@example.com');
+    const dealValueInput = screen.getByPlaceholderText('e.g. 12500');
     const submitBtn = screen.getByRole('button', { name: /create lead/i });
 
     await user.type(nameInput, 'Robert Johnson');
     await user.type(phoneInput, '7605550199');
     await user.type(emailInput, 'robert@example.com');
+    await user.type(dealValueInput, '14500');
     await user.click(submitBtn);
 
     await waitFor(() => {
@@ -81,6 +83,8 @@ describe('CreateLeadModal', () => {
     expect(callPayload.phone).toBe('(760) 555-0199');
     expect(callPayload.email).toBe('robert@example.com');
     expect(callPayload.service).toBe('Residential Roofing');
+    expect(callPayload.estimated_value).toBe(14500);
+    expect(callPayload.estimatedValue).toBe(14500);
     expect(callPayload.leadSource).toBe('manual');
 
     expect(handleSubmitLead).toHaveBeenCalledTimes(1);

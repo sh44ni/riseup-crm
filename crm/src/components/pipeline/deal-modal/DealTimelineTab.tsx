@@ -53,7 +53,7 @@ export function DealTimelineTab({
         <button
           type="button"
           onClick={() => setShowLogDrawer(!showLogDrawer)}
-          className="text-xs font-bold text-[#1878B8] hover:text-sky-700 dark:hover:text-sky-300 flex items-center gap-1 cursor-pointer"
+          className="text-xs font-bold text-[#087CAE] hover:text-sky-700 dark:hover:text-sky-300 flex items-center gap-1 cursor-pointer"
         >
           <Plus size={13} />
           <span>{showLogDrawer ? 'Cancel' : 'Log Touchpoint'}</span>
@@ -71,7 +71,7 @@ export function DealTimelineTab({
                 onClick={() => setLogMethod(m)}
                 className={`px-2 py-1 rounded-lg font-bold text-[11px] capitalize transition-all cursor-pointer ${
                   logMethod === m
-                    ? 'bg-[#1878B8] text-white shadow-2xs'
+                    ? 'bg-[#087CAE] text-white shadow-2xs'
                     : 'bg-white dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/20'
                 }`}
               >
@@ -98,7 +98,7 @@ export function DealTimelineTab({
               type="button"
               onClick={handleSaveTouchpoint}
               disabled={!logNotes.trim() || isLogging}
-              className="px-3 py-1 rounded-lg bg-[#1878B8] hover:bg-[#14649a] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer shadow-xs"
+              className="px-3 py-1 rounded-lg bg-[#087CAE] hover:bg-[#14649a] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               {isLogging ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
               <span>Save Touchpoint</span>
@@ -120,7 +120,7 @@ export function DealTimelineTab({
             ? 'bg-purple-500 ring-purple-100 dark:ring-purple-950'
             : isComm
             ? 'bg-sky-500 ring-sky-100 dark:ring-sky-950'
-            : 'bg-[#1878B8] ring-sky-100 dark:ring-sky-950';
+            : 'bg-[#087CAE] ring-sky-100 dark:ring-sky-950';
 
           return (
             <div key={act.id} className="relative group">

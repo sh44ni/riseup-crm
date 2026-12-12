@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
+from datetime import date as py_date
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timezone, timedelta, date as py_date
+from sqlalchemy.ext.asyncio import AsyncSession
+
 try:
     from zoneinfo import ZoneInfo
 except ImportError:
@@ -16,47 +19,58 @@ COMPANY_TZ = ZoneInfo("America/Los_Angeles")
 def to_company_tz(dt: datetime) -> datetime:
     """Convert a UTC-aware (or naive-UTC) datetime to company local time."""
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.astimezone(COMPANY_TZ)
 
 
 class CreateTaskPayload(BaseModel):
     title: str = Field(..., min_length=1)
-    description: Optional[str] = None
-    notes: Optional[str] = None
-    category: Optional[str] = None
-    eventType: Optional[str] = None
-    assignedToUserId: Optional[int] = None
-    assignedTo: Optional[str] = None
-    dueAt: Optional[str] = None
-    date: Optional[str] = None
-    startTime: Optional[str] = None
-    endAt: Optional[str] = None
-    endTime: Optional[str] = None
-    entityId: Optional[int] = None
-    entityType: Optional[str] = None
-    priority: Optional[str] = None
-    workCategory: Optional[str] = None
+    description: str | None = None
+    notes: str | None = None
+    category: str | None = None
+    eventType: str | None = None
+    assignedToUserId: int | None = None
+    assignedTo: str | None = None
+    dueAt: str | None = None
+    date: str | None = None
+    startTime: str | None = None
+    endAt: str | None = None
+    endTime: str | None = None
+    entityId: int | None = None
+    entityType: str | None = None
+    priority: str | None = None
+    workCategory: str | None = None
 
 class UpdateTaskPayload(BaseModel):
-    id: Optional[str] = None
-    numericId: Optional[int] = None
-    completed: Optional[bool] = None
-    title: Optional[str] = None
-    description: Optional[str] = None
-    notes: Optional[str] = None
-    priority: Optional[str] = None
-    category: Optional[str] = None
-    eventType: Optional[str] = None
-    dueAt: Optional[str] = None
-    date: Optional[str] = None
-    startTime: Optional[str] = None
-    endAt: Optional[str] = None
-    assignedToUserId: Optional[int] = None
-    assignedTo: Optional[str] = None
+    id: str | None = None
+    numericId: int | None = None
+    completed: bool | None = None
+    title: str | None = None
+    description: str | None = None
+    notes: str | None = None
+    priority: str | None = None
+    category: str | None = None
+    eventType: str | None = None
+    dueAt: str | None = None
+    date: str | None = None
+    startTime: str | None = None
+    endAt: str | None = None
+    assignedToUserId: int | None = None
+    assignedTo: str | None = None
+
+
+class BulkDeleteTasksPayload(BaseModel):
+    ids: list[int | str] = Field(..., min_length=1, max_length=200)
+
 
 from app.core.database import get_db
-from app.core.permissions import require_any_permission, has_any_permission
+from app.core.permissions import (
+    check_resource_access,
+    has_any_permission,
+    has_permission,
+    require_any_permission,
+    require_auth_user,
+)
 
 router = APIRouter()
 
@@ -78,7 +92,7 @@ AVATAR_COLORS = [
     "from-rose-500 to-orange-500",
 ]
 
-def get_user_avatar_info(user_id: Optional[int], user_name: Optional[str], user_role: Optional[str] = None):
+def get_user_avatar_info(user_id: int | None, user_name: str | None, user_role: str | None = None):
     name = (user_name or "Team Member").strip()
     parts = [p for p in name.split() if p]
     initials = (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper() if parts else "TM"
@@ -87,7 +101,7 @@ def get_user_avatar_info(user_id: Optional[int], user_name: Optional[str], user_
     role_label = ROLE_LABELS.get((user_role or "").lower(), (user_role or "Team Member").replace("_", " ").title())
     return initials, avatar_color, role_label
 
-def to_iso_string(val: Any) -> Optional[str]:
+def to_iso_string(val: Any) -> str | None:
     if not val:
         return None
     if isinstance(val, datetime):
@@ -97,7 +111,7 @@ def to_iso_string(val: Any) -> Optional[str]:
     except Exception:
         return None
 
-def to_date_string(val: Any) -> Optional[str]:
+def to_date_string(val: Any) -> str | None:
     if not val:
         return None
     if isinstance(val, (datetime, py_date)):
@@ -105,7 +119,7 @@ def to_date_string(val: Any) -> Optional[str]:
     s = str(val)
     return s[:10] if len(s) >= 10 else s
 
-def format_time_from_date(val: Any) -> Dict[str, Any]:
+def format_time_from_date(val: Any) -> dict[str, Any]:
     if not val:
         return {"time": None, "is_all_day": True}
     if isinstance(val, str):
@@ -147,7 +161,7 @@ def parse_date_parts(val: Any):
                 pass
     return str(val)[:10], 1, 1, 2026
 
-def compose_datetime(date_str: Optional[str], time_str: Optional[str]) -> Optional[datetime]:
+def compose_datetime(date_str: str | None, time_str: str | None) -> datetime | None:
     if not date_str:
         return None
     date_clean = date_str[:10].strip()
@@ -156,7 +170,7 @@ def compose_datetime(date_str: Optional[str], time_str: Optional[str]) -> Option
         try:
             naive_dt = datetime.strptime(date_clean, "%Y-%m-%d").replace(hour=9, minute=0)
             # Interpret as company local time → convert to UTC for storage
-            return naive_dt.replace(tzinfo=COMPANY_TZ).astimezone(timezone.utc)
+            return naive_dt.replace(tzinfo=COMPANY_TZ).astimezone(UTC)
         except Exception:
             return None
 
@@ -164,33 +178,33 @@ def compose_datetime(date_str: Optional[str], time_str: Optional[str]) -> Option
     for fmt in ("%Y-%m-%d %I:%M %p", "%Y-%m-%d %I:%M%p", "%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"):
         try:
             naive_dt = datetime.strptime(f"{date_clean} {time_clean}", fmt)
-            return naive_dt.replace(tzinfo=COMPANY_TZ).astimezone(timezone.utc)
+            return naive_dt.replace(tzinfo=COMPANY_TZ).astimezone(UTC)
         except Exception:
             continue
 
     try:
         dt = datetime.fromisoformat(f"{date_clean}T{time_clean}")
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
     except Exception:
         pass
 
     try:
         dt = datetime.strptime(date_clean, "%Y-%m-%d")
-        return dt.replace(hour=9, minute=0, tzinfo=timezone.utc)
+        return dt.replace(hour=9, minute=0, tzinfo=UTC)
     except Exception:
         return None
 
 
 @router.get("/calendar")
 async def get_calendar_events(
-    event_type: Optional[str] = None,
-    category: Optional[str] = None,
-    person_id: Optional[str] = None,
-    assigned_to_user_id: Optional[str] = Query(None, alias="assignedToUserId"),
-    status: Optional[str] = None,
-    start_date: Optional[str] = Query(None, alias="startDate"),
-    end_date: Optional[str] = Query(None, alias="endDate"),
-    user: Dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "jobs:view", "leads:view"])),
+    event_type: str | None = None,
+    category: str | None = None,
+    person_id: str | None = None,
+    assigned_to_user_id: str | None = Query(None, alias="assignedToUserId"),
+    status: str | None = None,
+    start_date: str | None = Query(None, alias="startDate"),
+    end_date: str | None = Query(None, alias="endDate"),
+    user: dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "jobs:view", "leads:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -218,7 +232,7 @@ async def get_calendar_events(
     users = [dict(r._mapping) for r in users_res.fetchall()]
     user_by_name = {u["name"].lower().strip(): u for u in users if u.get("name")}
     user_by_id = {u["id"]: u for u in users}
-    default_user = users[0] if users else {"id": 1, "name": "Sam Martinez", "role": "owner"}
+    default_user = users[0] if users else {"id": None, "name": "Unassigned", "role": "team_member"}
 
     # 2. Pipeline Jobs
     jobs_q = text("""
@@ -227,7 +241,7 @@ async def get_calendar_events(
             j.address, j.city, j.zip, j.service_type, j.contract_value,
             j.scheduled_start, j.estimated_days, j.actual_start, j.actual_end,
             j.material_delivered_at, j.material_status, j.permit_approved_at, j.permit_status,
-            j.crew_lead, j.notes
+            j.crew_lead, j.assigned_to_user_id, j.assigned_to, j.notes
         FROM jobs j
         WHERE j.scheduled_start IS NOT NULL 
            OR j.material_delivered_at IS NOT NULL 
@@ -245,8 +259,13 @@ async def get_calendar_events(
             l.service_type, l.site_visit_scheduled_at, l.pipeline_stage, l.status,
             u.id as assigned_user_id, u.name as assigned_user_name, u.role as assigned_user_role, u.avatar_url as assigned_user_avatar
         FROM leads l
+        LEFT JOIN clients c ON l.client_id = c.id
         LEFT JOIN users u ON l.assigned_to_user_id = u.id
         WHERE l.site_visit_scheduled_at IS NOT NULL
+          AND COALESCE(l.status, '') NOT IN ('lost', 'closed_lost')
+          AND COALESCE(l.pipeline_stage, '') NOT IN ('lost', 'closed_lost')
+          AND COALESCE(c.status, '') NOT IN ('lost', 'closed_lost')
+          AND COALESCE(c.client_category, '') != 'lost_lead'
         ORDER BY l.site_visit_scheduled_at ASC
     """)
     leads_res = await db.execute(leads_q)
@@ -257,18 +276,26 @@ async def get_calendar_events(
         SELECT 
             t.id, t.title, t.description, t.assigned_to, t.assigned_to_user_id,
             t.due_at, t.end_at, t.completed_at, t.priority, t.event_type, t.work_category,
-            t.entity_type, t.entity_id, t.created_by_user_id,
+            t.entity_type, t.entity_id, t.client_id, t.created_by_user_id,
             u.name as user_name, u.role as user_role, u.avatar_url as user_avatar, u.phone as user_phone,
             u_creator.name as creator_name,
             l.full_name as lead_name, l.address as lead_address, l.city as lead_city, l.phone as lead_phone,
+            c.full_name as client_name, c.address as client_address, c.city as client_city,
             j.customer_name as job_customer_name, j.job_number as job_code, j.address as job_address, j.city as job_city
         FROM tasks t
         LEFT JOIN users u ON t.assigned_to_user_id = u.id
         LEFT JOIN users u_creator ON t.created_by_user_id = u_creator.id
         LEFT JOIN leads l ON t.entity_type = 'lead' AND t.entity_id = l.id
+        LEFT JOIN clients c ON (t.client_id = c.id OR (t.entity_type = 'client' AND t.entity_id = c.id) OR l.client_id = c.id)
         LEFT JOIN jobs j ON t.entity_type = 'job' AND t.entity_id = j.id
         WHERE t.due_at IS NOT NULL
           AND t.event_type NOT IN ('sticky_note')
+          AND COALESCE(l.status, '') NOT IN ('lost', 'closed_lost')
+          AND COALESCE(l.pipeline_stage, '') NOT IN ('lost', 'closed_lost')
+          AND (
+              (COALESCE(c.status, '') NOT IN ('lost', 'closed_lost') AND COALESCE(c.client_category, '') != 'lost_lead')
+              OR COALESCE(t.event_type, '') = 'win_back'
+          )
         ORDER BY t.due_at ASC
     """)
     tasks_res = await db.execute(tasks_q)
@@ -301,7 +328,7 @@ async def get_calendar_events(
     inspections_res = await db.execute(inspections_q)
     inspections = [dict(r._mapping) for r in inspections_res.fetchall()]
 
-    events: List[Dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
 
     # Map Tasks (Primary Team Operations)
     for t in tasks:
@@ -327,15 +354,15 @@ async def get_calendar_events(
             cat = "permit_filing"
         elif raw_cat in ("warranty_audit", "warranty_checkin"):
             cat = "warranty_audit"
-        elif raw_cat == "reminder":
+        elif raw_cat in ("reminder", "win_back"):
             cat = "reminder"
         else:
             cat = "team_task"
 
         is_done = bool(t.get("completed_at"))
-        entity_name = t.get("lead_name") or t.get("job_customer_name") or (f"Job #{t.get('job_code')}" if t.get('job_code') else None)
-        location = t.get("lead_address") or t.get("job_address") or ""
-        city = t.get("lead_city") or t.get("job_city") or "Carlsbad"
+        entity_name = t.get("lead_name") or t.get("client_name") or t.get("job_customer_name") or (f"Job #{t.get('job_code')}" if t.get('job_code') else None)
+        location = t.get("lead_address") or t.get("client_address") or t.get("job_address") or ""
+        city = t.get("lead_city") or t.get("client_city") or t.get("job_city") or "Carlsbad"
 
         events.append({
             "id": f"task-{t['id']}",
@@ -381,9 +408,9 @@ async def get_calendar_events(
 
         uid = l.get("assigned_user_id")
         assigned_user = user_by_id.get(uid) if uid else None
-        uname = (assigned_user["name"] if assigned_user else (l.get("assigned_user_name") or "Sam Martinez"))
+        uname = (assigned_user["name"] if assigned_user else (l.get("assigned_user_name") or default_user["name"]))
         urole = (assigned_user["role"] if assigned_user else (l.get("assigned_user_role") or "senior_estimator"))
-        initials, avatar_color, role_label = get_user_avatar_info(uid or 1, uname, urole)
+        initials, avatar_color, role_label = get_user_avatar_info(uid or default_user["id"], uname, urole)
 
         events.append({
             "id": f"lead-visit-{l['id']}",
@@ -404,7 +431,7 @@ async def get_calendar_events(
             "completedAt": None,
             "status": "completed" if l.get("status") in ("converted", "closed") else "scheduled",
             "priority": "high",
-            "assignedToUserId": uid or 1,
+            "assignedToUserId": uid or default_user["id"],
             "assignedToName": uname,
             "assignedToRole": role_label,
             "assignedToAvatarColor": avatar_color,
@@ -422,10 +449,14 @@ async def get_calendar_events(
 
     # Map Jobs (Project Milestones & Scheduled Starts)
     for j in jobs:
-        lead_name = j.get("crew_lead")
-        matched = user_by_name.get(lead_name.lower().strip()) if lead_name else None
-        uid = matched["id"] if matched else 3 # Default Marco Silva (Field Foreman)
-        uname = matched["name"] if matched else (lead_name or "Marco Silva")
+        lead_name = j.get("crew_lead") or j.get("assigned_to")
+        matched = (
+            user_by_id.get(j["assigned_to_user_id"])
+            if j.get("assigned_to_user_id")
+            else (user_by_name.get(lead_name.lower().strip()) if lead_name else None)
+        )
+        uid = matched["id"] if matched else (j.get("assigned_to_user_id") or default_user["id"])
+        uname = matched["name"] if matched else (lead_name or default_user["name"])
         urole = matched["role"] if matched else "field_foreman"
         initials, avatar_color, role_label = get_user_avatar_info(uid, uname, urole)
 
@@ -433,7 +464,7 @@ async def get_calendar_events(
             raw_start = j["scheduled_start"]
             date_str, day_num, month_num, year_num = parse_date_parts(raw_start)
             time_info = format_time_from_date(raw_start)
-            is_job_done = j.get("status") in ("completed", "closed", "paid")
+            is_job_done = j.get("status") in ("complete", "completed", "closed", "paid")
 
             events.append({
                 "id": f"job-{j['id']}",
@@ -491,11 +522,11 @@ async def get_calendar_events(
                 "completed": j.get("permit_status") == "approved",
                 "status": "completed" if j.get("permit_status") == "approved" else "scheduled",
                 "priority": "high",
-                "assignedToUserId": 6, # David Ortiz (Logistics/Permits)
-                "assignedToName": "David Ortiz",
-                "assignedToRole": "Logistics Coordinator",
-                "assignedToAvatarColor": "from-rose-500 to-orange-500",
-                "assignedToInitials": "DO",
+                "assignedToUserId": uid,
+                "assignedToName": uname,
+                "assignedToRole": role_label,
+                "assignedToAvatarColor": avatar_color,
+                "assignedToInitials": initials,
                 "entityType": "job",
                 "entityId": j["id"],
                 "entityName": j.get("customer_name"),
@@ -512,6 +543,9 @@ async def get_calendar_events(
         target_due = w.get("checkin_6mo_due") if not w.get("checkin_6mo_completed") else w.get("checkin_1yr_due")
         if target_due:
             date_str, day_num, month_num, year_num = parse_date_parts(target_due)
+            w_uid = default_user["id"]
+            w_uname = default_user["name"]
+            w_initials, w_avatar_color, w_role_label = get_user_avatar_info(w_uid, w_uname, default_user["role"])
             events.append({
                 "id": f"war-{w['id']}",
                 "numericId": w["id"],
@@ -530,11 +564,11 @@ async def get_calendar_events(
                 "completed": False,
                 "status": "scheduled",
                 "priority": "normal",
-                "assignedToUserId": 2, # Carlos Ramirez
-                "assignedToName": "Carlos Ramirez",
-                "assignedToRole": "Project Manager",
-                "assignedToAvatarColor": "from-blue-500 to-indigo-600",
-                "assignedToInitials": "CR",
+                "assignedToUserId": w_uid,
+                "assignedToName": w_uname,
+                "assignedToRole": w_role_label,
+                "assignedToAvatarColor": w_avatar_color,
+                "assignedToInitials": w_initials,
                 "entityType": "job",
                 "entityId": w.get("job_id"),
                 "entityName": w.get("customer_name"),
@@ -550,6 +584,12 @@ async def get_calendar_events(
     for i in inspections:
         raw_insp = i.get("inspection_date")
         date_str, day_num, month_num, year_num = parse_date_parts(raw_insp)
+        insp_name = i.get("inspector_name")
+        insp_user = user_by_name.get(insp_name.lower().strip()) if insp_name else None
+        i_uid = insp_user["id"] if insp_user else default_user["id"]
+        i_uname = insp_user["name"] if insp_user else (insp_name or default_user["name"])
+        i_urole = insp_user["role"] if insp_user else default_user["role"]
+        i_initials, i_avatar_color, i_role_label = get_user_avatar_info(i_uid, i_uname, i_urole)
         events.append({
             "id": f"insp-{i['id']}",
             "numericId": i["id"],
@@ -568,11 +608,11 @@ async def get_calendar_events(
             "completed": not i.get("urgent_action_required"),
             "status": "completed" if not i.get("urgent_action_required") else "scheduled",
             "priority": "urgent" if i.get("urgent_action_required") else "normal",
-            "assignedToUserId": 5, # Sarah Jenkins
-            "assignedToName": "Sarah Jenkins",
-            "assignedToRole": "Field Inspector",
-            "assignedToAvatarColor": "from-purple-500 to-pink-600",
-            "assignedToInitials": "SJ",
+            "assignedToUserId": i_uid,
+            "assignedToName": i_uname,
+            "assignedToRole": i_role_label,
+            "assignedToAvatarColor": i_avatar_color,
+            "assignedToInitials": i_initials,
             "entityType": "lead",
             "entityId": i.get("lead_id"),
             "entityName": i.get("customer_name"),
@@ -629,18 +669,18 @@ async def get_calendar_events(
 
 @router.get("/tasks")
 async def get_tasks(
-    lead_id: Optional[int] = None,
-    person_id: Optional[str] = None,
-    event_type: Optional[str] = None,
-    category: Optional[str] = None,
-    work_category: Optional[str] = None,
+    lead_id: int | None = None,
+    person_id: str | None = None,
+    event_type: str | None = None,
+    category: str | None = None,
+    work_category: str | None = None,
     scope: str = "team",
-    user: Dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:view", "jobs:view"])),
+    user: dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:view", "jobs:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     current_user_id = user["id"]
-    conditions: List[str] = []
-    params: Dict[str, Any] = {}
+    conditions: list[str] = []
+    params: dict[str, Any] = {}
 
     if scope == "personal":
         params["uid"] = current_user_id
@@ -665,19 +705,23 @@ async def get_tasks(
         params["work_category"] = work_category
         conditions.append("t.work_category = :work_category")
 
+    conditions.append("COALESCE(l.status, '') NOT IN ('lost', 'closed_lost')")
+    conditions.append("COALESCE(l.pipeline_stage, '') NOT IN ('lost', 'closed_lost')")
+    conditions.append("((COALESCE(c.status, '') NOT IN ('lost', 'closed_lost') AND COALESCE(c.client_category, '') != 'lost_lead') OR COALESCE(t.event_type, '') = 'win_back')")
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
     sql = f"""
         SELECT 
             t.*,
-            l.full_name as lead_name,
-            l.phone as lead_phone,
+            COALESCE(l.full_name, c.full_name) as lead_name,
+            COALESCE(l.phone, c.phone) as lead_phone,
             l.service_type as lead_service,
             u.name as assigned_user_name,
             u.role as assigned_user_role,
             u.avatar_url as assigned_user_avatar
         FROM tasks t
         LEFT JOIN leads l ON t.entity_type = 'lead' AND t.entity_id = l.id
+        LEFT JOIN clients c ON (t.client_id = c.id OR (t.entity_type = 'client' AND t.entity_id = c.id) OR l.client_id = c.id)
         LEFT JOIN users u ON t.assigned_to_user_id = u.id
         {where_clause}
         ORDER BY 
@@ -706,8 +750,8 @@ async def get_tasks(
     )
     c_row = count_stats.first()
 
-    now = datetime.now(timezone.utc)
-    today_start = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+    now = datetime.now(UTC)
+    today_start = datetime(now.year, now.month, now.day, tzinfo=UTC)
     today_end = today_start + timedelta(days=1) - timedelta(microseconds=1)
 
     overdue = []
@@ -762,7 +806,7 @@ async def get_tasks(
 @router.post("/tasks")
 async def create_task(
     payload: CreateTaskPayload,
-    user: Dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:edit", "jobs:change_stage", "leads:view"])),
+    user: dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:edit", "jobs:change_stage", "leads:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -796,7 +840,7 @@ async def create_task(
             cleaned = str(payload.dueAt).replace("Z", "+00:00")
             due_at = datetime.fromisoformat(cleaned)
             if not due_at.tzinfo:
-                due_at = due_at.replace(tzinfo=timezone.utc)
+                due_at = due_at.replace(tzinfo=UTC)
         except Exception:
             due_at = None
 
@@ -811,7 +855,7 @@ async def create_task(
             cleaned = str(payload.endAt).replace("Z", "+00:00")
             end_at = datetime.fromisoformat(cleaned)
             if not end_at.tzinfo:
-                end_at = end_at.replace(tzinfo=timezone.utc)
+                end_at = end_at.replace(tzinfo=UTC)
         except Exception:
             end_at = None
 
@@ -892,7 +936,7 @@ async def create_task(
 @router.patch("/tasks")
 async def update_task(
     payload: UpdateTaskPayload,
-    user: Dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:edit", "jobs:change_stage", "leads:view"])),
+    user: dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:edit", "jobs:change_stage", "leads:view"])),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -902,23 +946,62 @@ async def update_task(
     if not raw_id:
         raise HTTPException(status_code=400, detail="Task ID is required")
 
-    task_id_str = str(raw_id).replace("task-", "")
+    raw_id_str = str(raw_id).strip()
+    for prefix, table_name, date_col, done_col in (
+        ("lead-visit-", "leads", "site_visit_scheduled_at", "site_visit_completed_at"),
+        ("job-", "jobs", "scheduled_start", "actual_end"),
+        ("permit-", "jobs", "permit_approved_at", "permit_approved_at"),
+        ("war-", "warranties", "checkin_6mo_due", "checkin_6mo_completed"),
+        ("insp-", "inspections", "inspection_date", None),
+    ):
+        if raw_id_str.startswith(prefix):
+            try:
+                entity_id = int(raw_id_str[len(prefix):])
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid calendar ID: {raw_id}")
+            if payload.completed is not None and done_col:
+                if table_name == "warranties":
+                    await db.execute(
+                        text(f"UPDATE {table_name} SET {done_col} = :done WHERE id = :id"),
+                        {"done": bool(payload.completed), "id": entity_id},
+                    )
+                else:
+                    val = datetime.now(UTC) if payload.completed else None
+                    await db.execute(
+                        text(f"UPDATE {table_name} SET {done_col} = :done WHERE id = :id"),
+                        {"done": val, "id": entity_id},
+                    )
+            if payload.dueAt or payload.date:
+                raw_dt = str(payload.dueAt or payload.date).replace("Z", "+00:00")
+                try:
+                    dt_val = datetime.fromisoformat(raw_dt)
+                    if table_name in ("jobs", "warranties", "inspections") and prefix != "permit-":
+                        await db.execute(
+                            text(f"UPDATE {table_name} SET {date_col} = :dt WHERE id = :id"),
+                            {"dt": dt_val.date(), "id": entity_id},
+                        )
+                    else:
+                        await db.execute(
+                            text(f"UPDATE {table_name} SET {date_col} = :dt WHERE id = :id"),
+                            {"dt": dt_val if dt_val.tzinfo else dt_val.replace(tzinfo=UTC), "id": entity_id},
+                        )
+                except ValueError:
+                    pass
+            await db.commit()
+            return {"ok": True, "success": True, "completed": payload.completed}
+
+    task_id_str = raw_id_str.replace("task-", "")
     try:
         task_id = int(task_id_str)
     except Exception:
         raise HTTPException(status_code=400, detail=f"Invalid task ID format: {raw_id}")
 
-    if payload.completed is not None:
-        completed_at = datetime.now(timezone.utc) if payload.completed else None
-        await db.execute(
-            text("UPDATE tasks SET completed_at = :cat WHERE id = :id"),
-            {"cat": completed_at, "id": task_id}
-        )
-        await db.commit()
-        return {"ok": True, "success": True, "completed": payload.completed}
-
     updates = []
-    params: Dict[str, Any] = {"id": task_id}
+    params: dict[str, Any] = {"id": task_id}
+
+    if payload.completed is not None:
+        params["completed_at"] = datetime.now(UTC) if payload.completed else None
+        updates.append("completed_at = :completed_at")
 
     if payload.title is not None:
         params["title"] = str(payload.title).strip()
@@ -941,7 +1024,7 @@ async def update_task(
         try:
             cleaned = str(payload.dueAt).replace("Z", "+00:00")
             d = datetime.fromisoformat(cleaned)
-            params["due_at"] = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+            params["due_at"] = d if d.tzinfo else d.replace(tzinfo=UTC)
             updates.append("due_at = :due_at")
         except Exception:
             pass
@@ -960,7 +1043,7 @@ async def update_task(
         try:
             cleaned = str(payload.endAt).replace("Z", "+00:00")
             d = datetime.fromisoformat(cleaned)
-            params["end_at"] = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+            params["end_at"] = d if d.tzinfo else d.replace(tzinfo=UTC)
             updates.append("end_at = :end_at")
         except Exception:
             pass
@@ -988,30 +1071,114 @@ async def update_task(
         await db.execute(stmt, params)
         await db.commit()
 
-    return {"ok": True, "success": True}
+    return {"ok": True, "success": True, "completed": payload.completed}
+
+
+def _parse_numeric_task_id(raw_id: int | str) -> int:
+    if isinstance(raw_id, bool):
+        raise HTTPException(status_code=400, detail=f"Invalid task ID: {raw_id}")
+    if isinstance(raw_id, int):
+        if raw_id <= 0:
+            raise HTTPException(status_code=400, detail=f"Invalid task ID: {raw_id}")
+        return raw_id
+    cleaned = str(raw_id).strip().removeprefix("task-")
+    if not cleaned.isascii() or not cleaned.isdigit():
+        raise HTTPException(status_code=400, detail=f"Invalid task ID: {raw_id}")
+    parsed = int(cleaned)
+    if parsed <= 0:
+        raise HTTPException(status_code=400, detail=f"Invalid task ID: {raw_id}")
+    return parsed
 
 
 @router.delete("/tasks")
 async def delete_task(
     id: str = Query(...),
-    user: Dict[str, Any] = Depends(require_any_permission(["field:view_calendar", "leads:delete", "jobs:delete", "leads:view"])),
-    db: AsyncSession = Depends(get_db)
+    user: Any = Depends(require_auth_user()),
+    db: AsyncSession = Depends(get_db),
 ):
-    task_id_str = str(id).replace("task-", "")
-    try:
-        task_id = int(task_id_str)
-    except Exception:
-        raise HTTPException(status_code=400, detail=f"Invalid task ID: {id}")
+    raw_id_str = str(id).strip()
+    for prefix, table_name, date_col in (
+        ("lead-visit-", "leads", "site_visit_scheduled_at"),
+        ("job-", "jobs", "scheduled_start"),
+        ("permit-", "jobs", "permit_approved_at"),
+        ("war-", "warranties", "checkin_6mo_due"),
+        ("insp-", "inspections", "inspection_date"),
+    ):
+        if raw_id_str.startswith(prefix):
+            if not has_any_permission(user, ["field:view_calendar", "leads:delete", "jobs:delete"]):
+                raise HTTPException(status_code=403, detail="Forbidden")
+            try:
+                entity_id = int(raw_id_str[len(prefix):])
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid task ID: {id}")
+            if table_name == "inspections":
+                await db.execute(text("DELETE FROM inspections WHERE id = :id"), {"id": entity_id})
+            else:
+                await db.execute(text(f"UPDATE {table_name} SET {date_col} = NULL WHERE id = :id"), {"id": entity_id})
+            await db.commit()
+            return {"ok": True, "success": True}
+
+    task_id = _parse_numeric_task_id(raw_id_str)
+    if not has_permission(user, "tasks.delete"):
+        raise HTTPException(status_code=403, detail="Forbidden")
 
     rows = await db.execute(text("SELECT assigned_to_user_id, created_by_user_id FROM tasks WHERE id = :id"), {"id": task_id})
     task = rows.first()
     if not task:
         return {"ok": True, "success": True}
 
-    is_owner = task.assigned_to_user_id == user["id"] or task.created_by_user_id == user["id"]
-    if not is_owner and not has_any_permission(user, ["field:view_calendar", "leads:delete", "jobs:delete"]):
+    if not check_resource_access(
+        user,
+        "tasks.delete",
+        creator_id=task.created_by_user_id,
+        assigned_id=task.assigned_to_user_id,
+    ):
         raise HTTPException(status_code=403, detail="Forbidden")
 
     await db.execute(text("DELETE FROM tasks WHERE id = :id"), {"id": task_id})
     await db.commit()
     return {"ok": True, "success": True}
+
+
+@router.post("/tasks/bulk-delete")
+async def bulk_delete_tasks(
+    payload: BulkDeleteTasksPayload,
+    user: Any = Depends(require_auth_user()),
+    db: AsyncSession = Depends(get_db),
+):
+    parsed_ids = list(dict.fromkeys(_parse_numeric_task_id(raw_id) for raw_id in payload.ids))
+    if not parsed_ids:
+        raise HTTPException(status_code=400, detail="No valid task IDs provided")
+
+    if not has_permission(user, "tasks.delete"):
+        raise HTTPException(status_code=403, detail="Missing tasks.delete permission")
+
+    result = await db.execute(
+        text(
+            "SELECT id, assigned_to_user_id, created_by_user_id "
+            "FROM tasks WHERE id = ANY(:ids) FOR UPDATE"
+        ),
+        {"ids": parsed_ids},
+    )
+    rows = result.all()
+
+    for row in rows:
+        if not check_resource_access(
+            user,
+            "tasks.delete",
+            creator_id=row.created_by_user_id,
+            assigned_id=row.assigned_to_user_id,
+        ):
+            raise HTTPException(status_code=403, detail="Forbidden for one or more selected tasks")
+
+    if rows:
+        found_ids = [int(r.id) for r in rows]
+        await db.execute(text("DELETE FROM tasks WHERE id = ANY(:found_ids)"), {"found_ids": found_ids})
+        await db.commit()
+
+    return {
+        "ok": True,
+        "success": True,
+        "deletedIds": [str(r.id) for r in rows],
+        "deletedCount": len(rows),
+    }

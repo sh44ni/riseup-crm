@@ -2,17 +2,45 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/shared/Icon';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { serviceAreas } from '@/lib/data/serviceAreas';
+import {
+  REGIONAL_SERVICE_AREAS,
+  getServiceAreaBySlug,
+  SERVED_CITY_COUNT,
+  type ServiceArea,
+} from '@/lib/data/serviceAreas';
 import { Section } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { COMPANY_NAME, PHONE_HREF, PHONE_NUMBER } from '@/lib/utils';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'San Diego County Service Areas | Rise Up Roofing',
-  description: `${COMPANY_NAME} proudly serves all 30+ communities across San Diego County with premium roofing replacements, tile relays, and storm repairs.`,
+  title: 'Southern California Service Areas | Rise Up Roofing',
+  description: `${COMPANY_NAME} proudly serves ${SERVED_CITY_COUNT} communities across San Diego County, Orange County, and Riverside County with roof replacements, tile relays, and storm repairs.`,
   path: '/service-area',
 });
+
+const COUNTY_SECTIONS = [
+  {
+    id: 'san-diego-county',
+    title: 'San Diego County',
+    subtitle: '36 served coastal, inland, metro, and foothill communities',
+    slugs: REGIONAL_SERVICE_AREAS.filter(
+      (r) => r.id !== 'orange-county' && r.id !== 'riverside-county',
+    ).flatMap((r) => r.slugs),
+  },
+  {
+    id: 'orange-county',
+    title: 'Orange County',
+    subtitle: 'Orange County hub plus Irvine, San Clemente, Mission Viejo & Anaheim',
+    slugs: REGIONAL_SERVICE_AREAS.find((r) => r.id === 'orange-county')?.slugs ?? [],
+  },
+  {
+    id: 'riverside-county',
+    title: 'Riverside County',
+    subtitle: 'Temecula & Murrieta inland heat-rated roofing',
+    slugs: REGIONAL_SERVICE_AREAS.find((r) => r.id === 'riverside-county')?.slugs ?? [],
+  },
+];
 
 export default function ServiceAreaPage() {
   return (
@@ -22,23 +50,43 @@ export default function ServiceAreaPage() {
       <SectionHeading
         as="h1"
         label="Local Coverage"
-        title="San Diego County Service Areas"
-        subtitle="We provide expert roofing and construction services across all North County coastal, inland, and greater San Diego communities."
+        title="Southern California Service Areas"
+        subtitle={`We provide expert roofing and construction services across ${SERVED_CITY_COUNT} communities in San Diego County, Orange County, and Riverside County.`}
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 mb-16">
-        {serviceAreas.map((area) => (
-          <Link
-            key={area.slug}
-            href={`/service-area/${area.slug}`}
-            className="glass-card-interactive rounded-xl p-4 flex items-center gap-2.5 border border-slate-200/80 hover:border-brand-blue/40 shadow-2xs transition-all group"
-          >
-            <Icon name="map-pin" className="w-4 h-4 text-brand-blue flex-shrink-0 group-hover:scale-110 transition-transform" />
-            <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] group-hover:text-brand-blue transition-colors">
-              {area.name}
-            </span>
-          </Link>
-        ))}
+      <div className="space-y-12 mb-16">
+        {COUNTY_SECTIONS.map((county) => {
+          const areas = county.slugs
+            .map((slug) => getServiceAreaBySlug(slug))
+            .filter((area): area is ServiceArea => Boolean(area));
+
+          return (
+            <div key={county.id}>
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                  {county.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                  {county.subtitle}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+                {areas.map((area) => (
+                  <Link
+                    key={area.slug}
+                    href={`/service-area/${area.slug}`}
+                    className="glass-card-interactive rounded-xl p-4 flex items-center gap-2.5 border border-slate-200/80 hover:border-brand-blue/40 shadow-2xs transition-all group"
+                  >
+                    <Icon name="map-pin" className="w-4 h-4 text-brand-blue flex-shrink-0 group-hover:scale-110 transition-transform" />
+                    <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] group-hover:text-brand-blue transition-colors">
+                      {area.isCountyHub ? `${area.name} Hub` : area.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Regional Roofing Guide & Microclimates (SEO & Content Ratio Expansion) */}

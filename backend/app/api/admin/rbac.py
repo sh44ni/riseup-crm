@@ -1,18 +1,20 @@
-from datetime import datetime, timedelta
 import secrets
-from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Request, Depends, HTTPException
+from datetime import datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.audit import record_audit_log
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.logger import get_logger
-from app.core.security import hash_scrypt_password
-from app.core.audit import record_audit_log
+from app.core.permissions import SIGNATURE_LEVELS, max_signature_level, normalize_signature_level
 from app.core.redis import invalidate_session_cache
+from app.core.security import hash_scrypt_password
 from app.middlewares.auth import require_auth, require_permission
-from app.core.config import settings
-from app.core.permissions import SIGNATURE_LEVELS, normalize_signature_level, max_signature_level
 from app.services.email_service import send_team_invitation_email
 
 logger = get_logger(__name__)
@@ -91,7 +93,7 @@ MODULE_CONFIG_MAP = {
     "warranties": {
         "view_key": "warranties.view",
         "scoped": False,
-        "manage_keys": ["warranties.create", "warranties.edit"]
+        "manage_keys": ["warranties.create", "warranties.issue", "warranties.edit"]
     },
     "estimator_settings": {
         "view_key": "estimator_settings.view",
@@ -110,7 +112,7 @@ MODULE_CONFIG_MAP = {
     }
 }
 
-def role_permissions_to_modules(role_perms: List[dict], is_protected: bool = False, role_name: str = "") -> Dict[str, dict]:
+def role_permissions_to_modules(role_perms: list[dict], is_protected: bool = False, role_name: str = "") -> dict[str, dict]:
     modules = {}
     if (role_name or "").strip().lower() == "owner":
         for mod_key in MODULE_CONFIG_MAP:
@@ -129,7 +131,7 @@ def role_permissions_to_modules(role_perms: List[dict], is_protected: bool = Fal
         }
     return modules
 
-def modules_to_role_permissions(modules: Dict[str, dict], all_perms_by_key: Dict[str, int]) -> List[dict]:
+def modules_to_role_permissions(modules: dict[str, dict], all_perms_by_key: dict[str, int]) -> list[dict]:
     result = []
     for mod_key, mod_cfg in modules.items():
         meta = MODULE_CONFIG_MAP.get(mod_key)
@@ -156,7 +158,7 @@ def modules_to_role_permissions(modules: Dict[str, dict], all_perms_by_key: Dict
                         result.append({"permission_id": mid, "scope": manage_scope})
     return result
 
-def normalize_permissions_payload(raw_perms, all_perms_by_key: Dict[str, int]) -> List[dict]:
+def normalize_permissions_payload(raw_perms, all_perms_by_key: dict[str, int]) -> list[dict]:
     if isinstance(raw_perms, dict):
         result = []
         for k, scope in raw_perms.items():
@@ -164,7 +166,7 @@ def normalize_permissions_payload(raw_perms, all_perms_by_key: Dict[str, int]) -
             if pid and scope != "none":
                 result.append({"permission_id": pid, "scope": scope if scope in ("own", "assigned", "all") else "all"})
         return result
-    elif isinstance(raw_perms, list):
+    if isinstance(raw_perms, list):
         result = []
         for p in raw_perms:
             if isinstance(p, dict):
@@ -281,9 +283,8 @@ async def update_role(role_id: int, request: Request, db: AsyncSession = Depends
     if is_system_role:
         if name and name.strip().lower() != role["name"].lower():
             raise HTTPException(status_code=403, detail="Cannot rename permanent system role")
-    else:
-        if name and name.strip():
-            await db.execute(text("UPDATE roles SET name = :name, updated_at = NOW() WHERE id = :id"), {"name": name.strip(), "id": role_id})
+    elif name and name.strip():
+        await db.execute(text("UPDATE roles SET name = :name, updated_at = NOW() WHERE id = :id"), {"name": name.strip(), "id": role_id})
 
     # 2. Permission & settings editing:
     # - Owner role permissions are permanent root (* -> all)
@@ -407,10 +408,10 @@ class CreateUserRequest(BaseModel):
 
     name: str = Field(min_length=1, max_length=200)
     email: str = Field(min_length=3, max_length=320)
-    phone: Optional[str] = Field(default=None, max_length=50)
-    role: Optional[str] = Field(default=None, max_length=100)
-    role_id: Optional[int] = None
-    password: Optional[str] = Field(default=None, max_length=256)
+    phone: str | None = Field(default=None, max_length=50)
+    role: str | None = Field(default=None, max_length=100)
+    role_id: int | None = None
+    password: str | None = Field(default=None, max_length=256)
 
     @field_validator("name", "email")
     @classmethod
@@ -422,7 +423,7 @@ class CreateUserRequest(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def _password_policy(cls, v: Optional[str]) -> Optional[str]:
+    def _password_policy(cls, v: str | None) -> str | None:
         if v is not None and len(v) < MIN_PASSWORD_LENGTH:
             raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
         return v
@@ -431,16 +432,16 @@ class CreateUserRequest(BaseModel):
 class UpdateUserRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
-    phone: Optional[str] = Field(default=None, max_length=50)
-    status: Optional[str] = None
-    avatar_url: Optional[str] = Field(default=None, max_length=2048)
-    role: Optional[str] = Field(default=None, max_length=100)
-    role_id: Optional[int] = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    phone: str | None = Field(default=None, max_length=50)
+    status: str | None = None
+    avatar_url: str | None = Field(default=None, max_length=2048)
+    role: str | None = Field(default=None, max_length=100)
+    role_id: int | None = None
 
     @field_validator("status")
     @classmethod
-    def _valid_status(cls, v: Optional[str]) -> Optional[str]:
+    def _valid_status(cls, v: str | None) -> str | None:
         if v is not None and v not in ALLOWED_USER_STATUSES:
             raise ValueError("Invalid status")
         return v
@@ -455,7 +456,7 @@ def _forbid_owner_management(detail: str = "Only an owner can manage owner-level
     return HTTPException(status_code=403, detail=detail)
 
 
-async def _resolve_role(db: AsyncSession, role_id: Optional[int], role_name: Optional[str]) -> Optional[dict]:
+async def _resolve_role(db: AsyncSession, role_id: int | None, role_name: str | None) -> dict | None:
     """Looks a role up by id or name/slug against the roles table. Returns None if unknown."""
     if role_id is not None:
         row = (await db.execute(
@@ -558,7 +559,7 @@ async def update_user(user_id: int, body: UpdateUserRequest, request: Request, d
         raise HTTPException(status_code=403, detail="Only the owner can change an administrator's role or status")
 
     updates = []
-    params: Dict[str, Any] = {"id": user_id}
+    params: dict[str, Any] = {"id": user_id}
     for field in ("name", "phone", "status", "avatar_url"):
         if field in body.model_fields_set:
             updates.append(f"{field} = :{field}")
@@ -623,7 +624,7 @@ async def list_invitations(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(sql)).mappings().all()
     return {"invitations": [dict(r) for r in rows]}
 
-async def _issue_invitation(db: AsyncSession, request: Request, user: Any, email: str, role_ids: List[int]) -> dict:
+async def _issue_invitation(db: AsyncSession, request: Request, user: Any, email: str, role_ids: list[int]) -> dict:
     """Validates, stores and emails an invitation. Shared by /invitations and /users."""
     if role_ids:
         role_rows = (await db.execute(
@@ -680,7 +681,7 @@ async def _issue_invitation(db: AsyncSession, request: Request, user: Any, email
     role_names = [r[0] for r in role_names_query.all()]
     role_name_str = ", ".join(role_names) if role_names else "Team Member"
 
-    accept_url = f"{settings.CRM_FRONTEND_URL}/accept-invite?token={token}"
+    accept_url = f"{settings.CRM_FRONTEND_URL}/accept-invite"
     email_sent = False
     try:
         email_res = await send_team_invitation_email(
@@ -745,7 +746,7 @@ async def resend_invitation(invitation_id: int, request: Request, db: AsyncSessi
     role_names = [r[0] for r in role_names_query.all()]
     role_name_str = ", ".join(role_names) if role_names else "Team Member"
     
-    accept_url = f"{settings.CRM_FRONTEND_URL}/accept-invite?token={inv['token']}"
+    accept_url = f"{settings.CRM_FRONTEND_URL}/accept-invite"
     email_sent = False
     try:
         email_res = await send_team_invitation_email(

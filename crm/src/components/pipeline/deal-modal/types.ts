@@ -1,6 +1,6 @@
 import { EnrichedDeal, PipelineDealItem } from '../pipelineTypes';
 
-export interface GenericDealItem {
+interface GenericDealItem {
   id: string | number;
   name: string;
   customerName?: string;
@@ -19,6 +19,15 @@ export interface GenericDealItem {
   estimatedValue?: number | null;
   roofSqf?: number | null;
   roof_sqf?: number | null;
+  roofType?: string | null;
+  roof_type?: string | null;
+  roofAge?: number | string | null;
+  roof_age?: number | null;
+  stories?: string | number | null;
+  propertyType?: string | null;
+  property_type?: string | null;
+  hoa?: boolean | string | null;
+  hoaCommunity?: string | null;
   proposalSentAt?: string | null;
   proposalSentDate?: string | null;
   isUploadedEstimate?: boolean;
@@ -97,17 +106,4 @@ export const DEFAULT_BADGE_CLASS = (color?: string) => {
   }
 };
 
-export function formatRelativeTime(dateStr?: string | null): string {
-  if (!dateStr) return 'Recently';
-  const diff = Date.now() - new Date(dateStr).getTime();
-  if (isNaN(diff)) return 'Recently';
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return '1d ago';
-  if (days < 30) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
+export { relativeTime as formatRelativeTime } from '@/utils/pipelineUtils';

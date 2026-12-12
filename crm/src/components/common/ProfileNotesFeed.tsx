@@ -235,7 +235,7 @@ export function ProfileNotesFeed({
               onChange={(e) => setContent(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className="w-full p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#1878B8] focus:ring-2 focus:ring-sky-400/20 resize-none transition-all font-medium leading-relaxed"
+              className="w-full p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087CAE] focus:ring-2 focus:ring-sky-400/20 resize-none transition-all font-medium leading-relaxed"
             />
           </div>
 
@@ -249,7 +249,7 @@ export function ProfileNotesFeed({
               type="button"
               onClick={() => handleSubmit()}
               disabled={!content.trim() || isSubmitting}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1878B8] hover:bg-sky-600 active:scale-[0.98] disabled:opacity-40 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#087CAE] hover:bg-sky-600 active:scale-[0.98] disabled:opacity-40 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -354,7 +354,7 @@ export function ProfileNotesFeed({
                         type="button"
                         onClick={() => handleSaveEdit(note.id)}
                         disabled={!editContent.trim() || isSavingEdit}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#1878B8] hover:bg-sky-600 active:scale-[0.98] text-white text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-40"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#087CAE] hover:bg-sky-600 active:scale-[0.98] text-white text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-40"
                       >
                         {isSavingEdit ? (
                           <>

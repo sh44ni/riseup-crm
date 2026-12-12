@@ -5,9 +5,10 @@ Request and response models for estimate generation, options proposals,
 and lifecycle operations.
 """
 
-from datetime import datetime, date
-from typing import Optional, Dict, Any, List, Union
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from datetime import date, datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class EstimateCreate(BaseModel):
@@ -15,55 +16,55 @@ class EstimateCreate(BaseModel):
     Schema for creating an estimate or multi-option proposal.
     Accepts both camelCase and snake_case payload attributes.
     """
-    customer_name: Optional[str] = Field(None, description="Full customer name")
-    customerName: Optional[str] = Field(None, description="CamelCase alias for customer_name")
-    customer_phone: Optional[str] = None
-    customerPhone: Optional[str] = None
-    customer_email: Optional[str] = None
-    customerEmail: Optional[str] = None
-    customer_address: Optional[str] = None
-    customerAddress: Optional[str] = None
-    customer_city: Optional[str] = None
-    customerCity: Optional[str] = None
-    customer_zip: Optional[str] = None
-    customerZip: Optional[str] = None
+    customer_name: str | None = Field(None, description="Full customer name")
+    customerName: str | None = Field(None, description="CamelCase alias for customer_name")
+    customer_phone: str | None = None
+    customerPhone: str | None = None
+    customer_email: str | None = None
+    customerEmail: str | None = None
+    customer_address: str | None = None
+    customerAddress: str | None = None
+    customer_city: str | None = None
+    customerCity: str | None = None
+    customer_zip: str | None = None
+    customerZip: str | None = None
 
-    lead_id: Optional[int] = None
-    leadId: Optional[int] = None
-    client_id: Optional[int] = None
-    clientId: Optional[int] = None
+    lead_id: int | None = None
+    leadId: int | None = None
+    client_id: int | None = None
+    clientId: int | None = None
 
     service_type: str = Field("Residential Roofing")
-    serviceType: Optional[str] = None
+    serviceType: str | None = None
     roof_squares: float = Field(25.0, ge=0)
-    roofSquares: Optional[float] = None
+    roofSquares: float | None = None
     roof_pitch: str = Field("4:12")
-    roofPitch: Optional[str] = None
+    roofPitch: str | None = None
     stories: int = Field(1, ge=1)
     tearoff_layers: int = Field(1, ge=0)
-    tearoffLayers: Optional[int] = None
-    material_id: Optional[str] = "oc_duration"
-    materialId: Optional[str] = None
-    material_type: Optional[str] = None
-    materialType: Optional[str] = None
+    tearoffLayers: int | None = None
+    material_id: str | None = "oc_duration"
+    materialId: str | None = None
+    material_type: str | None = None
+    materialType: str | None = None
 
-    addons: Optional[List[Dict[str, Any]]] = None
+    addons: list[dict[str, Any]] | None = None
     margin_pct: float = Field(30.0, ge=0, le=100)
-    marginPct: Optional[float] = None
+    marginPct: float | None = None
     financing_months: int = Field(60, ge=1)
-    financingMonths: Optional[int] = None
+    financingMonths: int | None = None
     valid_days: int = Field(30, ge=1)
-    validDays: Optional[int] = None
-    notes: Optional[str] = None
-    status: Optional[str] = "draft"
-    total: Optional[float] = Field(None, ge=0, description="Optional manual total override")
+    validDays: int | None = None
+    notes: str | None = None
+    status: str | None = "draft"
+    total: float | None = Field(None, ge=0, description="Optional manual total override")
 
-    template_key: Optional[str] = "multi_option_proposal"
-    templateKey: Optional[str] = None
-    proposal_data: Optional[Dict[str, Any]] = None
-    proposalData: Optional[Dict[str, Any]] = None
-    pdf_url: Optional[str] = None
-    pdfUrl: Optional[str] = None
+    template_key: str | None = "multi_option_proposal"
+    templateKey: str | None = None
+    proposal_data: dict[str, Any] | None = None
+    proposalData: dict[str, Any] | None = None
+    pdf_url: str | None = None
+    pdfUrl: str | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
@@ -104,33 +105,33 @@ class EstimateUpdate(BaseModel):
     """
     Schema for partial estimate updates.
     """
-    status: Optional[str] = None
-    customer_name: Optional[str] = None
-    customer_phone: Optional[str] = None
-    customer_email: Optional[str] = None
-    customer_address: Optional[str] = None
-    customer_city: Optional[str] = None
-    customer_zip: Optional[str] = None
-    service_type: Optional[str] = None
-    roof_squares: Optional[float] = None
-    roof_pitch: Optional[str] = None
-    stories: Optional[int] = None
-    tearoff_layers: Optional[int] = None
-    material_type: Optional[str] = None
-    material_cost: Optional[float] = None
-    labor_cost: Optional[float] = None
-    addons: Optional[Union[List[Dict[str, Any]], Dict[str, Any], str]] = None
-    subtotal: Optional[float] = None
-    margin_pct: Optional[float] = None
-    total: Optional[float] = None
-    financing_months: Optional[int] = None
-    monthly_payment: Optional[float] = None
-    valid_until: Optional[Union[date, str]] = None
-    notes: Optional[str] = None
-    sent_at: Optional[Union[datetime, str]] = None
-    template_key: Optional[str] = None
-    proposal_data: Optional[Union[Dict[str, Any], str]] = None
-    pdf_url: Optional[str] = None
+    status: str | None = None
+    customer_name: str | None = None
+    customer_phone: str | None = None
+    customer_email: str | None = None
+    customer_address: str | None = None
+    customer_city: str | None = None
+    customer_zip: str | None = None
+    service_type: str | None = None
+    roof_squares: float | None = None
+    roof_pitch: str | None = None
+    stories: int | None = None
+    tearoff_layers: int | None = None
+    material_type: str | None = None
+    material_cost: float | None = None
+    labor_cost: float | None = None
+    addons: list[dict[str, Any]] | dict[str, Any] | str | None = None
+    subtotal: float | None = None
+    margin_pct: float | None = None
+    total: float | None = None
+    financing_months: int | None = None
+    monthly_payment: float | None = None
+    valid_until: date | str | None = None
+    notes: str | None = None
+    sent_at: datetime | str | None = None
+    template_key: str | None = None
+    proposal_data: dict[str, Any] | str | None = None
+    pdf_url: str | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
@@ -144,39 +145,39 @@ class EstimateResponse(BaseModel):
     version: int = 1
     status: str
     customer_name: str
-    customer_phone: Optional[str] = None
-    customer_email: Optional[str] = None
-    customer_address: Optional[str] = None
-    customer_city: Optional[str] = None
-    customer_zip: Optional[str] = None
+    customer_phone: str | None = None
+    customer_email: str | None = None
+    customer_address: str | None = None
+    customer_city: str | None = None
+    customer_zip: str | None = None
     service_type: str
     roof_squares: float
     roof_pitch: str = "4:12"
     stories: int = 1
     tearoff_layers: int = 1
     material_type: str
-    material_cost: Optional[float] = None
-    labor_cost: Optional[float] = None
-    addons: Optional[Any] = None
-    subtotal: Optional[float] = None
-    margin_pct: Optional[float] = None
+    material_cost: float | None = None
+    labor_cost: float | None = None
+    addons: Any | None = None
+    subtotal: float | None = None
+    margin_pct: float | None = None
     total: float
     financing_months: int = 60
-    monthly_payment: Optional[float] = None
-    valid_until: Optional[date] = None
-    notes: Optional[str] = None
-    template_key: Optional[str] = None
-    proposal_data: Optional[Dict[str, Any]] = None
-    pdf_url: Optional[str] = None
-    sent_at: Optional[datetime] = None
-    viewed_at: Optional[datetime] = None
-    accepted_at: Optional[datetime] = None
-    signature_name: Optional[str] = None
-    signature_data: Optional[str] = None
-    access_token: Optional[str] = None
-    created_by: Optional[int] = None
+    monthly_payment: float | None = None
+    valid_until: date | None = None
+    notes: str | None = None
+    template_key: str | None = None
+    proposal_data: dict[str, Any] | None = None
+    pdf_url: str | None = None
+    sent_at: datetime | None = None
+    viewed_at: datetime | None = None
+    accepted_at: datetime | None = None
+    signature_name: str | None = None
+    signature_data: str | None = None
+    access_token: str | None = None
+    created_by: int | None = None
     is_archived: bool = False
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True, extra="allow")

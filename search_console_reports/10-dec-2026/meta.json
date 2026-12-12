@@ -1,0 +1,54 @@
+{
+  "property": "https://riseuprac.com/",
+  "generated_at": "2026-12-09T20:53:01.582400+00:00",
+  "ranges": {
+    "full_16mo": {
+      "start": "2025-08-09",
+      "end": "2026-12-09"
+    },
+    "last28": {
+      "start": "2026-11-12",
+      "end": "2026-12-09"
+    },
+    "prev28": {
+      "start": "2026-10-15",
+      "end": "2026-11-11"
+    }
+  },
+  "chart_max_date": "2026-12-09",
+  "totals": {
+    "full_16mo": {
+      "clicks": 272,
+      "impressions": 127852,
+      "ctr": 0.002127459875481025,
+      "position": 21.31838375621813
+    },
+    "last28": {
+      "clicks": 85,
+      "impressions": 53771,
+      "ctr": 0.0015807777426493834,
+      "position": 22.879340164772834
+    },
+    "prev28": {
+      "clicks": 101,
+      "impressions": 42768,
+      "ctr": 0.0023615787504676394,
+      "position": 17.84324728769173
+    }
+  },
+  "row_counts": {
+    "chart.csv": 96,
+    "queries.csv": 4754,
+    "pages.csv": 83,
+    "query_pages.csv": 6064,
+    "page_dates.csv": 4781,
+    "countries.csv": 169,
+    "devices.csv": 3,
+    "search_appearance.csv": 1,
+    "query_pages_last28.csv": 3832,
+    "query_pages_prev28.csv": 3288,
+    "pages_last28.csv": 82,
+    "pages_prev28.csv": 78,
+    "url_inspection.csv": 97
+  }
+}

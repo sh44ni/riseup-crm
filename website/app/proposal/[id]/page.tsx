@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ProposalDocumentSkeleton } from '@/components/shared/PortalSkeletons';
+import { ComposedProposalPortal, type ComposedProposal } from '@/components/proposals/ComposedProposalPortal';
 
 interface ProposalData {
   id: number;
@@ -44,6 +45,7 @@ export default function ClientProposalPage({ params }: { params: Promise<{ id: s
   const proposalId = resolvedParams.id;
 
   const [proposal, setProposal] = useState<ProposalData | null>(null);
+  const [composed, setComposed] = useState<ComposedProposal | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,6 +67,10 @@ export default function ClientProposalPage({ params }: { params: Promise<{ id: s
         return res.json();
       })
       .then(data => {
+        if (data.proposal.documentType === 'composed-proposal') {
+          setComposed(data.proposal);
+          return;
+        }
         setProposal(data.proposal);
         if (data.proposal.status === 'accepted') {
           setSuccess(true);
@@ -105,8 +111,8 @@ export default function ClientProposalPage({ params }: { params: Promise<{ id: s
       const d = await res.json();
       setSuccess(true);
       setJobNumber(d.jobNumber || '');
-    } catch (err: any) {
-      alert(err.message || 'Error signing proposal');
+    } catch (err: unknown) {
+      alert((err instanceof Error ? err.message : '') || 'Error signing proposal');
     } finally {
       setSubmitting(false);
     }
@@ -115,6 +121,7 @@ export default function ClientProposalPage({ params }: { params: Promise<{ id: s
   if (loading) {
     return <ProposalDocumentSkeleton />;
   }
+  if (composed) return <ComposedProposalPortal initial={composed} token={proposalId} />;
 
   if (error || !proposal) {
     return (
@@ -277,7 +284,7 @@ export default function ClientProposalPage({ params }: { params: Promise<{ id: s
           )}
 
           <p className="text-xs text-slate-400 pt-1">
-            Price includes all labor, permits, disposal, and 50-year manufacturer warranty.
+            Price includes all labor, permits, disposal, and 25-year manufacturer warranty.
           </p>
         </div>
 

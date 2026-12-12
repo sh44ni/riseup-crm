@@ -35,18 +35,18 @@ export interface WeatherData {
   is_fallback: boolean;
 }
 
-export function fToC(f: number): number {
+function fToC(f: number): number {
   return Math.round(((f - 32) * 5) / 9);
 }
 
-export function cToF(c: number): number {
+function cToF(c: number): number {
   return Math.round((c * 9) / 5 + 32);
 }
 
 /**
  * Normalizes arbitrary weather text descriptions into standard icon keys
  */
-export function normalizeConditionKey(text: string, isDay: boolean = true): WeatherConditionKey {
+function normalizeConditionKey(text: string, isDay: boolean = true): WeatherConditionKey {
   const t = (text || '').toLowerCase().trim();
   if (!isDay && (t.includes('clear') || t.includes('sunny'))) {
     return 'clear_night';
@@ -189,7 +189,7 @@ export async function fetchCurrentWeather(location: string = 'Oceanside, CA'): P
 /**
  * Check if backend weather service is accessible
  */
-export async function checkWeatherBackendOnline(): Promise<boolean> {
+async function checkWeatherBackendOnline(): Promise<boolean> {
   try {
     await httpClient.get<unknown>('/admin/weather?location=Oceanside,%20CA', { timeoutMs: 1200 });
     return true;

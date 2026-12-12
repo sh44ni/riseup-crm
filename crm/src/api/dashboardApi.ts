@@ -1,6 +1,6 @@
 import { httpClient } from '@/shared/api/client';
 
-export interface RecentActivityItem {
+interface RecentActivityItem {
   id: number;
   activity_type: string;
   title: string;

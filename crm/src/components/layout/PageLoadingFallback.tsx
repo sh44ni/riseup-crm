@@ -14,11 +14,11 @@ import React from 'react';
 function Shimmer({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-xl bg-white/[0.07] dark:bg-slate-800/60 ${className}`}
+      className={`relative overflow-hidden rounded-xl bg-slate-200/70 dark:bg-slate-800/60 ${className}`}
       style={style}
       aria-hidden="true"
     >
-      <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.4s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-white/[0.08] to-transparent" />
+      <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.4s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-white/40 dark:via-white/[0.08] to-transparent" />
     </div>
   );
 }
@@ -150,9 +150,41 @@ export function ContentLoadingFallback() {
   );
 }
 
+import { AcceptInviteSkeleton } from '@/components/auth/invite/AcceptInviteSkeleton';
+
 export function PageLoadingFallback() {
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+  if (pathname.startsWith('/accept-invite')) {
+    return <AcceptInviteSkeleton />;
+  }
+
+  if (
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/contract/sign') ||
+    pathname.startsWith('/sign/contract') ||
+    pathname.includes('privacy-policy')
+  ) {
+    return (
+      <div className="h-screen w-full overflow-y-auto light-glass-canvas dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between p-6 select-none">
+        <div className="max-w-6xl w-full mx-auto flex items-center justify-between py-2">
+          <Shimmer className="h-9 w-36 rounded-xl" />
+          <Shimmer className="h-8 w-28 rounded-full" />
+        </div>
+        <div className="max-w-md w-full mx-auto my-auto modal-glass-shell rounded-3xl p-8 space-y-5">
+          <Shimmer className="h-7 w-48 rounded-lg mx-auto" />
+          <Shimmer className="h-4 w-64 rounded-md mx-auto" />
+          <Shimmer className="h-12 w-full rounded-xl" />
+          <Shimmer className="h-12 w-full rounded-xl" />
+          <Shimmer className="h-12 w-full rounded-xl" />
+        </div>
+        <div className="h-6" />
+      </div>
+    );
+  }
+
   return (
-    <div className="h-screen w-full flex bg-[#070B12] text-slate-100 antialiased overflow-hidden">
+    <div className="h-screen w-full flex light-glass-canvas dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased overflow-hidden">
       <SidebarSkeleton />
       <ContentSkeleton />
     </div>

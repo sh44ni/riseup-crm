@@ -6,8 +6,8 @@ assignment, and tracking.
 """
 
 from datetime import datetime
-from typing import Optional, Dict, Any, List, Union
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+
+from pydantic import BaseModel, ConfigDict, model_validator
 
 
 class LeadCreate(BaseModel):
@@ -15,40 +15,41 @@ class LeadCreate(BaseModel):
     Schema for creating a new CRM lead.
     Normalizes snake_case and camelCase parameters.
     """
-    full_name: Optional[str] = None
-    fullName: Optional[str] = None
-    name: Optional[str] = None
+    full_name: str | None = None
+    fullName: str | None = None
+    name: str | None = None
 
-    phone: Optional[str] = None
-    email: Optional[str] = None
-    address: Optional[str] = None
-    city: Optional[str] = "San Diego"
-    zip: Optional[str] = None
+    phone: str | None = None
+    email: str | None = None
+    address: str | None = None
+    city: str | None = "San Diego"
+    state: str | None = "CA"
+    zip: str | None = None
 
-    service_type: Optional[str] = "Residential Roofing"
-    serviceType: Optional[str] = None
-    notes: Optional[str] = None
-    form_type: Optional[str] = "manual"
-    lead_source: Optional[str] = "manual"
-    source_type: Optional[str] = "manual"
-    lead_source_detail: Optional[str] = None
+    service_type: str | None = "Residential Roofing"
+    serviceType: str | None = None
+    notes: str | None = None
+    form_type: str | None = "manual"
+    lead_source: str | None = "manual"
+    source_type: str | None = "manual"
+    lead_source_detail: str | None = None
 
-    status: Optional[str] = "new"
-    priority: Optional[str] = "cool"
-    pipeline_stage: Optional[str] = "stage_1_lead_gen"
+    status: str | None = "new"
+    priority: str | None = "cool"
+    pipeline_stage: str | None = "stage_1_lead_gen"
 
-    roof_sqf: Optional[int] = None
-    roofSqf: Optional[int] = None
-    sqf: Optional[int] = None
-    roof_squares: Optional[float] = None
-    roofSquares: Optional[float] = None
-    roof_pitch: Optional[str] = "4:12"
-    pitch: Optional[str] = None
-    stories: Optional[Union[int, str]] = 1
-    roof_type: Optional[str] = "Spanish Tile"
-    roofType: Optional[str] = None
-    estimated_value: Optional[float] = None
-    estimatedValue: Optional[float] = None
+    roof_sqf: int | None = None
+    roofSqf: int | None = None
+    sqf: int | None = None
+    roof_squares: float | None = None
+    roofSquares: float | None = None
+    roof_pitch: str | None = "4:12"
+    pitch: str | None = None
+    stories: int | str | None = 1
+    roof_type: str | None = "Spanish Tile"
+    roofType: str | None = None
+    estimated_value: float | None = None
+    estimatedValue: float | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
@@ -72,39 +73,69 @@ class LeadUpdate(BaseModel):
     """
     Schema for partial lead updates.
     """
-    full_name: Optional[str] = None
-    fullName: Optional[str] = None
-    phone: Optional[str] = None
-    email: Optional[str] = None
-    address: Optional[str] = None
-    city: Optional[str] = None
-    zip: Optional[str] = None
-    service_type: Optional[str] = None
-    serviceType: Optional[str] = None
-    notes: Optional[str] = None
+    full_name: str | None = None
+    fullName: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    address: str | None = None
+    city: str | None = None
+    state: str | None = None
+    zip: str | None = None
+    service_type: str | None = None
+    serviceType: str | None = None
+    notes: str | None = None
 
-    status: Optional[str] = None
-    priority: Optional[str] = None
-    pipeline_stage: Optional[str] = None
-    assigned_to_user_id: Optional[int] = None
-    assigned_to: Optional[str] = None
+    status: str | None = None
+    priority: str | None = None
+    pipeline_stage: str | None = None
+    assigned_to_user_id: int | None = None
+    assigned_to: str | None = None
 
-    roof_sqf: Optional[int] = None
-    roof_squares: Optional[float] = None
-    roof_pitch: Optional[str] = None
-    stories: Optional[Union[int, str]] = None
-    roof_type: Optional[str] = None
-    estimated_value: Optional[float] = None
-    lost_reason: Optional[str] = None
-    discount_applied: Optional[str] = None
-    financing_interested: Optional[bool] = None
-    address_confirmed: Optional[bool] = None
+    roof_sqf: int | None = None
+    roofSqf: int | None = None
+    roof_squares: float | None = None
+    roofSquares: float | None = None
+    roof_pitch: str | None = None
+    stories: int | str | None = None
+    property_type: str | None = None
+    propertyType: str | None = None
+    hoa: bool | str | None = None
+    roof_age: int | None = None
+    roofAge: int | None = None
+    roof_type: str | None = None
+    roofType: str | None = None
+    estimated_value: float | None = None
+    estimatedValue: float | None = None
+    lost_reason: str | None = None
+    discount_applied: str | None = None
+    financing_interested: bool | None = None
+    address_confirmed: bool | None = None
 
     # Appointment scheduling
-    site_visit_scheduled_at: Optional[datetime] = None
-    site_visit_completed_at: Optional[datetime] = None
+    site_visit_scheduled_at: datetime | None = None
+    site_visit_completed_at: datetime | None = None
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
+
+    @model_validator(mode="after")
+    def normalize_update_aliases(self) -> "LeadUpdate":
+        if "fullName" in self.model_fields_set and "full_name" not in self.model_fields_set:
+            self.full_name = self.fullName
+        if "serviceType" in self.model_fields_set and "service_type" not in self.model_fields_set:
+            self.service_type = self.serviceType
+        if "roofSqf" in self.model_fields_set and "roof_sqf" not in self.model_fields_set:
+            self.roof_sqf = self.roofSqf
+        if "roofSquares" in self.model_fields_set and "roof_squares" not in self.model_fields_set:
+            self.roof_squares = self.roofSquares
+        if "roofType" in self.model_fields_set and "roof_type" not in self.model_fields_set:
+            self.roof_type = self.roofType
+        if "propertyType" in self.model_fields_set and "property_type" not in self.model_fields_set:
+            self.property_type = self.propertyType
+        if "roofAge" in self.model_fields_set and "roof_age" not in self.model_fields_set:
+            self.roof_age = self.roofAge
+        if "estimatedValue" in self.model_fields_set and "estimated_value" not in self.model_fields_set:
+            self.estimated_value = self.estimatedValue
+        return self
 
 
 class LeadResponse(BaseModel):
@@ -112,27 +143,42 @@ class LeadResponse(BaseModel):
     Typed response model representing a CRM lead.
     """
     id: int
-    client_id: Optional[int] = None
-    form_type: Optional[str] = None
+    client_id: int | None = None
+    form_type: str | None = None
     full_name: str
-    phone: Optional[str] = None
-    email: Optional[str] = None
-    address: Optional[str] = None
-    city: Optional[str] = None
-    zip: Optional[str] = None
-    service_type: Optional[str] = None
-    notes: Optional[str] = None
+    phone: str | None = None
+    email: str | None = None
+    address: str | None = None
+    city: str | None = None
+    state: str | None = None
+    zip: str | None = None
+    service_type: str | None = None
+    notes: str | None = None
     status: str
     priority: str
     lead_score: int = 0
-    lead_source: Optional[str] = None
+    lead_source: str | None = None
     pipeline_stage: str
-    estimated_value: Optional[float] = None
-    roof_sqf: Optional[int] = None
-    roof_squares: Optional[float] = None
-    assigned_to_user_id: Optional[int] = None
-    assigned_to: Optional[str] = None
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    estimated_value: float | None = None
+    roof_sqf: int | None = None
+    roof_squares: float | None = None
+    assigned_to_user_id: int | None = None
+    assigned_to: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
+
+
+class LeadActivityCreatePayload(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+
+    title: str | None = "Note Logged"
+    description: str | None = None
+    activity_type: str | None = "note"
+    activityType: str | None = None
+    authorName: str | None = None
+    authorRole: str | None = None
+
+    def canonical_activity_type(self) -> str:
+        return self.activityType or self.activity_type or "note"

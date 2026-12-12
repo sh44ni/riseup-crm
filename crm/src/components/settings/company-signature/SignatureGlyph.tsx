@@ -23,7 +23,7 @@ const TEXT_SIZES: Record<NonNullable<SignatureGlyphProps['size']>, string> = {
 };
 
 /** True when the payload is a drawn PNG data-URL that can be rendered as an image. */
-export function isDrawnSignatureImage(
+function isDrawnSignatureImage(
   signatureType: SignatureGlyphProps['signatureType'],
   signatureData: SignatureGlyphProps['signatureData']
 ): boolean {

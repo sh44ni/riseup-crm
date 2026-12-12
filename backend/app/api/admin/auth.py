@@ -1,37 +1,49 @@
-from app.core.logger import get_logger
-import os
-import uuid
-import secrets
 import json
+import os
+import secrets
+import uuid
 from datetime import datetime, timedelta
-from typing import Optional
-from fastapi import APIRouter, Request, Response, Depends, HTTPException, status, UploadFile, File, Form
-from sqlalchemy.ext.asyncio import AsyncSession
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.audit import record_audit_log
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import verify_password, hash_scrypt_password, generate_session_token
-from app.core.audit import record_audit_log
-from app.core.redis import invalidate_session_cache, cache_get, cache_set, cache_delete
+from app.core.invite_verification import INVITE_VERIFIED_TTL, invite_verified_key
+from app.core.logger import get_logger
 from app.core.permissions import get_user_effective_permissions, resolve_signature_access
-from app.core.invite_verification import invite_verified_key, INVITE_VERIFIED_TTL
-from app.middlewares.auth import (
-    get_optional_current_user, require_auth, invalidate_session
-)
+from app.core.redis import cache_delete, cache_get, cache_set, invalidate_session_cache
+from app.core.security import generate_session_token, hash_scrypt_password, verify_password
+from app.middlewares.auth import get_optional_current_user, invalidate_session, require_auth
 from app.middlewares.rate_limit import rate_limit
 from app.schemas.auth import (
-    LoginRequest, LoginResponse, UserProfileResponse,
-    SessionListResponse, SessionActionResponse,
-    VerifyOtpRequest, ResendOtpRequest
+    LoginRequest,
+    ResendOtpRequest,
+    SessionActionResponse,
+    SessionListResponse,
+    VerifyOtpRequest,
 )
 from app.services.email_service import send_otp_verification_email
+
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Auth"])
 
-from app.core.audit import record_audit_log, get_client_ip, get_user_agent
-from app.core.csrf import generate_csrf_token, extract_session_cookie
+from app.core.audit import get_client_ip, get_user_agent
+from app.core.csrf import extract_session_cookie, generate_csrf_token
 from app.core.permissions import AuthUser
+
 
 @router.get("/auth")
 @router.get("/auth/me")
@@ -123,7 +135,7 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
             except Exception as e:
                 logger.error(f"Failed to send OTP verification email to {clean_email}: {e}")
 
-            logger.info(f"===> [FIRST-TIME SIGN-IN OTP] 6-digit code for {clean_email}: {otp}")
+            logger.info(f"===> [FIRST-TIME SIGN-IN OTP] 6-digit verification code dispatched to {clean_email}")
 
             raise HTTPException(
                 status_code=403,
@@ -232,6 +244,7 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
     # Prime Redis session cache for instantaneous subsequent checks
     try:
         import orjson
+
         from app.middlewares.auth import SESSION_CACHE_TTL
         redis_key = f"session_user:{token}"
         user_cache_payload = {
@@ -334,15 +347,26 @@ async def resend_otp(
 ):
     clean_email = payload.email.strip().lower()
     invite_row = (await db.execute(text("""
-        SELECT token FROM invitations
-        WHERE LOWER(email) = LOWER(:email)
-        AND status = 'pending'
-        AND expires_at > NOW()
-        ORDER BY created_at DESC LIMIT 1
+        SELECT i.token, i.invited_role_ids, u.name as invited_by_name
+        FROM invitations i
+        LEFT JOIN users u ON i.invited_by = u.id
+        WHERE LOWER(i.email) = LOWER(:email)
+        AND i.status = 'pending'
+        AND i.expires_at > NOW()
+        ORDER BY i.created_at DESC LIMIT 1
     """), {"email": clean_email})).mappings().first()
 
     if not invite_row:
         raise HTTPException(status_code=400, detail="No pending invitation found for this email address.")
+
+    primary_role = "Team Member"
+    if invite_row["invited_role_ids"]:
+        r_name = (await db.execute(
+            text("SELECT name FROM roles WHERE id = :id"),
+            {"id": invite_row["invited_role_ids"][0]}
+        )).scalar()
+        if r_name:
+            primary_role = r_name
 
     user_row = (await db.execute(text("SELECT name FROM users WHERE LOWER(email) = LOWER(:email)"), {"email": clean_email})).mappings().first()
     user_name = user_row["name"] if user_row and user_row.get("name") else ("Sylvester" if clean_email == "account@riseuprac.com" else "Team Member")
@@ -365,12 +389,17 @@ async def resend_otp(
     except Exception as e:
         logger.error(f"Failed to resend OTP verification email to {clean_email}: {e}")
 
-    logger.info(f"===> [RESENT FIRST-TIME SIGN-IN OTP] Code for {clean_email}: {otp}")
+    logger.info(f"===> [RESENT FIRST-TIME SIGN-IN OTP] Verification code dispatched to {clean_email}")
 
     return {
         "ok": True,
         "message": f"A new 6-digit verification code has been sent to {clean_email}.",
         "email": clean_email,
+        "invitation": {
+            "email": clean_email,
+            "invited_by": invite_row["invited_by_name"] or "Rise Up Roofing Team",
+            "primary_role": primary_role,
+        },
     }
 
 @router.delete("/auth", response_model=SessionActionResponse)
@@ -571,12 +600,8 @@ async def update_current_password(request: Request, db: AsyncSession = Depends(g
     if not row:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # Verify current password (supports standard hash or owner master password override)
-    is_valid = False
-    if verify_password(current_password, row["password_hash"], row["salt"]):
-        is_valid = True
-    elif (row["role"] == "owner" or user.is_protected_owner) and settings.ADMIN_PASSWORD and current_password == settings.ADMIN_PASSWORD:
-        is_valid = True
+    # Verify current password
+    is_valid = verify_password(current_password, row["password_hash"], row["salt"])
 
     if not is_valid:
         raise HTTPException(status_code=400, detail="Incorrect current password. Please try again.")
@@ -589,6 +614,18 @@ async def update_current_password(request: Request, db: AsyncSession = Depends(g
         SET password_hash = :p_hash, salt = :salt, updated_at = NOW()
         WHERE id = :id
     """), {"p_hash": p_hash, "salt": salt, "id": user.id})
+
+    current_token = extract_session_cookie(request) or ""
+    auth_header = request.headers.get("Authorization", "")
+    if not current_token and auth_header.startswith("Bearer "):
+        current_token = auth_header[7:].strip()
+    other_tokens = (await db.execute(
+        text("DELETE FROM admin_sessions WHERE user_id = :uid AND token != :tok RETURNING token"),
+        {"uid": user.id, "tok": current_token},
+    )).scalars().all()
+    for t in other_tokens:
+        await cache_delete(f"session:{t}")
+
     await db.commit()
     await invalidate_session_cache()
 
@@ -612,8 +649,8 @@ async def update_current_password(request: Request, db: AsyncSession = Depends(g
 @router.post("/profile/avatar")
 async def upload_current_avatar(
     request: Request,
-    file: Optional[UploadFile] = File(None),
-    avatar_url: Optional[str] = Form(None),
+    file: UploadFile | None = File(None),
+    avatar_url: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
     user = Depends(require_auth)
 ):

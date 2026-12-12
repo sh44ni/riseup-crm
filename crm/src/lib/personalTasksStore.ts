@@ -11,6 +11,7 @@ import {
   useCreatePersonalTaskMutation,
   useUpdatePersonalTaskMutation,
   useDeletePersonalTaskMutation,
+  useBulkDeletePersonalTasksMutation,
 } from '@/entities/task/mutations';
 
 export type { TaskPriority, WorkCategory, PersonalTaskPayload as PersonalTask };
@@ -54,7 +55,7 @@ export const PRIORITY_OPTIONS: PriorityConfig[] = [
   },
 ];
 
-export interface CategoryConfig {
+interface CategoryConfig {
   id: WorkCategory;
   label: string;
   badgeClass: string;
@@ -68,11 +69,11 @@ export interface CategoryStylePreset {
   accent: string;
 }
 
-export const CATEGORY_COLOR_PRESETS: CategoryStylePreset[] = [
+const CATEGORY_COLOR_PRESETS: CategoryStylePreset[] = [
   {
     badgeClass: 'bg-sky-50/90 dark:bg-sky-950/50 text-[#0284c7] dark:text-sky-400 border-sky-200/80 dark:border-sky-800/50',
     dotClass: 'bg-[#0284c7]',
-    buttonActiveClass: 'bg-sky-50/90 dark:bg-sky-950/40 border-[#1878B8] text-[#0284c7] dark:text-sky-300 ring-2 ring-sky-400/25 shadow-xs scale-[1.02] font-black',
+    buttonActiveClass: 'bg-sky-50/90 dark:bg-sky-950/40 border-[#087CAE] text-[#0284c7] dark:text-sky-300 ring-2 ring-sky-400/25 shadow-xs scale-[1.02] font-black',
     accent: '#0284c7',
   },
   {
@@ -89,7 +90,7 @@ export const CATEGORY_COLOR_PRESETS: CategoryStylePreset[] = [
   },
 ];
 
-export const FALLBACK_CATEGORY_PRESET: CategoryStylePreset = {
+const FALLBACK_CATEGORY_PRESET: CategoryStylePreset = {
   badgeClass: 'bg-slate-100/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-300/80 dark:border-white/10',
   dotClass: 'bg-slate-400',
   buttonActiveClass: 'bg-slate-100 dark:bg-slate-800 border-slate-400 text-slate-800 dark:text-white ring-2 ring-slate-400/25 shadow-xs scale-[1.02] font-bold',
@@ -129,7 +130,7 @@ export function getCategoryStyle(
 
 export const MAX_CUSTOM_CATEGORIES = 3;
 
-export function getUserCategoriesStorageKey(userId?: string | number | null): string {
+function getUserCategoriesStorageKey(userId?: string | number | null): string {
   const normalizedId =
     userId !== undefined && userId !== null && String(userId).trim() !== ''
       ? String(userId).trim()
@@ -249,7 +250,7 @@ export interface StickyThemeConfig {
   accent: string;
 }
 
-export const STICKY_THEMES: Record<WorkCategory, StickyThemeConfig> = {
+const STICKY_THEMES: Record<WorkCategory, StickyThemeConfig> = {
   'Rise Up': {
     bg: 'bg-sky-50/90 dark:bg-sky-950/30',
     border: 'border-sky-200/90 dark:border-sky-800/40',
@@ -276,7 +277,7 @@ export const STICKY_THEMES: Record<WorkCategory, StickyThemeConfig> = {
   },
 };
 
-export const WORK_CATEGORIES: CategoryConfig[] = [
+const WORK_CATEGORIES: CategoryConfig[] = [
   {
     id: 'Rise Up',
     label: 'Rise Up',
@@ -365,7 +366,7 @@ export const PRIORITY_WEIGHTS: Record<TaskPriority, number> = {
   low: 4,
 };
 
-export function sortTasksByPriority(tasks: PersonalTaskPayload[]): PersonalTaskPayload[] {
+function sortTasksByPriority(tasks: PersonalTaskPayload[]): PersonalTaskPayload[] {
   return [...tasks].sort((a, b) => {
     if (a.completed !== b.completed) {
       return a.completed ? 1 : -1;
@@ -394,6 +395,7 @@ export function usePersonalTasks() {
   const createMutation = useCreatePersonalTaskMutation();
   const updateMutation = useUpdatePersonalTaskMutation();
   const deleteMutation = useDeletePersonalTaskMutation();
+  const bulkDeleteMutation = useBulkDeletePersonalTasksMutation();
 
   const tasks = useMemo(() => {
     return sortTasksByPriority(rawTasks || []);
@@ -478,6 +480,14 @@ export function usePersonalTasks() {
     [deleteMutation]
   );
 
+  const bulkDeleteTasks = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      await bulkDeleteMutation.mutateAsync(ids);
+    },
+    [bulkDeleteMutation]
+  );
+
   return {
     tasks,
     completedCount,
@@ -491,5 +501,6 @@ export function usePersonalTasks() {
     setTaskPriority,
     setTaskWorkCategory,
     deleteTask,
+    bulkDeleteTasks,
   };
 }

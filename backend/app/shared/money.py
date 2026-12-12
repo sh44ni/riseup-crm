@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
-from typing import Annotated, Any
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import Annotated
+
 from pydantic import BeforeValidator, PlainSerializer
 
 CENTS = Decimal("0.01")

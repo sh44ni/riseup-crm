@@ -487,4 +487,4 @@ export function MicroPalmTree({
   );
 }
 
-export default CoastalPalmTrees;
+

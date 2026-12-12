@@ -54,7 +54,7 @@ export function UploadPdfDropzone({ file, onFileChange }: UploadPdfDropzoneProps
   return (
     <div>
       <div className="text-xs font-black text-slate-700 dark:text-slate-300 mb-2 uppercase tracking-wider flex items-center gap-1.5">
-        <span className="w-4 h-4 rounded-full bg-[#1878B8] text-white text-[9px] font-black flex items-center justify-center">
+        <span className="w-4 h-4 rounded-full bg-[#087CAE] text-white text-[9px] font-black flex items-center justify-center">
           2
         </span>
         PDF File <span className="text-rose-500">*</span>
@@ -88,7 +88,7 @@ export function UploadPdfDropzone({ file, onFileChange }: UploadPdfDropzoneProps
           className={`flex flex-col items-center justify-center gap-3 p-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer ${
             isDragging
               ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/20'
-              : 'border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-slate-900/40 hover:border-[#1878B8] hover:bg-sky-50/30 dark:hover:bg-sky-950/10'
+              : 'border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-slate-900/40 hover:border-[#087CAE] hover:bg-sky-50/30 dark:hover:bg-sky-950/10'
           }`}
         >
           <div

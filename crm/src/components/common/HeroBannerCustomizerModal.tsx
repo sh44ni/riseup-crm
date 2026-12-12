@@ -188,4 +188,4 @@ export function HeroBannerCustomizerModal({
   );
 }
 
-export default HeroBannerCustomizerModal;
+

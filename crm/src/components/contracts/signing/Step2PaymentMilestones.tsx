@@ -27,57 +27,57 @@ export function Step2PaymentMilestones({
 }: Step2PaymentMilestonesProps) {
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="border-b border-slate-100 pb-5">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1a5ba5] bg-sky-50 px-3 py-1 rounded-full border border-sky-100">
+      <div className="light-glass-panel glossy-sheen border border-slate-200/80 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="border-b border-slate-200/60 dark:border-white/10 pb-5">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-sky-300 bg-sky-50/80 dark:bg-sky-950/60 px-3 py-1 rounded-full border border-sky-200/60 dark:border-sky-800/60">
             Step 2 of 4 &bull; Payment Milestones &amp; Terms
           </span>
-          <h2 className="text-2xl font-bold text-slate-800 mt-3">
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-3">
             Schedule of Progress Payments &amp; Payment Terms
           </h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             California Home Improvement Contract payment schedule, statutory downpayment protections, and invoicing terms.
           </p>
         </div>
 
         {/* Price, Finance Charge, Downpayment Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="p-3.5 modal-inner-tile rounded-2xl space-y-1">
+            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
               g. Contract Price
             </div>
-            <div className="text-lg font-extrabold text-[#1a5ba5]">
+            <div className="text-lg font-extrabold text-brand-600 dark:text-sky-400">
               {contract.contractPrice}
             </div>
           </div>
 
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="p-3.5 modal-inner-tile rounded-2xl space-y-1">
+            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
               h. Finance Charge
             </div>
-            <div className="text-lg font-extrabold text-slate-800">
+            <div className="text-lg font-extrabold text-slate-800 dark:text-slate-100">
               {contract.financeCharge || 'N/A'}
             </div>
           </div>
 
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="p-3.5 modal-inner-tile rounded-2xl space-y-1">
+            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
               i. Downpayment
             </div>
-            <div className="text-lg font-extrabold text-amber-600">
+            <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
               {contract.downpayment || '$1,000.00'}
             </div>
           </div>
         </div>
 
         {/* Verbatim Downpayment Statutory Alert */}
-        <div className="p-4 bg-amber-50/90 border-2 border-amber-300 rounded-2xl flex items-start gap-3 text-xs text-amber-950 leading-relaxed font-bold">
-          <AlertTriangle size={20} className="text-amber-600 shrink-0 mt-0.5" />
+        <div className="p-4 bg-amber-50/90 dark:bg-amber-950/50 border-2 border-amber-300 dark:border-amber-800/70 rounded-2xl flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200 leading-relaxed font-bold">
+          <AlertTriangle size={20} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <div className="uppercase tracking-wide font-black text-amber-900">
+            <div className="uppercase tracking-wide font-black text-amber-900 dark:text-amber-200">
               THE DOWNPAYMENT MAY NOT EXCEED $1,000.00 OR 10 PERCENT OF THE CONTRACT PRICE, WHICHEVER IS LESS.
             </div>
-            <div className="text-amber-900 font-semibold normal-case">
+            <div className="text-amber-900 dark:text-amber-300 font-semibold normal-case">
               IT IS AGAINST THE LAW FOR A CONTRACTOR TO COLLECT PAYMENT FOR WORK NOT YET COMPLETED, OR FOR MATERIALS NOT YET DELIVERED. HOWEVER, A CONTRACTOR MAY REQUIRE A DOWNPAYMENT.
             </div>
           </div>
@@ -85,31 +85,31 @@ export function Step2PaymentMilestones({
 
         {/* Milestones Table (Clause j) */}
         <div className="space-y-2">
-          <div className="text-xs font-bold text-slate-700">
+          <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
             <strong>j. Payment Schedule:</strong> <em>i.</em> Schedule of Progress Payments: Contractor will complete the deliverables and/or complete specified milestones, and Client will pay Contractor upon acceptance of Deliverables or timely completion of a milestone, according to the following schedule:
           </div>
-          <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="border border-slate-200/80 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs modal-inner-tile">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+              <thead className="bg-slate-100/70 dark:bg-slate-900/70 border-b border-slate-200/80 dark:border-white/10 font-bold text-slate-600 dark:text-slate-300">
                 <tr>
                   <th className="p-3.5 w-12">#</th>
                   <th className="p-3.5">Payment Deliverable / Milestone Stage</th>
                   <th className="p-3.5 text-right w-28">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/5">
                 {contract.paymentSchedule.map((p, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/50">
-                    <td className="p-3.5 font-bold text-slate-800">{p.number}</td>
-                    <td className="p-3.5 text-slate-700">{p.description}</td>
-                    <td className="p-3.5 font-extrabold text-slate-900 text-right">{p.amount}</td>
+                  <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                    <td className="p-3.5 font-bold text-slate-800 dark:text-slate-200">{p.number}</td>
+                    <td className="p-3.5 text-slate-700 dark:text-slate-300">{p.description}</td>
+                    <td className="p-3.5 font-extrabold text-slate-900 dark:text-slate-100 text-right">{p.amount}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-slate-50/80 font-bold border-t border-slate-200">
+              <tfoot className="bg-slate-100/70 dark:bg-slate-900/70 font-bold border-t border-slate-200/80 dark:border-white/10">
                 <tr>
-                  <td colSpan={2} className="p-3.5 text-right text-slate-700">Total Contract Price:</td>
-                  <td className="p-3.5 text-right text-base text-[#1a5ba5] font-extrabold">{contract.contractPrice}</td>
+                  <td colSpan={2} className="p-3.5 text-right text-slate-700 dark:text-slate-300">Total Contract Price:</td>
+                  <td className="p-3.5 text-right text-base text-brand-600 dark:text-sky-400 font-extrabold">{contract.contractPrice}</td>
                 </tr>
               </tfoot>
             </table>
@@ -117,23 +117,23 @@ export function Step2PaymentMilestones({
         </div>
 
         {/* Client Initials Input & Milestone Initial Box */}
-        <div className="p-5 bg-sky-50/60 border-2 border-sky-200 rounded-2xl space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-200/60 pb-3">
-            <div className="text-xs font-bold text-[#091b36] uppercase tracking-wider">
+        <div className="p-5 bg-sky-50/70 dark:bg-sky-950/40 border-2 border-sky-200 dark:border-sky-800/60 rounded-2xl space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-200/60 dark:border-sky-800/60 pb-3">
+            <div className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
               Homeowner Initials Verification
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs text-slate-600 font-medium">Your initials:</label>
+              <label className="text-xs text-slate-600 dark:text-slate-300 font-medium">Your initials:</label>
               <input
                 type="text"
                 maxLength={4}
                 value={initials}
                 onChange={(e) => onInitialsChange(e.target.value.toUpperCase())}
                 placeholder="Initials"
-                className="w-24 px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-center text-sm font-extrabold text-[#091b36] tracking-widest focus:outline-none focus:border-[#1a5ba5]"
+                className="w-24 px-3 py-1.5 recessed-glass-input rounded-xl text-center text-sm font-extrabold text-slate-900 dark:text-slate-100 tracking-widest focus:outline-none focus:border-brand-600 dark:focus:border-sky-400"
               />
               {initials && (
-                <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                   <CheckCircle2 size={14} /> Ready
                 </span>
               )}
@@ -145,17 +145,17 @@ export function Step2PaymentMilestones({
               type="checkbox"
               checked={agreeMilestones}
               onChange={(e) => onAgreeMilestonesChange(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded text-[#1a5ba5] focus:ring-[#1a5ba5] cursor-pointer"
+              className="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-600 cursor-pointer"
             />
-            <span className="text-xs text-slate-800 font-bold leading-relaxed">
+            <span className="text-xs text-slate-800 dark:text-slate-200 font-bold leading-relaxed">
               CLIENT INITIAL ({initials || 'Required'}): I have read and agree to the Payment Milestones Schedule.
             </span>
           </label>
         </div>
 
         {/* Payment Terms (Clause k - Verbatim) */}
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-700 space-y-2.5 leading-relaxed">
-          <div className="font-bold text-slate-900 text-sm">
+        <div className="p-4 modal-inner-tile rounded-2xl text-xs text-slate-700 dark:text-slate-300 space-y-2.5 leading-relaxed">
+          <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
             k. Payment Terms:
           </div>
           <p>
@@ -181,15 +181,15 @@ export function Step2PaymentMilestones({
         </div>
 
         {/* Second Initial Box (Payment Terms & Refund Policy) */}
-        <div className="p-4 bg-sky-50/60 border-2 border-sky-200 rounded-2xl">
+        <div className="p-4 bg-sky-50/70 dark:bg-sky-950/40 border-2 border-sky-200 dark:border-sky-800/60 rounded-2xl">
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={agreeTermsRefund}
               onChange={(e) => onAgreeTermsRefundChange(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded text-[#1a5ba5] focus:ring-[#1a5ba5] cursor-pointer"
+              className="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-600 cursor-pointer"
             />
-            <span className="text-xs text-slate-800 font-bold leading-relaxed">
+            <span className="text-xs text-slate-800 dark:text-slate-200 font-bold leading-relaxed">
               CLIENT INITIAL ({initials || 'Required'}): I have read and understood the Payment Terms, Invoicing Provisions &amp; Refund Policy (1.6.2(a) No Refunds).
             </span>
           </label>
@@ -200,7 +200,7 @@ export function Step2PaymentMilestones({
           <button
             type="button"
             onClick={onBack}
-            className="py-3 px-5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm rounded-xl flex items-center gap-2 cursor-pointer"
+            className="py-3 px-5 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-bold text-sm rounded-xl flex items-center gap-2 cursor-pointer transition-colors"
           >
             <ArrowLeft size={16} /> Back
           </button>
@@ -209,7 +209,7 @@ export function Step2PaymentMilestones({
             type="button"
             onClick={onContinue}
             disabled={!agreeMilestones || !agreeTermsRefund || !initials.trim()}
-            className="py-3 px-6 bg-[#1a5ba5] hover:bg-[#154a87] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl flex items-center gap-2 shadow-md transition-all cursor-pointer"
+            className="py-3 px-6 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl flex items-center gap-2 shadow-md transition-all cursor-pointer btn-alive-sheen"
           >
             <span>Continue to Disclosures</span>
             <ArrowRight size={16} />

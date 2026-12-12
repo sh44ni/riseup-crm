@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 1,
+  "sourceFile": "418DCBD4-6F96-4AC8-B34C-AD38ABD37510.pdf",
+  "sourceSha256": "bda5e421c09e3806298d302b2ec483f6bf6fc25874feefbb357b9423c57ed45e",
+  "purpose": "Visual QA only; never used to initialize a new estimate",
+  "proposalData": {
+    "schemaVersion": 1,
+    "templateVersion": 1,
+    "templateId": "concrete-tile-leak-repair",
+    "proposalDate": "2026-10-13",
+    "client": {
+      "name": "Jeff Hanser",
+      "property": "1613 Frazier Ave Carlsbad",
+      "city": "carlsbad",
+      "phone": "",
+      "email": "jhansercrac@smart.com",
+      "leadId": "",
+      "clientId": ""
+    },
+    "company": {
+      "name": "Rise Up Roofing & Construction",
+      "address": "2182 S El Camino Real, Suite 202,",
+      "city": "Oceanside, CA 92054",
+      "phone": "(760) 622 - 1230",
+      "email": "marc@riseuprac.com",
+      "website": "www.riseuprac.com",
+      "license": "#1096492",
+      "classifications": "B / C39 / C46",
+      "insurance": "$2,000,000",
+      "creditFee": "3.5% fee"
+    },
+    "content": {
+      "topLine": "ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "serviceArea": "NORTH COUNTY SAN DIEGO",
+      "trust": "LOCAL\nTRUSTED\nPROVEN",
+      "quality": "QUALITY ROOFS\nSTRONGER COMMUNITIES",
+      "slogan": "Same Home\nStronger Tomorrow",
+      "tagline": "PROTECTING YOUR HOME WITH PREMIUM LEAK REPAIR AND WATERPROOFING SOLUTIONS.",
+      "coverTitleNavy": "CONCRETE TILE ROOF LEAK REPAIR &",
+      "coverTitleBlue": "WATERPROOFING PROPOSAL",
+      "coverSubtitle": "",
+      "optionsBadge": "1 REPAIR OPTION\nINCLUDED",
+      "propertyLabel": "PROPERTY:",
+      "cityLabel": "CITY, ZIP:",
+      "clientLabel": "CLIENT:",
+      "emailLabel": "EMAIL:",
+      "dateLabel": "DATE:",
+      "craftsmanship": "EXPERT CRAFTSMANSHIP\nBUILT TO LAST",
+      "materials": "PREMIUM MATERIALS\nSUPERIOR PROTECTION",
+      "trustFooter": "YOUR TRUST\nOUR TOP PRIORITY",
+      "bonded": "BONDED & INSURED",
+      "licenseLabel": "LICENSE",
+      "localBadge": "LOCALLY\nOWNED &\nOPERATED",
+      "rating": "A+",
+      "ratingLabel": "RATING",
+      "preferred": "PREFERRED\nCONTRACTOR",
+      "footer": "NORTH COUNTY SAN DIEGO  |  ROOFING  |  SOLAR  |  GENERAL CONSTRUCTION",
+      "signature": "Stronger Together",
+      "scopeTitleNavy": "SCOPE OF WORK &",
+      "scopeTitleBlue": "INVESTMENT",
+      "scopePersonalization": "CUSTOMIZED SOLUTIONS FOR JEFF HENSER’S HOME",
+      "scopeNote": "All pricing areas intentionally left blank for final proposal entry.",
+      "conditionsTitleNavy": "EXISTING",
+      "conditionsTitleBlue": "ROOF",
+      "conditionsSubtitle": "A CLOSER LOOK AT YOUR HOME",
+      "conditionsDescription": "",
+      "findingsTitle": "ROOF INSPECTION FINDINGS",
+      "findings": "",
+      "findingsCaption": "",
+      "projectLocation": "PROJECT LOCATION:",
+      "investment": "INVESTMENT",
+      "originalPrice": "Original Price",
+      "discount": "DISCOUNT",
+      "projectInclusions": "PROJECT INCLUSIONS",
+      "inclusions": "Materials|Labor & Installation|Cleanup|Project Coordination|Warranty Documentation|Licensed & Insured",
+      "leakCaption": "LEAK AREA CLOSE-UP",
+      "productTitle": "PREMIUM UNDERLAYMENT",
+      "productDescription": "Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+      "legendBlue": "Blue – Roofing Work Area",
+      "legendRed": "Red – Active Leak Area",
+      "legendYellow": "Yellow – Solar Panel Removal Area",
+      "diagramCaption": "Highlighted areas identify the proposed roofing work area, the active leak location, and the solar panels requiring temporary removal for access.",
+      "warrantyTitle": "WARRANTY",
+      "warrantySubtitle": "& PEACE OF MIND",
+      "warrantyIntro": "We stand behind our work. Our roofing systems are installed with premium materials and backed by industry-leading warranties, so you can have confidence for years to come.",
+      "workmanshipYears": "2",
+      "materialYears": "35",
+      "yearLabel": "YEAR",
+      "workmanshipLabel": "WORKMANSHIP\nWARRANTY",
+      "materialLabel": "MATERIAL\nWARRANTY",
+      "workmanshipDescription": "Our commitment to quality, craftsmanship and your peace of mind.",
+      "materialDescription": "Applies to the Westlake Royal TileSeal PSU underlayment. Subject to manufacturer terms and conditions.",
+      "warrantyBullets": "Warranty forms provided upon completion|Transferable where applicable (manufacturer terms apply)|Covers approved scope of work as specified|Our team is always here to support you",
+      "paymentTitle": "PAYMENT OPTIONS",
+      "paymentSubtitle": "FLEXIBLE SOLUTIONS TO FIT YOUR NEEDS",
+      "paymentScheduleTitle": "STANDARD PAYMENT SCHEDULE",
+      "paymentScheduleSubtitle": "A SIMPLE & TRANSPARENT PROCESS",
+      "financingTitle": "FINANCING AVAILABLE",
+      "financingSubtitle": "AFFORDABLE MONTHLY PAYMENTS",
+      "financingBrand": "Hearth",
+      "financingTagline": "TURN YOUR HOME PLANS\nINTO REALITY",
+      "financingBenefits": "Quick & easy application|Competitive rates|Flexible monthly payments|Get the work you need, when you need it",
+      "paymentMethodsTitle": "WE ACCEPT MULTIPLE PAYMENT METHODS",
+      "paymentMethods": "CASH|CREDIT / DEBIT|CHECK|ZELLE|FINANCING",
+      "credentialsTitle": "OUR CREDENTIALS",
+      "credentialsSubtitle": "LICENSED. INSURED. CERTIFIED. TRUSTED.",
+      "contractorLicenseLabel": "CONTRACTOR LICENSE",
+      "insuranceLabel": "GENERAL LIABILITY INSURANCE",
+      "coverageLabel": "COVERAGE",
+      "insuranceDescription": "For your protection and peace of mind.",
+      "preferredDescription": "We are an Owens Corning Preferred Contractor, trusted for quality, professionalism, and industry-leading roofing systems.",
+      "localDescription": "PROUDLY SERVING\nNORTH COUNTY\nSAN DIEGO",
+      "thankYou": "Thank You",
+      "thankYouDescription": "FOR THE OPPORTUNITY\nTO EARN YOUR BUSINESS.",
+      "warrantySlogan": "Same Home\nStronger Future",
+      "warrantyFooterPeople": "PEOPLE\nYou Can Count On",
+      "warrantyFooterProperty": "PROPERTY\nWe Protect",
+      "warrantyFooterPeace": "PEACE OF MIND\nFor Years to Come",
+      "conditionsTitleSuffix": "CONDITIONS"
+    },
+    "services": [
+      {
+        "id": "repair",
+        "title": "CONCRETE TILE ROOF LEAK REPAIR &\nWATERPROOFING",
+        "subtitle": "",
+        "bullets": [],
+        "price": 2700,
+        "originalPrice": 3200,
+        "priceCaption": "El Niño Special",
+        "badge": "",
+        "allowance": "",
+        "warranty": "2-YEAR WORKMANSHIP WARRANTY  |  35-YEAR MATERIAL WARRANTY",
+        "photoSlot": "service-repair",
+        "productSlot": null
+      }
+    ],
+    "stages": [
+      {
+        "title": "LEAK AREA TEAR-OFF",
+        "bullets": [
+          "Identify and open the designated leak area.",
+          "Carefully remove the existing concrete roof tiles in the affected section.",
+          "Set reusable tiles aside for reinstallation where possible."
+        ]
+      },
+      {
+        "title": "REMOVE EXISTING ROOFING MATERIALS",
+        "bullets": [
+          "Remove and dispose of the old deteriorated underlayment in the repair area.",
+          "Remove the existing damaged or rotten plywood decking as required.",
+          "Inspect the exposed roof deck and surrounding area for visible deterioration."
+        ]
+      },
+      {
+        "title": "INSTALL NEW PLYWOOD DECKING",
+        "bullets": [
+          "Furnish and install brand-new plywood sheathing in the affected area.",
+          "Properly secure the new plywood to the roof framing.",
+          "Prepare the repaired roof deck for the new waterproofing system."
+        ]
+      },
+      {
+        "title": "INSTALL PREMIUM PSU UNDERLAYMENT",
+        "bullets": [
+          "Furnish and install Westlake Royal TileSeal® PSU self-adhered modified asphalt roofing underlayment.",
+          "Install it over the repaired roof deck in accordance with proper roofing practices.",
+          "Seal and waterproof the designated repair area."
+        ]
+      },
+      {
+        "title": "REINSTALL CONCRETE ROOF TILES",
+        "bullets": [
+          "Reinstall the existing concrete roof tiles over the repaired area.",
+          "Properly align and secure the tiles.",
+          "Replace damaged tiles only if required and subject to availability.",
+          "Seal and secure applicable penetrations or exposed areas within the repair section."
+        ]
+      },
+      {
+        "title": "FINAL INSPECTION & CLEANUP",
+        "bullets": [
+          "Perform a final inspection.",
+          "Remove project-related debris.",
+          "Leave the property clean upon completion."
+        ]
+      }
+    ],
+    "payments": [
+      {
+        "title": "DEPOSIT AT SIGNING",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 10,
+        "display": "",
+        "description": "Reserves your spot on our schedule and covers initial project planning and materials ordering."
+      },
+      {
+        "title": "PROGRESS PAYMENT",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 45,
+        "display": "",
+        "description": "Due when materials arrive or at the agreed upon project milestone as specified."
+      },
+      {
+        "title": "FINAL PAYMENT AT COMPLETION",
+        "subtitle": "",
+        "kind": "percent",
+        "value": 45,
+        "display": "",
+        "description": "Due upon completion of all work, final inspection and your 100% satisfaction."
+      }
+    ],
+    "photos": {
+      "cover-aerial": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-cover-aerial.png",
+        "filename": "cover-aerial.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "warranty-header": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-warranty-header.png",
+        "filename": "warranty-header.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "cover-detail": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-cover-detail.png",
+        "filename": "cover-detail.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "scope-aerial": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-scope-aerial.png",
+        "filename": "scope-aerial.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "scope-detail": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-scope-detail.png",
+        "filename": "scope-detail.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      },
+      "product-repair": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-product-repair.png",
+        "filename": "product-repair.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "contain"
+      },
+      "warranty-detail": {
+        "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-warranty-detail.png",
+        "filename": "warranty-detail.png",
+        "x": 0,
+        "y": 0,
+        "zoom": 1,
+        "fit": "cover"
+      }
+    },
+    "captions": {
+      "cover-aerial": "Cover property aerial",
+      "warranty-header": "Warranty header property",
+      "cover-detail": "Cover leak close-up",
+      "scope-aerial": "Repair aerial",
+      "scope-detail": "LEAK AREA CLOSE-UP",
+      "product-repair": "Underlayment product",
+      "warranty-detail": "Warranty leak detail"
+    },
+    "pricingMode": "components",
+    "selectedServiceIds": [],
+    "total": null,
+    "wizardStep": 0,
+    "branding": {}
+  },
+  "photoCrops": {
+    "cover-aerial": {
+      "page": 1,
+      "rect": [
+        210,
+        260,
+        1103,
+        730
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-cover-aerial.png",
+      "reviewed": false
+    },
+    "warranty-header": {
+      "page": 3,
+      "rect": [
+        350,
+        45,
+        850,
+        255
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-warranty-header.png",
+      "reviewed": false
+    },
+    "cover-detail": {
+      "page": 1,
+      "rect": [
+        740,
+        445,
+        1100,
+        710
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-cover-detail.png",
+      "reviewed": false
+    },
+    "scope-aerial": {
+      "page": 2,
+      "rect": [
+        638,
+        375,
+        1075,
+        644
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-scope-aerial.png",
+      "reviewed": false
+    },
+    "scope-detail": {
+      "page": 2,
+      "rect": [
+        574,
+        650,
+        1074,
+        855
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-scope-detail.png",
+      "reviewed": false
+    },
+    "product-repair": {
+      "page": 2,
+      "rect": [
+        596,
+        954,
+        1070,
+        1091
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-product-repair.png",
+      "reviewed": false
+    },
+    "warranty-detail": {
+      "page": 3,
+      "rect": [
+        820,
+        50,
+        1103,
+        250
+      ],
+      "url": "/static/images/estimates/reference/fixture-concrete-tile-leak-repair-warranty-detail.png",
+      "reviewed": false
+    }
+  }
+}

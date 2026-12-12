@@ -115,7 +115,7 @@ export function CalendarFilterBar({
               onClick={() => onViewModeChange('month')}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'month'
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#55C4F5] text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60'
               }`}
             >
@@ -127,7 +127,7 @@ export function CalendarFilterBar({
               onClick={() => onViewModeChange('swimlanes')}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'swimlanes'
-                  ? 'bg-gradient-to-r from-[#1878B8] to-[#55C4F5] text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-[#087CAE] to-[#5BC3EF] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60'
               }`}
             >
@@ -148,11 +148,14 @@ export function CalendarFilterBar({
               value={selectedAssignee}
               onChange={onSelectAssignee}
               size="xs"
+              searchable
+              searchPlaceholder="Search staff..."
               options={[
                 { value: 'all', label: 'All Staff' },
                 ...membersList.map((member) => ({
                   value: String(member.id),
                   label: `${member.name} (${member.roleLabel || member.role})`,
+                  keywords: member.email,
                 })),
               ]}
             />
@@ -163,4 +166,4 @@ export function CalendarFilterBar({
   );
 }
 
-export default CalendarFilterBar;
+

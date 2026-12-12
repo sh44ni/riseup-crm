@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import {
   updatePipelineDealStage,
   setDealOutcome,
@@ -31,16 +32,20 @@ export function useUpdatePipelineStage() {
       await queryClient.cancelQueries({ queryKey: queryKeys.pipeline.deals() });
       await queryClient.cancelQueries({ queryKey: queryKeys.pipeline.kanban() });
 
-      const prevDeals = queryClient.getQueryData<{ deals: PipelineDealItem[]; summary?: any }>(queryKeys.pipeline.deals());
+      const prevDeals = queryClient.getQueryData<{ deals: PipelineDealItem[]; summary?: unknown }>(queryKeys.pipeline.deals());
 
       if (prevDeals?.deals) {
+        const nextDeals =
+          newStage === 'closed_lost' || newStage === 'lost'
+            ? prevDeals.deals.filter((deal) => String(deal.id) !== String(leadId))
+            : prevDeals.deals.map((deal) =>
+                String(deal.id) === String(leadId)
+                  ? { ...deal, stageId: newStage as PipelineDealItem['stageId'], updatedAt: new Date().toISOString() }
+                  : deal
+              );
         queryClient.setQueryData(queryKeys.pipeline.deals(), {
           ...prevDeals,
-          deals: prevDeals.deals.map((deal) =>
-            String(deal.id) === String(leadId)
-              ? { ...deal, stageId: newStage as PipelineDealItem['stageId'], updatedAt: new Date().toISOString() }
-              : deal
-          ),
+          deals: nextDeals,
         });
       }
 
@@ -53,15 +58,13 @@ export function useUpdatePipelineStage() {
       }
     },
 
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    onSettled: (_data, _err, { leadId }) => {
+      invalidateCrmGraph(queryClient, 'pipeline', { leadId });
     },
   });
 }
 
-export function useSetDealOutcome() {
+function useSetDealOutcome() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -75,15 +78,13 @@ export function useSetDealOutcome() {
       payload: { notes?: string; lossReason?: string; authorName?: string; authorRole?: string };
     }) => setDealOutcome(leadId, outcome, payload),
 
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    onSettled: (_data, _err, { leadId }) => {
+      invalidateCrmGraph(queryClient, 'pipeline', { leadId });
     },
   });
 }
 
-export function useToggleChecklistItem() {
+function useToggleChecklistItem() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -99,13 +100,13 @@ export function useToggleChecklistItem() {
       stage?: string;
     }) => toggleChecklistItem(leadId, itemKey, completed, stage),
 
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
+    onSettled: (_data, _err, { leadId }) => {
+      invalidateCrmGraph(queryClient, 'pipeline', { leadId });
     },
   });
 }
 
-export function useLogDealFollowUp() {
+function useLogDealFollowUp() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -117,9 +118,8 @@ export function useLogDealFollowUp() {
       payload: { method: string; notes: string; outcome?: string };
     }) => logDealFollowUp(leadId, payload),
 
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
+    onSettled: (_data, _err, { leadId }) => {
+      invalidateCrmGraph(queryClient, 'pipeline', { leadId });
     },
   });
 }
@@ -132,7 +132,7 @@ export function useClaimLeadMutation() {
 
     onMutate: async (leadId) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.pipeline.deals() });
-      const prevDeals = queryClient.getQueryData<{ deals: PipelineDealItem[]; summary?: any }>(queryKeys.pipeline.deals());
+      const prevDeals = queryClient.getQueryData<{ deals: PipelineDealItem[]; summary?: unknown }>(queryKeys.pipeline.deals());
 
       if (prevDeals?.deals) {
         queryClient.setQueryData(queryKeys.pipeline.deals(), {
@@ -141,7 +141,6 @@ export function useClaimLeadMutation() {
             String(deal.id) === String(leadId)
               ? {
                   ...deal,
-                  assignedToUserId: 1,
                   estimator: {
                     name: 'Assigned',
                     avatar: deal.estimator?.avatar || '',
@@ -162,15 +161,13 @@ export function useClaimLeadMutation() {
       }
     },
 
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    onSettled: (_data, _err, leadId) => {
+      invalidateCrmGraph(queryClient, 'pipeline', { leadId });
     },
   });
 }
 
-export function useReassignLeadMutation() {
+function useReassignLeadMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -184,10 +181,8 @@ export function useReassignLeadMutation() {
       notes?: string;
     }) => reassignLead(leadId, newUserId, notes),
 
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pipeline.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.leads.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all() });
+    onSettled: (_data, _err, { leadId }) => {
+      invalidateCrmGraph(queryClient, 'pipeline', { leadId });
     },
   });
 }

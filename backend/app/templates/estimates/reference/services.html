@@ -1,0 +1,31 @@
+{% set grid = page.role == 'four-options' %}
+{% set conversion = proposal.templateId == 'roof-conversion-exterior' %}
+{{header('standard' if grid else 'hero')}}
+{% if grid %}
+{{title(c.scopeTitleNavy,c.scopeTitleBlue,30,270,1043,'big')}}
+<p class="a subheading" style="left:40px;top:322px;width:1023px">{{field(c.scopePersonalization.replace('{name}',client.name),'content.scopePersonalization')}}</p>
+<p class="a note" style="left:40px;top:350px;width:1023px">{{ field(c.scopeNote, 'content.scopeNote') }}</p>
+{% else %}
+{{title(c.scopeTitleNavy,c.scopeTitleBlue,20,450,1063,'medium')}}
+<p class="a subheading" style="left:40px;top:568px;width:1023px;letter-spacing:0">{{ field(c.projectLocation, 'content.projectLocation') }} {{ field(client.city, 'client.city') }}</p>
+<div class="a findings panel" style="left:28px;top:602px;width:1047px"><h3>{{ field(c.findingsTitle, 'content.findingsTitle') }}</h3><p data-fit>{{ field(c.findings, 'content.findings') }}</p>{{photo('findings',704,0,338,98,true)}}</div>
+{% endif %}
+{% for service in proposal.services %}{% set service_index = loop.index0 %}
+{% set x = 26+(loop.index0 % 2)*540 if grid else [30,390,730][loop.index0] %}
+{% set y = 379 if grid and loop.index0 < 2 else 800 if grid else 715 %}
+{% set w = 518 if grid else [348,326,344][loop.index0] %}{% set h = (411 if loop.index0 < 2 else 376) if grid else (515 if conversion else 548) %}
+<div class="a panel service-card card-{{loop.index}}" style="left:{{x}}px;top:{{y}}px;width:{{w}}px;height:{{h}}px">
+<div class="panel-title" data-fit style="font-size:{{grid and 29 or 25}}px;line-height:{{grid and 28 or 25}}px"><span class="number">{{'%02d'|format(loop.index)}}</span>{{field(service.title,'services.'~service_index~'.title')}}<small style="display:block;font-size:16px;line-height:18px;font-weight:500">{{field(service.subtitle,'services.'~service_index~'.subtitle')}}</small></div>
+{{photo(service.photoSlot,3,grid and 61 or 76,w-10,grid and 130 or 135)}}
+<ul class="a bullets" data-fit style="left:0;top:{{166 if not grid and not conversion and loop.index0 == 2 else 194}}px;width:{{w-4}}px;height:{{112 if grid else 120 if conversion else 147 if loop.index0 == 2 else 135}}px;font-size:{{grid and 17 or 16}}px;line-height:{{grid and 18 or 18}}px">{% for bullet in service.bullets %}<li>{{field(bullet,'services.'~service_index~'.bullets.'~loop.index0)}}{% if service.bulletNotes.get(loop.index0|string) %}<small class="bullet-note">{{field(service.bulletNotes[loop.index0|string],'services.'~service_index~'.bulletNotes.'~loop.index0)}}</small>{% endif %}</li>{% endfor %}</ul>
+{% if not grid and service.allowance %}<div class="a allowance {{'double-allowance' if service.secondaryProductSlot else ''}}" data-fit style="left:5px;top:{{307 if conversion else 311 if service.secondaryProductSlot else 329}}px;width:{{w-14}}px;height:{{72 if conversion else 86 if service.secondaryProductSlot else 77}}px"><span class="allowance-primary">{{field(service.allowance,'services.'~service_index~'.allowance')}}</span>{% if service.productSlot %}{{photo(service.productSlot,0,0,74,65,fit='contain')}}{% endif %}{% if service.secondaryProductSlot %}<div class="allowance-secondary">{{photo(service.secondaryProductSlot,0,0,54,45,fit='contain')}}<span>{{field(service.secondaryAllowance,'services.'~service_index~'.secondaryAllowance')}}</span></div><p class="allowance-note">{{field(service.allowanceNote,'services.'~service_index~'.allowanceNote')}}</p>{% endif %}</div>{% endif %}
+<div class="a investment" data-fit data-box style="{{('top:317px;height:54px' if loop.index0 < 2 else 'top:288px;height:54px') if grid else ('top:379px;height:78px' if conversion else 'top:404px;height:84px')}};left:0;width:{{w-20}}px">{{ field(c.investment, 'content.investment') }}<div class="price {{'blank' if service.price == none else ''}}">{{field(service.price|price,'services.'~service_index~'.price')}}</div>{% if service.priceCaption %}<div class="price-caption">{{field(service.priceCaption,'services.'~service_index~'.priceCaption')}}</div>{% endif %}</div>
+<div class="a warranty-strip" data-fit data-box style="bottom:0;left:0;width:{{w-20}}px;{{'height:52px' if not grid else ''}}">{{icon('shield') if not grid else ''}}{{field(service.warranty,'services.'~service_index~'.warranty')}}</div>
+</div>
+{% if service.badge %}<div class="a burst" style="left:{{x+w-150}}px;top:{{y-5}}px">{{field(service.badge,'services.'~service_index~'.badge')}}</div>{% endif %}
+{% endfor %}
+{% if grid %}{{inclusions(1188)}}{% else %}
+{{inclusions(1249 if conversion else 1284,30,592)}}
+<div class="a scope-credentials" style="left:632px;top:{{1249 if conversion else 1284}}px;width:443px;height:80px"><img src="{{art.partner}}" alt="{{c.preferred}}"><div>{{field(c.licenseLabel,'content.licenseLabel')}} {{field(company.license,'company.license')}}<br>{{field(company.classifications,'company.classifications')}}<br>{{field(c.bonded,'content.bonded')}}</div></div>
+{% endif %}
+{% if grid %}{{credentials(1277)}}{% endif %}{{footer()}}

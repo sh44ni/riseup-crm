@@ -77,6 +77,19 @@ def test_principal_scope_and_permissions():
     assert rep.scope_for("finances.view") == "none"
     assert rep.has_permission("finances.view") is False
 
+    # Alias permission check (e.g. contracts.create / contracts.send -> contracts.edit)
+    from app.core.permissions import AuthUser, get_permission_scope, has_permission
+    admin_user = AuthUser(
+        id=5, name="Admin", email="admin@test.com", role="admin",
+        permissions={"contracts.edit": "all", "contracts.view": "all"},
+    )
+    assert has_permission(admin_user, "contracts.create") is True
+    assert has_permission(admin_user, "contracts.send") is True
+    assert get_permission_scope(admin_user, "contracts.create") == "all"
+    admin_principal = Principal(id=5, role="admin", permissions={"contracts.edit": "all"})
+    assert admin_principal.has_permission("contracts.create") is True
+    assert admin_principal.has_permission("contracts.send") is True
+
 
 def test_ensure_owns_validation():
     owner = Principal(id=1, role="owner")
@@ -279,4 +292,19 @@ def test_logging_setup_and_json():
     logger.info("JSON log message test")
     # Restore standard logging
     setup_logging("INFO", json_format=False)
+
+
+# ── 15. Pipeline Stage Classification for Lost Leads & Clients ────────────────
+def test_classify_to_granular_stage_lost_client_and_lead():
+    from app.api.admin.pipeline import classify_to_granular_stage
+
+    assert classify_to_granular_stage({"status": "lost", "pipeline_stage": "estimate_scheduled"}) == "closed_lost"
+    assert classify_to_granular_stage({"status": "contacted", "pipeline_stage": "closed_lost"}) == "closed_lost"
+    assert classify_to_granular_stage({
+        "status": "contacted",
+        "pipeline_stage": "estimate_scheduled",
+        "client_status": "closed_lost",
+        "client_category": "lost_lead",
+    }) == "closed_lost"
+
 

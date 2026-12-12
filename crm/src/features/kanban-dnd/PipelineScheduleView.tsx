@@ -28,7 +28,7 @@ export function PipelineScheduleView({
             Live schedule calculated from on-site visit dates and follow-up deadlines.
           </p>
         </div>
-        <div className="text-xs font-black text-[#1878B8] dark:text-sky-300 px-3 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/60">
+        <div className="text-xs font-black text-[#087CAE] dark:text-sky-300 px-3 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/60">
           Active Timeline
         </div>
       </div>
@@ -50,7 +50,7 @@ export function PipelineScheduleView({
                 className="p-3.5 rounded-xl liquid-glass-tile hover:border-sky-300 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start sm:items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-sky-100/90 dark:bg-sky-950/60 text-[#1878B8] dark:text-sky-300 flex flex-col items-center justify-center shrink-0 font-black shadow-2xs">
+                  <div className="w-10 h-10 rounded-xl bg-sky-100/90 dark:bg-sky-950/60 text-[#087CAE] dark:text-sky-300 flex flex-col items-center justify-center shrink-0 font-black shadow-2xs">
                     <span className="text-[9.5px] uppercase leading-tight">Day</span>
                     <span className="text-sm leading-none">{deal.daysInStage}d</span>
                   </div>
@@ -62,7 +62,7 @@ export function PipelineScheduleView({
                       </span>
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1 mt-0.5">
-                      <MapPin size={10} className="text-[#1878B8] dark:text-sky-400" />
+                      <MapPin size={10} className="text-[#087CAE] dark:text-sky-400" />
                       <span>{deal.address}, {deal.city}</span>
                     </div>
                   </div>
@@ -71,7 +71,7 @@ export function PipelineScheduleView({
                 <div className="flex items-center gap-2 self-end sm:self-center" onClick={(e) => e.stopPropagation()}>
                   <a
                     href={`tel:${deal.phone}`}
-                    className="p-2 rounded-xl bg-sky-100 hover:bg-sky-200 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-[#1878B8] dark:text-sky-300 transition-colors"
+                    className="p-2 rounded-xl bg-sky-100 hover:bg-sky-200 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-[#087CAE] dark:text-sky-300 transition-colors"
                   >
                     <Phone size={14} />
                   </a>
@@ -79,7 +79,7 @@ export function PipelineScheduleView({
                     <button
                       type="button"
                       onClick={() => onAdvanceDeal(deal.id, nextStage)}
-                      className="px-3 py-1.5 rounded-xl bg-[#1878B8] hover:bg-[#14649a] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#087CAE] hover:bg-[#14649a] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <span>Advance</span>
                       <ArrowRight size={12} />

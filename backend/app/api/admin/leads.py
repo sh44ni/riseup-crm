@@ -1,34 +1,41 @@
-from app.core.logger import get_logger
 import json
-from datetime import datetime, timezone
-from typing import Optional, Dict, Any
-from fastapi import APIRouter, Request, Depends, HTTPException, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import text
-from app.core.database import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.audit import record_audit_log
-from app.core.permissions import build_scope_filter, check_resource_access, AuthUser
-from app.middlewares.auth import require_auth, require_permission
-from app.core.authz import Principal
+from app.core.authz import Principal, ensure_owns
+from app.core.database import get_db
+from app.core.errors import NotFound
+from app.core.logger import get_logger
+from app.core.permissions import AuthUser, build_scope_filter, check_resource_access
 from app.core.uow import UnitOfWork
-from app.core.errors import NotFound, Forbidden
-from app.domain.leads.service import LeadService
-from app.domain.leads.schemas import LeadActivityCreatePayload
-from app.services.sync import find_or_create_client, parse_address_components, normalize_phone
-from app.utils.formatting import format_person_name
+from app.middlewares.auth import require_auth, require_permission
+from app.schemas.leads import LeadActivityCreatePayload, LeadCreate, LeadUpdate
 from app.services.scoring import calculate_lead_score
-from app.schemas.leads import LeadCreate, LeadUpdate, LeadResponse
+from app.services.sync import (
+    find_or_create_client,
+    normalize_phone,
+    parse_address_components,
+    recalculate_client_stats,
+    sync_customer_entity_graph,
+)
+from app.shared.activity import log_activity
+from app.utils.formatting import format_person_name
+
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/admin/leads", tags=["Leads"])
 
 @router.get("", dependencies=[Depends(require_permission("leads:view"))])
 async def list_leads(
-    category: Optional[str] = None,
-    tab: Optional[str] = None,
-    status: Optional[str] = None,
-    priority: Optional[str] = None,
-    search: Optional[str] = None,
+    category: str | None = None,
+    tab: str | None = None,
+    status: str | None = None,
+    priority: str | None = None,
+    search: str | None = None,
     limit: int = Query(50, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -111,6 +118,10 @@ async def list_leads(
             c.address as client_360_address,
             c.city as client_360_city,
             c.zip as client_360_zip,
+            c.property_type as property_type,
+            c.hoa as hoa,
+            c.stories as client_stories,
+            c.roof_age as roof_age,
             CASE 
                 WHEN l.status = 'lost' OR c.client_category = 'lost_lead' OR l.lost_reason IS NOT NULL THEN 'lost_lead'
                 WHEN c.client_category = 'existing_client' OR c.status IN ('completed', 'repeat') OR COALESCE(c.total_jobs_count, 0) > 1 THEN 'existing_client'
@@ -160,6 +171,17 @@ async def list_leads(
     processed_leads = []
     for r in rows:
         lead_d = dict(r)
+        parsed_addr = parse_address_components(lead_d.get("address"), lead_d.get("city"), lead_d.get("zip"), lead_d.get("state"))
+        lead_d["full_name"] = format_person_name(lead_d.get("full_name")) or lead_d.get("full_name") or "Homeowner"
+        lead_d["address"] = parsed_addr["address"]
+        lead_d["city"] = parsed_addr["city"] or lead_d.get("city") or "Oceanside"
+        lead_d["state"] = parsed_addr["state"] or "CA"
+        lead_d["zip"] = parsed_addr["zip"] or lead_d.get("zip")
+        if lead_d.get("client_360_address"):
+            c360_parsed = parse_address_components(lead_d.get("client_360_address"), lead_d.get("client_360_city"), lead_d.get("client_360_zip"))
+            lead_d["client_360_address"] = c360_parsed["address"]
+            lead_d["client_360_city"] = c360_parsed["city"] or lead_d.get("client_360_city")
+            lead_d["client_360_zip"] = c360_parsed["zip"] or lead_d.get("client_360_zip")
         contract_val = float(lead_d.get("job_contract_value") or 0.0)
         if contract_val <= 0 and lead_d.get("contract_data"):
             cd = lead_d.get("contract_data")
@@ -184,6 +206,14 @@ async def list_leads(
         raw_et = float(lead_d.get("estimate_total") or 0.0)
         lead_d["estimate_total"] = None if (is_up or raw_et <= 0) else raw_et
         lead_d["is_uploaded_estimate"] = is_up
+        raw_ev = float(lead_d.get("estimated_value") or 0.0)
+        lead_d["raw_estimated_value"] = raw_ev if raw_ev > 0 else None
+        c_status = (lead_d.get("contract_status") or "").lower()
+        lead_d["is_contract_signed"] = bool(
+            lead_d.get("contract_signed_at")
+            or c_status in ("signed", "client_signed", "fully_executed")
+            or (lead_d.get("status") or "").lower() in ("won", "closed_won", "completed")
+        )
         processed_leads.append(lead_d)
 
     count_sql = text(f"""
@@ -384,6 +414,10 @@ async def get_lead_detail(lead_id: int, db: AsyncSession = Depends(get_db), user
             c.status as client_status,
             c.total_jobs_count,
             c.notes as client_notes,
+            c.property_type as property_type,
+            c.hoa as hoa,
+            c.stories as client_stories,
+            c.roof_age as roof_age,
             CASE 
                 WHEN l.status = 'lost' OR c.client_category = 'lost_lead' OR l.lost_reason IS NOT NULL THEN 'lost_lead'
                 WHEN c.client_category = 'existing_client' OR c.status IN ('completed', 'repeat') OR COALESCE(c.total_jobs_count, 0) > 1 THEN 'existing_client'
@@ -432,10 +466,14 @@ async def get_lead_detail(lead_id: int, db: AsyncSession = Depends(get_db), user
         raise HTTPException(status_code=403, detail="Access denied: You do not have permission to view this lead.")
 
     res_dict = dict(row)
-    # Prefer client record notes as source of truth if available, otherwise lead notes
-    resolved_notes = row.get("client_notes") or row.get("notes") or ""
+    # Preserve lead-specific notes when present; fallback to client_notes
+    resolved_notes = row.get("notes") if (row.get("notes") and str(row.get("notes")).strip()) else (row.get("client_notes") or "")
     res_dict["notes"] = resolved_notes
     res_dict["client_notes"] = row.get("client_notes") or ""
+    if row.get("client_stories") is not None and res_dict.get("stories") is None:
+        res_dict["stories"] = row.get("client_stories")
+    if row.get("hoa") is not None:
+        res_dict["hoa"] = bool(row.get("hoa"))
 
     # Resolve contract_value from jobs or contracts.contract_data
     contract_val = float(res_dict.get("job_contract_value") or 0.0)
@@ -463,6 +501,14 @@ async def get_lead_detail(lead_id: int, db: AsyncSession = Depends(get_db), user
     raw_et = float(res_dict.get("estimate_total") or 0.0)
     res_dict["estimate_total"] = None if (is_up or raw_et <= 0) else raw_et
     res_dict["is_uploaded_estimate"] = is_up
+    raw_ev = float(res_dict.get("estimated_value") or 0.0)
+    res_dict["raw_estimated_value"] = raw_ev if raw_ev > 0 else None
+    c_status = (res_dict.get("contract_status") or "").lower()
+    res_dict["is_contract_signed"] = bool(
+        res_dict.get("contract_signed_at")
+        or c_status in ("signed", "client_signed", "fully_executed")
+        or (res_dict.get("status") or "").lower() in ("won", "closed_won", "completed")
+    )
     return {"lead": res_dict}
 
 @router.put("/{lead_id}", dependencies=[Depends(require_permission("leads:edit"))])
@@ -506,9 +552,8 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
             if current_assignee is None and desired_assignee == getattr(user, "id", None):
                 if not check_resource_access(user, "leads.claim", creator_id=target.get("created_by_user_id")):
                     raise HTTPException(status_code=403, detail="Permission denied to claim this lead.")
-            else:
-                if not check_resource_access(user, "leads.reassign", creator_id=target.get("created_by_user_id"), assigned_id=current_assignee):
-                    raise HTTPException(status_code=403, detail="Permission denied to reassign this lead.")
+            elif not check_resource_access(user, "leads.reassign", creator_id=target.get("created_by_user_id"), assigned_id=current_assignee):
+                raise HTTPException(status_code=403, detail="Permission denied to reassign this lead.")
 
     updates = []
     params = {"id": lead_id}
@@ -520,6 +565,29 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
         "roof_sqf", "roof_squares", "roof_pitch", "stories", "roof_type", "estimated_value",
         "site_visit_scheduled_at", "site_visit_completed_at",
     ]
+
+    # Normalize stories (leads.stories is INTEGER; custom/formatted string is preserved in property_type for clients)
+    if "stories" in body and body["stories"] is not None:
+        raw_st = body["stories"]
+        if isinstance(raw_st, str):
+            raw_st_clean = raw_st.strip()
+            if raw_st_clean and not raw_st_clean.isdigit() and "property_type" not in body:
+                body["property_type"] = raw_st_clean
+            import re as _re
+            m_st = _re.match(r"^(\d+)", raw_st_clean)
+            body["stories"] = int(m_st.group(1)) if m_st else 1
+        else:
+            try:
+                body["stories"] = int(raw_st)
+            except (ValueError, TypeError):
+                body["stories"] = 1
+
+    if "hoa" in body and body["hoa"] is not None:
+        raw_hoa = body["hoa"]
+        if isinstance(raw_hoa, str):
+            body["hoa"] = raw_hoa.strip().lower() in ("true", "1", "yes", "hoa", "yes (hoa)")
+        else:
+            body["hoa"] = bool(raw_hoa)
 
     # Parse address components if any address field is updated
     if any(k in body for k in ["address", "city", "zip"]):
@@ -556,7 +624,7 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
 
     # Client 360 contact sync & deduplication (Client 360 as source of truth)
     cid = target.get("client_id")
-    has_contact_update = any(k in body for k in ["full_name", "phone", "email", "address", "city", "zip"])
+    has_contact_update = any(k in body for k in ["full_name", "phone", "email", "address", "city", "zip", "stories", "property_type", "hoa", "roof_type", "roof_sqf", "roof_age"])
     has_address_update = any(k in body for k in ["address", "city", "zip"])
 
     # If lead does not have a linked client, find or create one so Client 360 is the source of truth
@@ -569,6 +637,9 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
             "city": body.get("city") or target.get("city") or None,
             "zip": body.get("zip") or target.get("zip"),
             "notes": body.get("notes") or target.get("notes"),
+            "propertyType": body.get("property_type"),
+            "stories": body.get("stories") or target.get("stories") or 1,
+            "hoa": body.get("hoa") if "hoa" in body else False,
             "leadSource": "manual",
             "sourceType": "manual",
         }
@@ -577,9 +648,11 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
             updates.append("client_id = :new_cid")
             params["new_cid"] = cid
 
-    # Auto-calculate estimated_value if roof_sqf or service_type provided and estimated_value is not
-    if ("roof_sqf" in body or "service_type" in body) and "estimated_value" not in body:
-        new_sqft = body.get("roof_sqf") if "roof_sqf" in body else target.get("roof_sqf")
+    # Auto-calculate estimated_value ONLY if roof_sqf is explicitly provided, estimated_value is not in body,
+    # and the lead does not already have a deal value set. Never overwrite or clear an existing deal value.
+    existing_est_val = float(target.get("estimated_value") or 0.0)
+    if "roof_sqf" in body and "estimated_value" not in body and existing_est_val <= 0:
+        new_sqft = body.get("roof_sqf")
         if new_sqft is not None and float(new_sqft) > 0:
             from app.services.calculator import calculate_lead_estimated_value
             sqft_val = float(new_sqft)
@@ -590,8 +663,6 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
             calc_val = float(calc["estimated_value"])
             updates.append("estimated_value = :calc_est_val")
             params["calc_est_val"] = calc_val
-        elif "roof_sqf" in body and (new_sqft is None or float(new_sqft) <= 0):
-            updates.append("estimated_value = NULL")
 
     # Automatically keep roof_squares in sync when roof_sqf is updated
     if "roof_sqf" in body and "roof_squares" not in body:
@@ -606,26 +677,90 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
     if body.get("status") == "completed" or body.get("pipeline_stage") in ("completed", "job_completed"):
         updates.append("job_completed_at = COALESCE(job_completed_at, NOW())")
 
-    # Auto-stamp lost_at when marking as lost (if not explicitly provided)
-    if body.get("status") == "lost" and "lost_at" not in body:
-        updates.append("lost_at = COALESCE(lost_at, NOW())")
+    # Auto-stamp lost_at and clear scheduled dates when marking as lost
+    is_marking_lead_lost = (
+        body.get("status") in ("lost", "closed_lost")
+        or body.get("pipeline_stage") in ("lost", "closed_lost")
+    )
+    if is_marking_lead_lost:
+        if "lost_at" not in body:
+            updates.append("lost_at = COALESCE(lost_at, NOW())")
+        if "pipeline_stage" not in body:
+            updates.append("pipeline_stage = 'closed_lost'")
+        if "status" not in body:
+            updates.append("status = 'lost'")
+        if "site_visit_scheduled_at" not in body:
+            updates.append("site_visit_scheduled_at = NULL")
+        if "follow_up_at" not in body:
+            updates.append("follow_up_at = NULL")
+    elif (
+        ("status" in body and body.get("status") and body.get("status") not in ("lost", "closed_lost"))
+        or (
+            "pipeline_stage" in body
+            and body.get("pipeline_stage")
+            and body.get("pipeline_stage") not in ("lost", "closed_lost")
+            and body.get("status") not in ("lost", "closed_lost")
+        )
+    ):
+        if "lost_reason" not in body:
+            updates.append("lost_reason = NULL")
+        if "lost_notes" not in body:
+            updates.append("lost_notes = NULL")
+        if "lost_at" not in body:
+            updates.append("lost_at = NULL")
+        if "status" not in body and target.get("status") in ("lost", "closed_lost"):
+            updates.append("status = 'contacted'")
 
-    if updates:
-        sql = f"""UPDATE leads SET {', '.join(updates)}, updated_at = NOW()
-            WHERE id = :id
-            RETURNING id, full_name, phone, email, address, city, zip,
-                      status, pipeline_stage, client_id, roof_sqf, roof_squares,
-                      estimated_value, notes, updated_at"""
-        updated = (await db.execute(text(sql), params)).mappings().first()
+    if updates or any(k in body for k in ["property_type", "hoa", "roof_age"]):
+        if updates:
+            sql = f"""UPDATE leads SET {', '.join(updates)}, updated_at = NOW()
+                WHERE id = :id
+                RETURNING id, full_name, phone, email, address, city, zip,
+                          status, pipeline_stage, client_id, roof_sqf, roof_squares,
+                          roof_type, stories, estimated_value, notes, updated_at"""
+            updated = (await db.execute(text(sql), params)).mappings().first()
+        else:
+            updated = target
 
-        
-        # Synchronize Client 360 record (source of truth)
+        # Synchronize Deal Value across active jobs and contracts when estimated_value is updated
         cid = updated.get("client_id") if updated else cid
+        if "estimated_value" in body and body["estimated_value"] is not None:
+            est_val_float = float(body["estimated_value"])
+            await db.execute(
+                text("""
+                    UPDATE jobs
+                    SET contract_value = :val, updated_at = NOW()
+                    WHERE (lead_id = :lid OR (client_id = :cid AND :cid IS NOT NULL))
+                      AND COALESCE(status, '') != 'cancelled'
+                """),
+                {"val": est_val_float, "lid": lead_id, "cid": cid},
+            )
+            c_rows = (await db.execute(
+                text("SELECT id, contract_data FROM contracts WHERE lead_id = :lid OR (client_id = :cid AND :cid IS NOT NULL)"),
+                {"lid": lead_id, "cid": cid},
+            )).mappings().all()
+            for crow in c_rows:
+                cdata = crow["contract_data"]
+                if isinstance(cdata, str):
+                    try:
+                        cdata = json.loads(cdata)
+                    except Exception:
+                        cdata = {}
+                if isinstance(cdata, dict):
+                    cdata_copy = dict(cdata)
+                    cdata_copy["contractPrice"] = est_val_float
+                    cdata_copy["contract_price"] = est_val_float
+                    await db.execute(
+                        text("UPDATE contracts SET contract_data = CAST(:cd AS jsonb), updated_at = NOW() WHERE id = :id"),
+                        {"cd": json.dumps(cdata_copy), "id": crow["id"]},
+                    )
+
+        # Synchronize Client 360 record (source of truth)
         if cid:
-            # Sync contact info & address to clients table without overwriting valid data with blanks
+            # Sync contact info, address & specs to clients table without overwriting valid data with blanks
             client_updates = []
             c_params = {"cid": cid}
-            for cf in ["full_name", "email", "phone", "address", "city", "zip", "notes"]:
+            for cf in ["full_name", "email", "phone", "address", "city", "zip", "notes", "property_type", "roof_type"]:
                 if cf in body:
                     val = body[cf]
                     if isinstance(val, str):
@@ -637,13 +772,20 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
                             norm = normalize_phone(val)
                             client_updates.append("phone_normalized = :norm_phone")
                             c_params["norm_phone"] = norm
+            for nf in ["stories", "roof_sqf", "roof_age"]:
+                if nf in body and body[nf] is not None:
+                    client_updates.append(f"{nf} = :{nf}")
+                    c_params[nf] = int(body[nf])
+            if "hoa" in body and body["hoa"] is not None:
+                client_updates.append("hoa = :hoa")
+                c_params["hoa"] = bool(body["hoa"])
             if client_updates:
                 client_updates.append("updated_at = NOW()")
                 await db.execute(text(f"UPDATE clients SET {', '.join(client_updates)} WHERE id = :cid"), c_params)
 
             # Synchronize client category and status
             new_cat = None
-            if body.get("status") == "lost" or body.get("lost_reason"):
+            if is_marking_lead_lost or (body.get("lost_reason") and body.get("status") != "contacted"):
                 new_cat = "lost_lead"
                 lost_r = body.get("lost_reason") or "Lost Opportunity"
                 await db.execute(text("""
@@ -654,17 +796,44 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
                         updated_at = NOW()
                     WHERE id = :cid
                 """), {"reason": lost_r, "cid": cid})
-            elif body.get("status") == "won" or body.get("pipeline_stage") == "stage_4_closing":
-                new_cat = "new_client"
-                await db.execute(text("UPDATE clients SET client_category = :cat, status = 'active_job', updated_at = NOW() WHERE id = :cid"), {"cat": new_cat, "cid": cid})
-            elif body.get("status") in ["new", "contacted", "site_visit_scheduled", "estimate_sent"]:
-                new_cat = "lead"
-                await db.execute(text("UPDATE clients SET client_category = :cat, updated_at = NOW() WHERE id = :cid"), {"cat": new_cat, "cid": cid})
+                await db.execute(text("""
+                    DELETE FROM tasks
+                    WHERE client_id = :cid
+                       OR (entity_type = 'client' AND entity_id = :cid)
+                       OR (entity_type = 'lead' AND entity_id = :lid)
+                """), {"cid": cid, "lid": lead_id})
+            elif body.get("status") == "won" or body.get("pipeline_stage") in ("stage_4_closing", "contract_signed", "active_jobs", "completed", "closed_won"):
+                new_cat = "existing_client" if body.get("pipeline_stage") in ("active_jobs", "completed", "closed_won") else "new_client"
+                await db.execute(text("UPDATE clients SET client_category = :cat, status = 'active_job', lost_reason = NULL, updated_at = NOW() WHERE id = :cid"), {"cat": new_cat, "cid": cid})
+            elif body.get("status") in ["new", "contacted", "site_visit_scheduled", "estimate_scheduled", "estimate_sent", "follow_up", "contract_sent"] or (
+                "pipeline_stage" in body and body.get("pipeline_stage") and body.get("pipeline_stage") != "lost"
+            ):
+                was_lost = target.get("status") == "lost" or bool(target.get("lost_reason"))
+                new_cat = "new_client" if was_lost or body.get("status") in ["contacted", "site_visit_scheduled", "estimate_scheduled", "estimate_sent", "follow_up", "contract_sent"] else "lead"
+                new_status = "active_job" if new_cat == "new_client" else "lead"
+                await db.execute(
+                    text("UPDATE clients SET client_category = :cat, status = :st, lost_reason = NULL, updated_at = NOW() WHERE id = :cid"),
+                    {"cat": new_cat, "st": new_status, "cid": cid}
+                )
             if "category" in body:
                 cat_val = body["category"]
                 if cat_val in ["lead", "new_client", "existing_client", "lost_lead"]:
                     new_cat = cat_val
                     await db.execute(text("UPDATE clients SET client_category = :cat, updated_at = NOW() WHERE id = :cid"), {"cat": new_cat, "cid": cid})
+
+            if any(k in body for k in ["estimated_value", "status", "pipeline_stage", "roof_sqf"]):
+                await recalculate_client_stats(db, cid)
+        elif is_marking_lead_lost:
+            await db.execute(
+                text("DELETE FROM tasks WHERE entity_type = 'lead' AND entity_id = :lid"),
+                {"lid": lead_id},
+            )
+
+        try:
+            async with db.begin_nested():
+                await sync_customer_entity_graph(db, client_id=cid, lead_id=lead_id, changes=body, source="lead")
+        except Exception as sync_ex:
+            logger.warning(f"sync_customer_entity_graph notice in update_lead: {sync_ex}")
 
         # Activity log for address updates
         if has_address_update:
@@ -700,7 +869,7 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
                 target_u = (await db.execute(text("SELECT id, name, email FROM users WHERE id = :uid"), {"uid": new_uid})).mappings().first() if new_uid else None
                 new_name = (target_u.get("name") or target_u.get("email")) if target_u else "Unassigned"
                 prev_name = target.get("prev_user_name") or (f"User #{target.get('assigned_to_user_id')}" if target.get("assigned_to_user_id") else "Unassigned")
-                now_iso = datetime.now(timezone.utc).isoformat()
+                now_iso = datetime.now(UTC).isoformat()
 
                 meta_dict = {
                     "lead_id": lead_id,
@@ -737,11 +906,16 @@ async def update_lead(lead_id: int, payload: LeadUpdate, request: Request, db: A
 
         await record_audit_log(db, "lead.update", "lead", lead_id, user.id, user.email, user.role, body, request)
         try:
-            from app.core.redis import cache_delete
-            await cache_delete("crm:dashboard:stats")
+            from app.core.redis import invalidate_dashboard_cache
+            await invalidate_dashboard_cache()
         except Exception:
             pass
-        return {"ok": True, "lead": dict(updated)}
+        ret_lead = dict(updated)
+        if "estimated_value" in body and body["estimated_value"] is not None:
+            ev_num = float(body["estimated_value"])
+            ret_lead["raw_estimated_value"] = ev_num if ev_num > 0 else None
+            ret_lead["contract_value"] = ev_num if ev_num > 0 else None
+        return {"ok": True, "lead": ret_lead}
 
     return {"ok": True}
 
@@ -791,8 +965,22 @@ async def create_lead_activity(
         is_protected_owner=user.is_protected_owner,
         api_key_id=user.api_key_id,
     )
+    target_row = (await db.execute(text("SELECT * FROM leads WHERE id = :id"), {"id": lead_id})).mappings().first()
+    if not target_row:
+        raise NotFound(f"Lead #{lead_id} not found")
+    target = dict(target_row)
+    ensure_owns(principal, target, "leads.edit")
+
     uow = UnitOfWork(db)
-    service = LeadService(uow)
-    new_act = await service.add_activity(principal, lead_id, payload)
+    new_act = await log_activity(
+        uow=uow,
+        entity_type="lead",
+        entity_id=lead_id,
+        action=payload.canonical_activity_type(),
+        actor=principal,
+        client_id=target.get("client_id"),
+        title=payload.title,
+        description=payload.description,
+    )
     return {"ok": True, "activity": new_act}
 

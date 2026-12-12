@@ -1,19 +1,19 @@
 import re
-from typing import Dict, Any, List, Tuple
+from typing import Any
 
 PRIMARY_CITIES = [
     "escondido", "oceanside", "carlsbad", "san marcos", "vista",
     "encinitas", "poway", "rancho bernardo", "temecula", "murrieta"
 ]
 
-def calculate_lead_score(data: Dict[str, Any]) -> Tuple[int, str, List[str]]:
+def calculate_lead_score(data: dict[str, Any]) -> tuple[int, str, list[str]]:
     """
     Auto-scores inbound leads from 0 to 100 based on intent, project scope,
     service urgency, and geographic fit in San Diego & Riverside Counties.
     Returns: (score, priority, factors)
     """
     score = 0
-    factors: List[str] = []
+    factors: list[str] = []
 
     s_type = (data.get("serviceType") or "").lower()
     if any(k in s_type for k in ["repair", "leak", "emergency"]):
@@ -32,9 +32,13 @@ def calculate_lead_score(data: Dict[str, Any]) -> Tuple[int, str, List[str]]:
         score += 15
         factors.append("Service requested (+15)")
 
-    if data.get("formType") == "estimate":
+    if data.get("formType") in ("estimate", "ai_panther"):
         score += 20
-        factors.append("Interactive estimate submitted (+20)")
+        factors.append("Interactive estimate or Panther qualification submitted (+20)")
+
+    if data.get("visionAnalyzed"):
+        score += 10
+        factors.append("Roof photo analyzed via Panther Vision (+10)")
 
     phone = data.get("phone") or ""
     clean_digits = re.sub(r"\D", "", phone)

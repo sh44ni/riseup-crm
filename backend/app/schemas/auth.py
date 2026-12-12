@@ -6,8 +6,9 @@ and staff profile verification.
 """
 
 from datetime import datetime
-from typing import Optional, Dict, Any, List, Union
-from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class LoginRequest(BaseModel):
@@ -16,7 +17,7 @@ class LoginRequest(BaseModel):
     """
     email: str = Field(..., min_length=3, max_length=255, description="Staff or administrator email address")
     password: str = Field(..., min_length=1, description="Account password")
-    remember_me: Optional[bool] = Field(default=True, description="Extend session duration across browser sessions")
+    remember_me: bool | None = Field(default=True, description="Extend session duration across browser sessions")
 
     model_config = ConfigDict(extra="ignore")
 
@@ -27,7 +28,7 @@ class TokenResponse(BaseModel):
     """
     token: str
     token_type: str = "bearer"
-    expires_in: Optional[int] = None
+    expires_in: int | None = None
 
     model_config = ConfigDict(extra="allow")
 
@@ -40,14 +41,14 @@ class UserProfileResponse(BaseModel):
     name: str
     email: str
     role: str
-    phone: Optional[str] = None
-    avatar_url: Optional[str] = None
-    permissions: Optional[Union[Dict[str, Any], List[str]]] = None
-    is_protected_owner: Optional[bool] = False
-    status: Optional[str] = "active"
-    last_login_at: Optional[Union[datetime, str]] = None
-    created_at: Optional[Union[datetime, str]] = None
-    signature_access: Optional[str] = "none"
+    phone: str | None = None
+    avatar_url: str | None = None
+    permissions: dict[str, Any] | list[str] | None = None
+    is_protected_owner: bool | None = False
+    status: str | None = "active"
+    last_login_at: datetime | str | None = None
+    created_at: datetime | str | None = None
+    signature_access: str | None = "none"
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
 
@@ -58,17 +59,17 @@ class LoginResponse(BaseModel):
     """
     ok: bool = True
     token: str
-    user: Union[UserProfileResponse, Dict[str, Any]]
+    user: UserProfileResponse | dict[str, Any]
 
     model_config = ConfigDict(extra="allow")
 
 
 class SessionItem(BaseModel):
     id: int
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
-    last_seen_at: Optional[str] = None
-    created_at: Optional[str] = None
+    ip_address: str | None = None
+    user_agent: str | None = None
+    last_seen_at: str | None = None
+    created_at: str | None = None
     is_current: bool = False
 
     model_config = ConfigDict(extra="allow")
@@ -76,15 +77,15 @@ class SessionItem(BaseModel):
 
 class SessionListResponse(BaseModel):
     ok: bool = True
-    sessions: List[SessionItem]
+    sessions: list[SessionItem]
 
     model_config = ConfigDict(extra="allow")
 
 
 class SessionActionResponse(BaseModel):
     ok: bool = True
-    message: Optional[str] = None
-    revoked_count: Optional[int] = None
+    message: str | None = None
+    revoked_count: int | None = None
 
     model_config = ConfigDict(extra="allow")
 

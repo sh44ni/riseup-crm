@@ -1,5 +1,6 @@
-from typing import Optional, List, Literal
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel
 
 CalendarEventCategory = Literal[
     "team_task",
@@ -26,12 +27,12 @@ CalendarEventStatus = Literal[
 class CalendarEventPayload(BaseModel):
     id: str
     title: str
-    jobCode: Optional[str] = None
-    customerName: Optional[str] = "Team Operation"
-    phone: Optional[str] = None
-    email: Optional[str] = None
-    address: Optional[str] = "Headquarters"
-    city: Optional[str] = "North County"
+    jobCode: str | None = None
+    customerName: str | None = "Team Operation"
+    phone: str | None = None
+    email: str | None = None
+    address: str | None = "Headquarters"
+    city: str | None = "North County"
     date: str  # 'YYYY-MM-DD'
     dayNumber: int
     month: int
@@ -40,35 +41,35 @@ class CalendarEventPayload(BaseModel):
     endTime: str
     category: CalendarEventCategory
     status: CalendarEventStatus = "scheduled"
-    assignedToUserId: Optional[int] = None
-    assignedToName: Optional[str] = None
-    assignedToRole: Optional[str] = None
-    crewId: Optional[str] = None
-    crewName: Optional[str] = None
-    foremanName: Optional[str] = None
-    foremanPhone: Optional[str] = None
-    squares: Optional[float] = None
-    material: Optional[str] = None
-    deliverySupplier: Optional[str] = None
-    permitNumber: Optional[str] = None
-    permitType: Optional[str] = None
-    notes: Optional[str] = None
-    isWeatherSensitive: Optional[bool] = False
-    completedAt: Optional[str] = None
-    sourceType: Optional[str] = "dispatch"
+    assignedToUserId: int | None = None
+    assignedToName: str | None = None
+    assignedToRole: str | None = None
+    crewId: str | None = None
+    crewName: str | None = None
+    foremanName: str | None = None
+    foremanPhone: str | None = None
+    squares: float | None = None
+    material: str | None = None
+    deliverySupplier: str | None = None
+    permitNumber: str | None = None
+    permitType: str | None = None
+    notes: str | None = None
+    isWeatherSensitive: bool | None = False
+    completedAt: str | None = None
+    sourceType: str | None = "dispatch"
 
 
 class CalendarEventsListResponse(BaseModel):
     success: bool = True
-    data: List[CalendarEventPayload]
+    data: list[CalendarEventPayload]
     total: int
-    message: Optional[str] = None
+    message: str | None = None
 
 
 class CalendarEventSingleResponse(BaseModel):
     success: bool = True
     data: CalendarEventPayload
-    message: Optional[str] = None
+    message: str | None = None
 
 
 class CalendarStatsData(BaseModel):

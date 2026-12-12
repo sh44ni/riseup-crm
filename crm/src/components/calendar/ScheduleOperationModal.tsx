@@ -42,8 +42,12 @@ export function ScheduleOperationModal({
   onAddEvent,
   onUpdateEvent,
 }: ScheduleOperationModalProps) {
-  const year = currentYear || 2026;
-  const month = currentMonth || 9;
+  const now = new Date();
+  const year = currentYear || now.getFullYear();
+  const month = currentMonth || now.getMonth() + 1;
+  const maxDayInMonth = new Date(year, month, 0).getDate();
+  const defaultSafeDay = Math.min(selectedDay || now.getDate(), maxDayInMonth);
+  const defaultDateStr = `${year}-${String(month).padStart(2, '0')}-${String(defaultSafeDay).padStart(2, '0')}`;
   const teamMembersList = teamMembers && teamMembers.length > 0 ? teamMembers : [];
 
   const isEditMode = Boolean(initialEvent);
@@ -52,9 +56,7 @@ export function ScheduleOperationModal({
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<OperationCategory>('team_task');
   const [priority, setPriority] = useState<OperationPriority>('normal');
-  const [dateStr, setDateStr] = useState<string>(() => {
-    return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(selectedDay || 15, 28)).padStart(2, '0')}`;
-  });
+  const [dateStr, setDateStr] = useState<string>(() => defaultDateStr);
   const [startTime, setStartTime] = useState('09:00 AM');
   const [endTime, setEndTime] = useState('10:00 AM');
   const [assignedUserId, setAssignedUserId] = useState<number | string>(() => teamMembersList[0]?.id || 1);
@@ -105,10 +107,7 @@ export function ScheduleOperationModal({
       setTitle(initialEvent.title || '');
       setCategory(initialEvent.category || 'team_task');
       setPriority(initialEvent.priority || 'normal');
-      setDateStr(
-        initialEvent.date ||
-          `${year}-${String(month).padStart(2, '0')}-${String(Math.min(selectedDay || 15, 28)).padStart(2, '0')}`
-      );
+      setDateStr(initialEvent.date || defaultDateStr);
       setStartTime(initialEvent.startTime || '09:00 AM');
       setEndTime(initialEvent.endTime || '10:00 AM');
       setAssignedUserId(initialEvent.assignedToUserId || teamMembersList[0]?.id || 1);
@@ -124,9 +123,7 @@ export function ScheduleOperationModal({
       setTitle('');
       setCategory('team_task');
       setPriority('normal');
-      setDateStr(
-        `${year}-${String(month).padStart(2, '0')}-${String(Math.min(selectedDay || 15, 28)).padStart(2, '0')}`
-      );
+      setDateStr(defaultDateStr);
       setStartTime('09:00 AM');
       setEndTime('10:00 AM');
       setAssignedUserId(teamMembersList[0]?.id || 1);
@@ -134,7 +131,7 @@ export function ScheduleOperationModal({
       setEntityType('none');
       setSelectedEntityId('');
     }
-  }, [initialEvent, isOpen, selectedDay, year, month, teamMembersList]);
+  }, [initialEvent, isOpen, defaultDateStr, teamMembersList]);
 
   const filteredEntities = useMemo(() => {
     if (entityType === 'lead') {
@@ -182,7 +179,7 @@ export function ScheduleOperationModal({
     const parts = dateStr.split('-');
     const eventYear = Number(parts[0]) || year;
     const eventMonth = Number(parts[1]) || month;
-    const eventDay = Number(parts[2]) || selectedDay || 15;
+    const eventDay = Number(parts[2]) || defaultSafeDay;
 
     const assignedMember =
       teamMembersList.find((m) => String(m.id) === String(assignedUserId)) || teamMembersList[0];
@@ -271,11 +268,11 @@ export function ScheduleOperationModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-md overflow-y-auto modal-backdrop-enter"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-white dark:bg-[#0B1320] rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.35)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] border border-white/80 dark:border-white/10 overflow-hidden flex flex-col max-h-[90vh] my-auto"
+        className="relative w-full max-w-2xl modal-glass-shell modal-spring-enter rounded-3xl overflow-hidden flex flex-col max-h-[90vh] my-auto"
       >
         {/* Header */}
         <div className="shrink-0 px-6 py-4.5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-slate-700/50">
@@ -319,7 +316,7 @@ export function ScheduleOperationModal({
                     onClick={() => setTitle(preset)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                       title === preset
-                        ? 'bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-sky-300 border-sky-300 dark:border-sky-700 font-bold'
+                        ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-300 border-sky-300 dark:border-sky-700 font-bold'
                         : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/10 hover:bg-white dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/20'
                     }`}
                   >
@@ -409,7 +406,7 @@ export function ScheduleOperationModal({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] via-sky-500 to-[#55C4F5] hover:opacity-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer"
+              className="btn-alive-sheen px-5 py-2 rounded-xl bg-gradient-to-r from-sky-600 via-sky-500 to-sky-400 hover:opacity-95 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all cursor-pointer"
             >
               {isEditMode ? 'Update Operation' : 'Schedule Operation'}
             </button>
@@ -421,4 +418,4 @@ export function ScheduleOperationModal({
   );
 }
 
-export default ScheduleOperationModal;
+

@@ -1,0 +1,34 @@
+const { chromium } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const root=path.resolve(__dirname,'..');
+const output=path.join(root,'qa/panther');
+const receipt=JSON.parse(fs.readFileSync(path.join(output,'browser-report.json'),'utf8'));
+const token=fs.readFileSync(path.join(root,'tmp/panther-qa-session.txt'),'utf8').trim();
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:1080}});
+ const page=await context.newPage();
+ await page.route(/\/api\//,async route=>{
+  const url=new URL(route.request().url());if(!url.pathname.startsWith('/api/'))return route.continue();
+  const response=await context.request.fetch('http://127.0.0.1:8011'+url.pathname+url.search,{headers:{Authorization:'Bearer '+token}});
+  return route.fulfill({response});
+ });
+ await page.goto('http://127.0.0.1:5173/marketing/chats?conversation='+receipt.conversationIds[0]);
+ await page.getByRole('region',{name:'Conversation detail'}).waitFor();
+ await page.waitForTimeout(1500);
+ await page.screenshot({path:path.join(output,'crm-light.png'),fullPage:true});
+ await page.getByRole('tab',{name:'Summary & source'}).click();
+ await page.screenshot({path:path.join(output,'crm-summary.png'),fullPage:true});
+ await page.evaluate(()=>localStorage.setItem('crm_theme','dark'));
+ await page.reload();await page.getByRole('region',{name:'Conversation detail'}).waitFor();
+ await page.waitForTimeout(1200);
+ await page.screenshot({path:path.join(output,'crm-dark.png'),fullPage:true});
+ await page.setViewportSize({width:768,height:1100});
+ await page.screenshot({path:path.join(output,'crm-tablet.png'),fullPage:true});
+ await page.setViewportSize({width:390,height:950});
+ await page.evaluate(()=>localStorage.setItem('riseup.sidebar.pinned.v1:1','false'));
+ await page.reload();await page.getByRole('region',{name:'Conversation detail'}).waitFor();
+ await page.screenshot({path:path.join(output,'crm-mobile.png'),fullPage:true});
+ await browser.close();console.log('Captured current CRM designs in light, dark, tablet and mobile layouts');
+})().catch(error=>{console.error(error);process.exit(1);});

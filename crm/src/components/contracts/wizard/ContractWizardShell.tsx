@@ -21,7 +21,10 @@ import {
   buildContract,
 } from '@/api/contractApi';
 import { api } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCrmGraph } from '@/lib/cacheSync';
 import { useAuth } from '@/context/AuthContext';
+import { useSidebarPin } from '@/lib/sidebarPrefStore';
 import {
   WizardPrefill,
   getContractDataPayload,
@@ -29,9 +32,6 @@ import {
   computeInitialContractData,
   validateClientProfileForContract,
 } from './contractWizardData';
-
-export { restoreFromContractData, getContractDataPayload } from './contractWizardData';
-export type { WizardPrefill } from './contractWizardData';
 
 export interface ContractWizardShellProps {
   contractId: string | null;
@@ -41,7 +41,9 @@ export interface ContractWizardShellProps {
 }
 
 export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: ContractWizardShellProps) {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { isPinned } = useSidebarPin();
 
   // Restore step from URL on mount
   const getInitialStep = () => {
@@ -216,6 +218,11 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
                 signingToken: buildRes.signing_token,
                 signingUrl: buildRes.signing_url,
               }));
+              await invalidateCrmGraph(queryClient, 'contract', {
+                contractId: buildRes.contract_id,
+                leadId: prefill?.leadId,
+                clientId: prefill?.clientId,
+              });
             }
           } catch {
             // Silently fall through
@@ -294,7 +301,6 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
       setDbContractId(String(updates.id));
     }
     setData((prev) => ({ ...prev, ...updates }));
-    setLastSaved(new Date());
   }, [dbContractId]);
 
   const clientValidation = validateClientProfileForContract({
@@ -356,6 +362,11 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
             signingToken: res.signing_token,
             signingUrl: res.signing_url,
           }));
+          await invalidateCrmGraph(queryClient, 'contract', {
+            contractId: res.contract_id,
+            leadId: data.leadId,
+            clientId: data.clientId,
+          });
         }
       } catch (err) {
         console.error('Failed to initialize contract draft:', err);
@@ -373,6 +384,11 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
         );
       }
     } else {
+      await invalidateCrmGraph(queryClient, 'contract', {
+        contractId: dbContractId || undefined,
+        leadId: data.leadId,
+        clientId: data.clientId,
+      });
       if (onSuccess) onSuccess();
       onBack();
     }
@@ -391,14 +407,17 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
   };
 
   return createPortal(
-    <div className="fixed top-0 right-0 bottom-0 left-64 z-50 flex bg-slate-50 overflow-hidden select-none">
-      <div className="w-1/2 flex flex-col min-h-0 bg-white border-r border-slate-200">
-        <div className="h-14 flex items-center justify-between px-6 border-b border-slate-100 flex-shrink-0">
+    <div
+      style={{ position: 'fixed' }}
+      className={`fixed top-0 right-0 bottom-0 ${isPinned ? 'left-64' : 'left-[72px]'} transition-[left] duration-300 z-50 flex light-glass-canvas dark:bg-slate-950 overflow-hidden select-none`}
+    >
+      <div className="w-1/2 flex flex-col min-h-0 bg-white/80 dark:bg-slate-900/85 backdrop-blur-2xl border-r border-slate-200/80 dark:border-white/10">
+        <div className="h-14 flex items-center justify-between px-6 border-b border-slate-200/70 dark:border-white/10 flex-shrink-0 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl">
           <div className="flex items-center gap-3">
             {onBack && (
               <button
                 onClick={onBack}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer"
                 title="Back to Contracts"
               >
                 <ArrowLeft size={18} />
@@ -410,7 +429,7 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
               stepLabel={stepDef.label}
             />
           </div>
-          <div className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
+          <div className="text-xs font-medium text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
             {isSaving ? (
               <span className="animate-pulse">Saving...</span>
             ) : lastSaved ? (
@@ -456,35 +475,35 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
           </div>
         </div>
 
-        <div className="h-16 px-6 border-t border-slate-100 flex items-center justify-between flex-shrink-0 bg-white">
+        <div className="h-16 px-6 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between flex-shrink-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl">
           <button
             onClick={handleBack}
             disabled={currentStep === 0}
             className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
               currentStep === 0
-                ? 'text-slate-300 cursor-not-allowed'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
+                ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white cursor-pointer'
             }`}
           >
             Back
           </button>
           <div className="flex items-center gap-3">
             {!canProceed && currentStep === 0 && (
-              <span className="text-xs text-red-600 font-semibold animate-pulse">
+              <span className="text-xs text-red-600 dark:text-red-400 font-semibold animate-pulse">
                 {!data.clientName ? 'Select a pipeline client to proceed →' : 'Complete client contact info required →'}
               </span>
             )}
             {isSignatureLocked && !signatureStatus.loading && (
               <span
                 data-testid="wizard-signature-lock-msg"
-                className="text-xs text-amber-600 font-semibold flex items-center gap-1.5"
+                className="text-xs text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5"
               >
                 <AlertCircle size={14} className="shrink-0 text-amber-500" />
                 <span>Company signature must be set up first →</span>
               </span>
             )}
             {!canProceed && !isSignatureLocked && currentStep === totalSteps - 1 && (
-              <span className="text-xs text-amber-600 font-semibold flex items-center gap-1.5 animate-pulse">
+              <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5 animate-pulse">
                 <AlertCircle size={14} className="shrink-0 text-amber-500" />
                 <span>Send contract to client before finishing →</span>
               </span>
@@ -500,8 +519,8 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
               }
               className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
                 canProceed
-                  ? 'bg-[#1a5ba5] hover:bg-[#154a87] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
-                  : 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-80'
+                  ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 cursor-pointer btn-alive-sheen'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-80'
               }`}
             >
               {currentStep === totalSteps - 1 ? 'Finish' : 'Next Step'}
@@ -510,7 +529,7 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
         </div>
       </div>
 
-      <div className="w-1/2 min-h-0 bg-slate-100 overflow-hidden">
+      <div className="w-1/2 min-h-0 bg-slate-200/60 dark:bg-slate-950/80 overflow-hidden">
         <ContractPreviewPanel
           contractId={dbContractId}
           data={data}
@@ -524,4 +543,4 @@ export function ContractWizardShell({ contractId, onBack, prefill, onSuccess }: 
   );
 }
 
-export default ContractWizardShell;
+

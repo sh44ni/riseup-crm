@@ -38,9 +38,25 @@ export interface SendInvoicePayload {
   customMessage?: string;
 }
 
-export interface InvoiceDetailResponse {
+export interface BackendInvoiceRecord extends ClientInvoice {
+  invoice_number: string;
+  client_id?: number;
+  job_id?: number | null;
+  estimate_id?: number | null;
+  milestone_name?: string;
+  due_date?: string;
+  payment_terms?: string;
+  pdf_url?: string;
+  sent_at?: string;
+  sent_to_email?: string;
+  created_at?: string;
+  line_items?: InvoiceLineItem[];
+  [key: string]: unknown;
+}
+
+interface InvoiceDetailResponse {
   ok: boolean;
-  invoice: any;
+  invoice: BackendInvoiceRecord;
 }
 
 export interface RenderPdfResponse {
@@ -53,29 +69,29 @@ export interface RenderPdfResponse {
 export interface SendInvoiceResponse {
   ok: boolean;
   message: string;
-  emailResult?: any;
+  emailResult?: Record<string, unknown>;
   pdfUrl?: string;
 }
 
 export async function createClientInvoice(
   clientId: string | number,
   payload: CreateInvoicePayload
-): Promise<{ ok: boolean; invoice: any }> {
-  return httpClient.post<{ ok: boolean; invoice: any }>(
+): Promise<{ ok: boolean; invoice: BackendInvoiceRecord }> {
+  return httpClient.post<{ ok: boolean; invoice: BackendInvoiceRecord }>(
     `/api/admin/clients/${clientId}/invoices`,
     payload
   );
 }
 
-export async function getClientInvoices(
+async function getClientInvoices(
   clientId: string | number
-): Promise<{ ok: boolean; invoices: any[] }> {
-  return httpClient.get<{ ok: boolean; invoices: any[] }>(
+): Promise<{ ok: boolean; invoices: BackendInvoiceRecord[] }> {
+  return httpClient.get<{ ok: boolean; invoices: BackendInvoiceRecord[] }>(
     `/api/admin/clients/${clientId}/invoices`
   );
 }
 
-export async function getInvoice(
+async function getInvoice(
   invoiceId: string | number
 ): Promise<InvoiceDetailResponse> {
   return httpClient.get<InvoiceDetailResponse>(
@@ -104,14 +120,14 @@ export async function sendInvoiceEmail(
 export async function recordInvoicePayment(
   invoiceId: string | number,
   payload: RecordPaymentPayload
-): Promise<{ ok: boolean; message: string; invoice: any; payment: any }> {
-  return httpClient.post<{ ok: boolean; message: string; invoice: any; payment: any }>(
+): Promise<{ ok: boolean; message: string; invoice: BackendInvoiceRecord; payment: InvoicePaymentRecord }> {
+  return httpClient.post<{ ok: boolean; message: string; invoice: BackendInvoiceRecord; payment: InvoicePaymentRecord }>(
     `/api/admin/invoices/${invoiceId}/payments`,
     payload
   );
 }
 
-export async function deleteInvoice(
+async function deleteInvoice(
   invoiceId: string | number
 ): Promise<{ ok: boolean; message: string }> {
   return httpClient.delete<{ ok: boolean; message: string }>(

@@ -88,7 +88,7 @@ export function PipelineSettingsTab({
               }
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1878B8]"></div>
+            <div className="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#087CAE]"></div>
           </label>
         </div>
 
@@ -97,7 +97,7 @@ export function PipelineSettingsTab({
           <div className="lg:col-span-7 space-y-4">
             <div className="space-y-1.5">
               <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <Clock size={13} className="text-[#1878B8] dark:text-sky-400" />
+                <Clock size={13} className="text-[#087CAE] dark:text-sky-400" />
                 <span>Response SLA Window</span>
               </label>
               <div className="flex items-center gap-3">
@@ -112,7 +112,7 @@ export function PipelineSettingsTab({
                       responseSlaMinutes: parseInt(e.target.value) || 5,
                     })
                   }
-                  className="w-24 px-3 py-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] font-bold text-slate-900 dark:text-white outline-none"
+                  className="w-24 px-3 py-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] font-bold text-slate-900 dark:text-white outline-none"
                 />
                 <span className="text-slate-600 dark:text-slate-300 font-semibold">
                   Minutes after lead submission
@@ -137,7 +137,7 @@ export function PipelineSettingsTab({
                 onChange={(e) =>
                   onChange({ ...pipeline, smsTemplate: e.target.value })
                 }
-                className="w-full p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] text-slate-800 dark:text-slate-200 text-xs font-medium outline-none resize-none leading-relaxed shadow-2xs"
+                className="w-full p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] text-slate-800 dark:text-slate-200 text-xs font-medium outline-none resize-none leading-relaxed shadow-2xs"
               />
               <div className="flex items-center gap-1.5 flex-wrap pt-1">
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold">Dynamic Tokens:</span>
@@ -205,7 +205,7 @@ export function PipelineSettingsTab({
               </div>
 
               {/* Text Bubble */}
-              <div className="bg-[#1878B8] text-white p-3 rounded-2xl rounded-tl-sm text-[11px] leading-relaxed shadow-md">
+              <div className="bg-[#087CAE] text-white p-3 rounded-2xl rounded-tl-sm text-[11px] leading-relaxed shadow-md">
                 {pipeline.smsTemplate
                   .replace('{{first_name}}', 'Robert')
                   .replace('{{city}}', 'Oceanside')
@@ -266,7 +266,7 @@ export function PipelineSettingsTab({
               onChange={(e) => setNewReason(e.target.value)}
               placeholder="Add new loss reason..."
               onKeyDown={(e) => e.key === 'Enter' && handleAddReason()}
-              className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#1878B8] text-xs font-semibold text-slate-800 dark:text-white outline-none shadow-2xs"
+              className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 focus:border-[#087CAE] text-xs font-semibold text-slate-800 dark:text-white outline-none shadow-2xs"
             />
             <button
               type="button"
@@ -290,7 +290,7 @@ export function PipelineSettingsTab({
                 Direct endpoint routing for Google LSA, website forms, and Zapier.
               </p>
             </div>
-            <Webhook size={18} className="text-[#1878B8] dark:text-sky-400" />
+            <Webhook size={18} className="text-[#087CAE] dark:text-sky-400" />
           </div>
 
           <div className="space-y-4 text-xs">

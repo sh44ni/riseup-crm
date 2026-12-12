@@ -5,18 +5,16 @@ Public endpoints for homeowners to view, initial, and sign contracts without log
 """
 
 import json
-from datetime import datetime, timezone
-from typing import Optional, Dict, Any
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Request, Depends, HTTPException
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.logger import get_logger
-from app.services.contract_pdf_generator import generate_contract_pdf, save_contract_pdf
 from app.schemas.contracts import PublicSignContractRequest
+from app.services.contract_pdf_generator import save_contract_pdf
 
 logger = get_logger(__name__)
 router = APIRouter(tags=["Public Contracts Portal"])
@@ -71,7 +69,7 @@ async def get_public_contract(token: str, db: AsyncSession = Depends(get_db)):
         "clientEmail": row.get("lead_email") or contract_data.get("client_email") or "",
         "clientPhone": row.get("lead_phone") or contract_data.get("client_phone") or "",
         "projectAddress": contract_data.get("project_address") or row.get("lead_address") or "",
-        "contractDate": contract_data.get("contract_date") or (row["created_at"].strftime("%B %d, %Y") if row.get("created_at") else datetime.now(timezone.utc).strftime("%B %d, %Y")),
+        "contractDate": contract_data.get("contract_date") or (row["created_at"].strftime("%B %d, %Y") if row.get("created_at") else datetime.now(UTC).strftime("%B %d, %Y")),
         "contractorName": contract_data.get("contractor_name") or "",
         "contractorSignatoryName": contract_data.get("contractor_signatory_name") or contract_data.get("contractor_signature_name") or "",
         "contractorSignatoryTitle": contract_data.get("contractor_signatory_title") or contract_data.get("contractor_title") or "",
@@ -138,6 +136,7 @@ async def sign_public_contract(
         SELECT * FROM contracts
         WHERE signing_token = :token AND signing_token IS NOT NULL
         LIMIT 1
+        FOR UPDATE
     """)
     contract_res = (await db.execute(sql, {"token": token})).mappings().first()
     if not contract_res:
@@ -165,7 +164,7 @@ async def sign_public_contract(
         contract_data = {}
 
     client_ip = request.client.host if request.client else "unknown"
-    now_ts = datetime.now(timezone.utc)
+    now_ts = datetime.now(UTC)
     formatted_date = now_ts.strftime("%B %d, %Y")
 
     effective_name = (payload.signer_name or payload.signature_name).strip()
@@ -240,11 +239,22 @@ async def sign_public_contract(
     )
 
     # Advance lead from contract_sent to contract_signed
+    raw_val = contract_data.get("contract_price") or contract_data.get("contractPrice") or 0
+    if isinstance(raw_val, (int, float)):
+        c_price = float(raw_val)
+    else:
+        cleaned = str(raw_val).replace("$", "").replace(",", "").strip()
+        try:
+            c_price = float(cleaned) if cleaned else 0.0
+        except (ValueError, TypeError):
+            c_price = 0.0
+
+    resolved_client_id = contract.get("client_id")
     lead_id = contract.get("lead_id")
-    if not lead_id and contract.get("client_id"):
+    if not lead_id and resolved_client_id:
         lead_row = (await db.execute(
             text("SELECT id FROM leads WHERE client_id = :cid ORDER BY id DESC LIMIT 1"),
-            {"cid": contract["client_id"]}
+            {"cid": resolved_client_id}
         )).first()
         if lead_row:
             lead_id = lead_row[0]
@@ -254,6 +264,17 @@ async def sign_public_contract(
             )
 
     if lead_id:
+        if not resolved_client_id:
+            lead_cid = (await db.execute(
+                text("SELECT client_id FROM leads WHERE id = :lid"),
+                {"lid": lead_id}
+            )).first()
+            if lead_cid and lead_cid[0]:
+                resolved_client_id = lead_cid[0]
+                await db.execute(
+                    text("UPDATE contracts SET client_id = :cid WHERE id = :id AND client_id IS NULL"),
+                    {"cid": resolved_client_id, "id": contract_id}
+                )
         await db.execute(
             text("""
                 UPDATE leads
@@ -261,15 +282,29 @@ async def sign_public_contract(
                     stage_entered_at = NOW(),
                     contract_signed_at = COALESCE(contract_signed_at, :signed_at),
                     status = 'won',
+                    estimated_value = CASE WHEN :c_price > 0 THEN :c_price ELSE estimated_value END,
                     updated_at = NOW()
                 WHERE id = :lead_id
             """),
-            {"lead_id": lead_id, "signed_at": now_ts},
+            {"lead_id": lead_id, "signed_at": now_ts, "c_price": c_price},
         )
         if contract.get("estimate_id"):
             await db.execute(
-                text("UPDATE estimates SET status = 'accepted', updated_at = NOW() WHERE id = :eid"),
+                text("UPDATE estimates SET status = 'accepted', accepted_at = COALESCE(accepted_at, NOW()), updated_at = NOW() WHERE id = :eid"),
                 {"eid": contract["estimate_id"]},
+            )
+        else:
+            await db.execute(
+                text("""
+                    UPDATE estimates
+                    SET status = 'accepted', accepted_at = COALESCE(accepted_at, NOW()), updated_at = NOW()
+                    WHERE id = (
+                        SELECT id FROM estimates
+                        WHERE lead_id = :lid AND status != 'rejected'
+                        ORDER BY updated_at DESC, id DESC LIMIT 1
+                    )
+                """),
+                {"lid": lead_id},
             )
 
         cnum = contract.get("contract_number") or f"RU-{contract_id}"
@@ -280,16 +315,23 @@ async def sign_public_contract(
             """),
             {
                 "lid": lead_id,
-                "cid": contract.get("client_id"),
+                "cid": resolved_client_id,
                 "desc": f"Homeowner {effective_name} electronically signed & initialed contract {cnum} via digital signing wizard with CSLB statutory acknowledgments (BPC 7159). Moved to Contract Signed. IP: {client_ip}",
             },
         )
 
+    if resolved_client_id:
+        try:
+            from app.services.sync import recalculate_client_stats
+            await recalculate_client_stats(db, int(resolved_client_id))
+        except Exception as ex:
+            logger.warning(f"Failed to recalculate client stats on sign_public_contract: {ex}")
+
     await db.commit()
 
     try:
-        from app.core.redis import cache_delete
-        await cache_delete("crm:dashboard:stats")
+        from app.core.redis import invalidate_dashboard_cache
+        await invalidate_dashboard_cache()
     except Exception:
         pass
 

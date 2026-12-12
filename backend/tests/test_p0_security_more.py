@@ -103,7 +103,7 @@ def test_google_callback_state_is_single_use_and_bound_to_user(oauth_env):
         state = _start_flow(client)
         ok = client.get(f"/api/admin/google-callback?code=c&state={state}", follow_redirects=False)
         assert ok.status_code in (302, 307)
-        assert ok.headers["location"].startswith("https://crm.example.test/admin/reviews?")
+        assert ok.headers["location"].startswith(("https://crm.example.test/admin/reviews?", "https://crm.example.test/marketing?"))
         assert "google_connected=success" in ok.headers["location"]
         save.assert_awaited_once()
         assert save.await_args.args[1]["connected_by_user_id"] == 1
@@ -425,3 +425,103 @@ def test_seed_dev_refuses_non_dev_environment_and_weak_credentials():
     assert mod.read_seed_credentials(
         {"SEED_OWNER_EMAIL": "A@B.test", "SEED_OWNER_PASSWORD": "long-enough-password"}
     )[:2] == ("a@b.test", "long-enough-password")
+
+
+# ── Phase 5: Ponytail 10/10 Regression Tests ────────────────────────────────
+def test_sales_rep_can_log_activity_on_assigned_lead_with_display_name():
+    sales_rep = make_user(
+        user_id=22,
+        role="sales_rep",
+        protected=False,
+        permissions={"leads.edit": "assigned", "leads.view": "assigned"},
+    )
+    lead_row = {
+        "id": 99,
+        "client_id": 50,
+        "assigned_to": "Marc Owner",
+        "assigned_to_user_id": 22,
+        "created_by_user_id": 1,
+    }
+    db = FakeDB([
+        ("FROM leads WHERE id", lambda p: FakeResult([lead_row])),
+        ("INSERT INTO activities", lambda p: FakeResult([{"id": 501, "activity_type": "note", "title": "Called client"}])),
+    ])
+    with client_as(sales_rep, db) as (client, _db):
+        res = client.post(
+            "/api/admin/leads/99/activities",
+            json={"activity_type": "note", "title": "Called client", "description": "Spoke about shingle color"},
+        )
+    assert res.status_code == 200, res.text
+    assert res.json()["ok"] is True
+    assert res.json()["activity"]["id"] == 501
+
+
+def test_create_inspection_and_warranty_accept_iso_date_strings():
+    from datetime import date as py_date
+
+    bound_insp = {}
+    bound_war = {}
+
+    def insert_insp(params):
+        bound_insp.update(params)
+        return _Row([{"id": 10, "inspection_number": params.get("inum", "INSP-1"), "access_token": params["token"]}])
+
+    def insert_war(params):
+        bound_war.update(params)
+        return _Row([{"id": 20, "warranty_number": params.get("wnum", "WAR-1"), "access_token": params["token"]}])
+
+    db = FakeDB([
+        ("INSERT INTO document_sequences", lambda p: FakeResult(scalar=1)),
+        ("FROM jobs WHERE id", lambda p: _Row([{"id": 1, "client_id": 1, "lead_id": 1}])),
+        ("INSERT INTO inspections", insert_insp),
+        ("INSERT INTO warranties", insert_war),
+    ])
+    with client_as(make_user(), db) as (client, _db):
+        r_insp = client.post(
+            "/api/admin/inspections",
+            json={"leadId": 1, "inspectorName": "Sam", "inspectionDate": "2026-05-15"},
+        )
+        r_war = client.post(
+            "/api/admin/warranties",
+            json={"jobId": 1, "warrantyType": "10-Year Workmanship", "startDate": "2026-05-15", "yearsDuration": 10},
+        )
+    assert r_insp.status_code == 200, r_insp.text
+    assert isinstance(bound_insp["idate"], py_date)
+    assert r_war.status_code == 200, r_war.text
+    assert isinstance(bound_war["sdate"], py_date)
+    assert isinstance(bound_war["edate"], py_date)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/proposal/EST-2026-0001",
+        "/api/proposal/12345",
+        "/api/inspection/INSP-2026-0001",
+        "/api/warranty/WAR-2026-0001",
+    ],
+)
+def test_public_proposal_inspection_warranty_reject_sequential_ids(path):
+    db = FakeDB([])
+    with client_as(None, db) as (client, _db):
+        res = client.get(path)
+    assert res.status_code == 404
+    assert db.calls == []
+
+
+def test_delete_client_document_prevents_path_traversal(tmp_path):
+    canary = tmp_path / "outside_secret.txt"
+    canary.write_text("do-not-delete", encoding="utf-8")
+    rel_traversal = "/static/uploads/../../../../outside_secret.txt"
+
+    db = FakeDB([
+        ("FROM clients WHERE id", lambda p: FakeResult([{"id": 1, "assigned_to_user_id": 1, "acquired_by_user_id": 1}])),
+        ("SELECT file_url, url FROM client_documents", lambda p: FakeResult([{"file_url": rel_traversal, "url": rel_traversal}])),
+        ("DELETE FROM client_documents", lambda p: FakeResult()),
+    ])
+    with client_as(make_user(), db) as (client, _db):
+        res = client.delete("/api/admin/clients/1/documents/77")
+    assert res.status_code == 200, res.text
+    assert canary.exists()
+    assert canary.read_text(encoding="utf-8") == "do-not-delete"
+

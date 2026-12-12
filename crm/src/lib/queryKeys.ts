@@ -51,6 +51,8 @@ export const queryKeys = {
   calendar: {
     all: () => ['calendar'] as const,
     events: (params?: Record<string, unknown>) => ['calendar', 'events', params ?? {}] as const,
+    stats: () => ['calendar', 'stats'] as const,
+    weather: () => ['calendar', 'weather'] as const,
   },
   dashboard: {
     all: () => ['dashboard'] as const,
@@ -70,4 +72,4 @@ export const queryKeys = {
   },
 } as const;
 
-export default queryKeys;
+

@@ -38,7 +38,7 @@ export function JobsTableView({ jobs, onSelectJob }: JobsTableViewProps) {
                 >
                   {/* Job # */}
                   <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-slate-100">
-                    <span className="px-2 py-0.5 rounded-md bg-[#1878B8]/10 text-[#0284C7] dark:text-sky-400 border border-[#1878B8]/20">
+                    <span className="px-2 py-0.5 rounded-md bg-[#087CAE]/10 text-[#0284C7] dark:text-sky-400 border border-[#087CAE]/20">
                       {job.job_number}
                     </span>
                   </td>
@@ -77,7 +77,7 @@ export function JobsTableView({ jobs, onSelectJob }: JobsTableViewProps) {
                           className={`h-full rounded-full ${
                             progress === 100
                               ? 'bg-emerald-500'
-                              : 'bg-gradient-to-r from-[#1878B8] to-[#55C4F5]'
+                              : 'bg-gradient-to-r from-[#087CAE] to-[#5BC3EF]'
                           }`}
                           style={{ width: `${progress}%` }}
                         />

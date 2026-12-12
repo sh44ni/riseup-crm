@@ -1,19 +1,24 @@
-import time
 import asyncio
-from typing import Optional, Tuple, Any, Dict, List
+import time
+import uuid
+from typing import Any
+
 import redis.asyncio as redis
+
 from app.core.config import settings
 
+REDIS_ERRORS = (redis.RedisError, OSError, asyncio.TimeoutError, RuntimeError, ValueError)
+
 # Global async Redis client
-redis_client: Optional[redis.Redis] = None
+redis_client: redis.Redis | None = None
 _rate_limit_script = None
 
 # Availability tracker and ultra-fast in-memory fallback structures
-_redis_available: Optional[bool] = None
+_redis_available: bool | None = None
 _last_redis_check: float = 0.0
-_in_memory_cache: Dict[str, Tuple[str, float]] = {}
-_in_memory_rate_limits: Dict[str, List[float]] = {}
-_purge_task: Optional[asyncio.Task] = None
+_in_memory_cache: dict[str, tuple[str, float]] = {}
+_in_memory_rate_limits: dict[str, list[float]] = {}
+_purge_task: asyncio.Task | None = None
 
 # Atomic sliding window rate limiter Lua script
 SLIDING_WINDOW_LUA = """
@@ -21,13 +26,14 @@ local key = KEYS[1]
 local window_ms = tonumber(ARGV[1])
 local limit = tonumber(ARGV[2])
 local now = tonumber(ARGV[3])
+local member = ARGV[4] or tostring(now)
 local clear_before = now - window_ms
 
 redis.call('ZREMRANGEBYSCORE', key, 0, clear_before)
 local current_requests = redis.call('ZCARD', key)
 
 if current_requests < limit then
-    redis.call('ZADD', key, now, now)
+    redis.call('ZADD', key, now, member)
     redis.call('PEXPIRE', key, window_ms)
     return {1, limit - current_requests - 1, window_ms}
 else
@@ -87,15 +93,15 @@ async def is_redis_available() -> bool:
         client = get_redis()
         await asyncio.wait_for(client.ping(), timeout=0.08)
         _redis_available = True
-    except Exception:
+    except REDIS_ERRORS:
         _redis_available = False
     return _redis_available
 
-async def init_redis() -> Optional[redis.Redis]:
+async def init_redis() -> redis.Redis | None:
     global redis_client, _redis_available, _purge_task
     try:
         await is_redis_available()
-    except Exception:
+    except REDIS_ERRORS:
         _redis_available = False
 
     # Start background in-memory purge task (only if not already running)
@@ -118,7 +124,7 @@ async def close_redis() -> None:
     if redis_client:
         try:
             await redis_client.close()
-        except Exception:
+        except REDIS_ERRORS:
             pass
         redis_client = None
     _redis_available = None
@@ -127,10 +133,10 @@ async def check_rate_limit(
     namespace: str,
     identifier_or_limit: Any = None,
     limit_or_window: int = 60,
-    window_seconds: Optional[int] = None,
+    window_seconds: int | None = None,
     identifier: Any = None,
-    limit: Optional[int] = None,
-) -> Tuple[bool, int, int]:
+    limit: int | None = None,
+) -> tuple[bool, int, int]:
     id_val = identifier if identifier is not None else identifier_or_limit
     effective_limit = limit if limit is not None else (limit_or_window if window_seconds is not None else identifier_or_limit)
     effective_window = window_seconds if window_seconds is not None else limit_or_window
@@ -154,13 +160,13 @@ async def check_rate_limit(
             if _rate_limit_script:
                 res = await _rate_limit_script(
                     keys=[key],
-                    args=[window_ms, final_limit, now_ms]
+                    args=[window_ms, final_limit, now_ms, f"{now_ms}:{uuid.uuid4().hex[:8]}"]
                 )
                 allowed = bool(res[0] == 1)
                 remaining = int(res[1])
                 reset_seconds = max(1, int(res[2] / 1000))
                 return allowed, remaining, reset_seconds
-        except Exception:
+        except REDIS_ERRORS:
             global _redis_available
             _redis_available = False
 
@@ -172,46 +178,41 @@ async def check_rate_limit(
         valid_ts.append(now)
         _in_memory_rate_limits[key] = valid_ts
         return True, final_limit - len(valid_ts), final_window
-    else:
-        _in_memory_rate_limits[key] = valid_ts
-        earliest = valid_ts[0] if valid_ts else now
-        reset_sec = max(1, int((earliest + final_window) - now))
-        return False, 0, reset_sec
+    _in_memory_rate_limits[key] = valid_ts
+    earliest = valid_ts[0] if valid_ts else now
+    reset_sec = max(1, int((earliest + final_window) - now))
+    return False, 0, reset_sec
 
-async def cache_get(key: str) -> Optional[str]:
+async def cache_get(key: str) -> str | None:
+    if await is_redis_available():
+        try:
+            client = get_redis()
+            return await client.get(key)
+        except REDIS_ERRORS:
+            global _redis_available
+            _redis_available = False
+
     now = time.time()
     item = _in_memory_cache.get(key)
     if item:
         val, exp = item
         if exp > now:
             return val
-        else:
-            _in_memory_cache.pop(key, None)
-
-    if await is_redis_available():
-        try:
-            client = get_redis()
-            val = await client.get(key)
-            if val:
-                _in_memory_cache[key] = (val, now + 60)
-            return val
-        except Exception:
-            global _redis_available
-            _redis_available = False
-            return None
+        _in_memory_cache.pop(key, None)
     return None
 
 async def cache_set(key: str, value: str, ttl_seconds: int = 300) -> None:
-    now = time.time()
-    _in_memory_cache[key] = (value, now + ttl_seconds)
-
     if await is_redis_available():
         try:
             client = get_redis()
             await client.set(key, value, ex=ttl_seconds)
-        except Exception:
+            return
+        except REDIS_ERRORS:
             global _redis_available
             _redis_available = False
+
+    now = time.time()
+    _in_memory_cache[key] = (value, now + ttl_seconds)
 
 async def cache_delete(key: str) -> None:
     _in_memory_cache.pop(key, None)
@@ -219,11 +220,11 @@ async def cache_delete(key: str) -> None:
         try:
             client = get_redis()
             await client.delete(key)
-        except Exception:
+        except REDIS_ERRORS:
             global _redis_available
             _redis_available = False
 
-async def cache_pop(key: str) -> Optional[str]:
+async def cache_pop(key: str) -> str | None:
     """Atomically read and delete a key (single-use values such as OAuth state)."""
     global _redis_available
     now = time.time()
@@ -235,7 +236,7 @@ async def cache_pop(key: str) -> Optional[str]:
             client = get_redis()
             remote_val = await client.getdel(key)
             return remote_val or local_val
-        except Exception:
+        except REDIS_ERRORS:
             _redis_available = False
     return local_val
 
@@ -247,7 +248,7 @@ async def invalidate_session_cache() -> None:
     if await is_redis_available():
         try:
             client = get_redis()
-            batch: List[str] = []
+            batch: list[str] = []
             async for k in client.scan_iter(match="session_user:*", count=100):
                 batch.append(k)
                 if len(batch) >= 200:
@@ -255,6 +256,25 @@ async def invalidate_session_cache() -> None:
                     batch.clear()
             if batch:
                 await client.delete(*batch)
-        except Exception:
+        except REDIS_ERRORS:
             global _redis_available
             _redis_available = False
+
+
+async def invalidate_dashboard_cache() -> None:
+    for k in list(_in_memory_cache.keys()):
+        if k == "crm:dashboard:stats" or k.startswith("crm:dashboard:stats:"):
+            _in_memory_cache.pop(k, None)
+
+    if await is_redis_available():
+        try:
+            client = get_redis()
+            batch: list[str] = ["crm:dashboard:stats"]
+            async for k in client.scan_iter(match="crm:dashboard:stats:*", count=100):
+                batch.append(k)
+            if batch:
+                await client.delete(*batch)
+        except REDIS_ERRORS:
+            global _redis_available
+            _redis_available = False
+

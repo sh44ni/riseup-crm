@@ -34,8 +34,9 @@ export function CalendarMonthGrid({
 }: CalendarMonthGridProps) {
   const DAYS_OF_WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-  const year = currentYear || 2026;
-  const month = currentMonth || 9;
+  const now = new Date();
+  const year = currentYear || now.getFullYear();
+  const month = currentMonth || now.getMonth() + 1;
 
   // Calculate first day of week (0=Sun, 1=Mon, ..., 6=Sat) and days in month
   const firstDayIndex = new Date(year, month - 1, 1).getDay();
@@ -44,20 +45,22 @@ export function CalendarMonthGrid({
   const totalCells = Math.max(35, Math.ceil((leadingBlanks + daysInMonth) / 7) * 7);
 
   // Real today highlight
-  const now = new Date();
   const isRealCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
   const realTodayDay = now.getDate();
 
-  // Map events by day number
+  // Map events by day number strictly within the active month and year
   const eventsByDay: Record<number, TeamOperationEvent[]> = {};
   for (let d = 1; d <= daysInMonth; d++) {
     eventsByDay[d] = [];
   }
   events.forEach((evt) => {
-    if ((!evt.month || evt.month === month) && (!evt.year || evt.year === year)) {
-      if (eventsByDay[evt.dayNumber]) {
-        eventsByDay[evt.dayNumber].push(evt);
-      }
+    const targetPrefix = `${year}-${String(month).padStart(2, '0')}-`;
+    const matchesMonthYear =
+      evt.date && evt.date.length >= 10
+        ? evt.date.slice(0, 8) === targetPrefix
+        : (!evt.month || evt.month === month) && (!evt.year || evt.year === year);
+    if (matchesMonthYear && eventsByDay[evt.dayNumber]) {
+      eventsByDay[evt.dayNumber].push(evt);
     }
   });
 
@@ -138,7 +141,7 @@ export function CalendarMonthGrid({
 
           const dayEvents = eventsByDay[dayNumber] || [];
           const isSelected = selectedDay === dayNumber;
-          const isToday = isRealCurrentMonth ? dayNumber === realTodayDay : (month === 9 && year === 2026 && dayNumber === 15);
+          const isToday = isRealCurrentMonth && dayNumber === realTodayDay;
           const hasEvents = dayEvents.length > 0;
 
           return (
@@ -147,7 +150,7 @@ export function CalendarMonthGrid({
               onClick={() => onSelectDay(dayNumber)}
               className={`h-full min-h-0 rounded-xl sm:rounded-2xl p-1 sm:p-1.5 transition-all flex flex-col justify-between cursor-pointer relative group ${
                 isSelected
-                  ? 'bg-sky-50/80 dark:bg-sky-950/40 border-2 border-[#1878B8] dark:border-sky-500 shadow-md shadow-sky-500/15'
+                  ? 'bg-sky-50/80 dark:bg-sky-950/40 border-2 border-[#087CAE] dark:border-sky-500 shadow-md shadow-sky-500/15'
                   : 'bg-white/70 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-white/10 hover:border-sky-300 dark:hover:border-sky-500 shadow-2xs hover:shadow-xs'
               }`}
             >
@@ -160,7 +163,7 @@ export function CalendarMonthGrid({
                 ) : (
                   <span
                     className={`text-[11px] sm:text-xs font-bold ${
-                      isSelected ? 'text-[#1878B8] dark:text-sky-400 font-black' : 'text-slate-800 dark:text-slate-200'
+                      isSelected ? 'text-[#087CAE] dark:text-sky-400 font-black' : 'text-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {dayNumber}
@@ -242,4 +245,4 @@ export function CalendarMonthGrid({
   );
 }
 
-export default CalendarMonthGrid;
+

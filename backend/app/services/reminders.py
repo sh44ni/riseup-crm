@@ -2,8 +2,8 @@
 Service for scheduling and deduplicating follow-up reminders across the CRM.
 Ensures zero duplicate pending reminders and maintains consistent due times.
 """
-from datetime import datetime, timezone, timedelta
-from typing import Optional
+from datetime import UTC, datetime
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,9 +14,9 @@ async def schedule_follow_up_reminder(
     due_at: datetime,
     title: str,
     description: str = "",
-    assigned_to_user_id: Optional[int] = None,
-    created_by_user_id: Optional[int] = None,
-    client_id: Optional[int] = None
+    assigned_to_user_id: int | None = None,
+    created_by_user_id: int | None = None,
+    client_id: int | None = None
 ) -> None:
     """
     1. Updates leads.follow_up_at = due_at.
@@ -24,7 +24,7 @@ async def schedule_follow_up_reminder(
     3. Inserts a fresh high-priority reminder task in `tasks`.
     """
     if due_at.tzinfo is None:
-        due_at = due_at.replace(tzinfo=timezone.utc)
+        due_at = due_at.replace(tzinfo=UTC)
 
     # 1. Update lead follow_up_at
     await db.execute(

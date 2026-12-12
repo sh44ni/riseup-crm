@@ -61,6 +61,66 @@ const PREFIX_MAP: Record<string, string> = {
   "st.": "St.",
 };
 
+// Business & entity acronyms that should remain uppercase in names
+const UPPERCASE_ACRONYMS = new Set([
+  "llc", "llp", "inc", "hoa", "poa", "usa", "diy", "vip", "e2e", "ceo", "cfo"
+]);
+
+// US State names and 2-letter postal codes
+const US_STATE_MAP: Record<string, string> = {
+  "al": "AL", "alabama": "AL",
+  "ak": "AK", "alaska": "AK",
+  "az": "AZ", "arizona": "AZ",
+  "ar": "AR", "arkansas": "AR",
+  "ca": "CA", "california": "CA", "calif": "CA",
+  "co": "CO", "colorado": "CO",
+  "ct": "CT", "connecticut": "CT",
+  "de": "DE", "delaware": "DE",
+  "dc": "DC", "district of columbia": "DC",
+  "fl": "FL", "florida": "FL",
+  "ga": "GA", "georgia": "GA",
+  "hi": "HI", "hawaii": "HI",
+  "id": "ID", "idaho": "ID",
+  "il": "IL", "illinois": "IL",
+  "in": "IN", "indiana": "IN",
+  "ia": "IA", "iowa": "IA",
+  "ks": "KS", "kansas": "KS",
+  "ky": "KY", "kentucky": "KY",
+  "la": "LA", "louisiana": "LA",
+  "me": "ME", "maine": "ME",
+  "md": "MD", "maryland": "MD",
+  "ma": "MA", "massachusetts": "MA",
+  "mi": "MI", "michigan": "MI",
+  "mn": "MN", "minnesota": "MN",
+  "ms": "MS", "mississippi": "MS",
+  "mo": "MO", "missouri": "MO",
+  "mt": "MT", "montana": "MT",
+  "ne": "NE", "nebraska": "NE",
+  "nv": "NV", "nevada": "NV",
+  "nh": "NH", "new hampshire": "NH",
+  "nj": "NJ", "new jersey": "NJ",
+  "nm": "NM", "new mexico": "NM",
+  "ny": "NY", "new york": "NY",
+  "nc": "NC", "north carolina": "NC",
+  "nd": "ND", "north dakota": "ND",
+  "oh": "OH", "ohio": "OH",
+  "ok": "OK", "oklahoma": "OK",
+  "or": "OR", "oregon": "OR",
+  "pa": "PA", "pennsylvania": "PA",
+  "ri": "RI", "rhode island": "RI",
+  "sc": "SC", "south carolina": "SC",
+  "sd": "SD", "south dakota": "SD",
+  "tn": "TN", "tennessee": "TN",
+  "tx": "TX", "texas": "TX",
+  "ut": "UT", "utah": "UT",
+  "vt": "VT", "vermont": "VT",
+  "va": "VA", "virginia": "VA",
+  "wa": "WA", "washington": "WA",
+  "wv": "WV", "west virginia": "WV",
+  "wi": "WI", "wisconsin": "WI",
+  "wy": "WY", "wyoming": "WY",
+};
+
 // Well-known Celtic 'Mac' surnames
 const MAC_EXCEPTIONS = new Set([
   "macarthur", "macdonald", "macdougall", "macfarlane", "macgregor",
@@ -124,7 +184,7 @@ const UNIT_DESIGNATORS: Record<string, string> = {
 /**
  * Collapses consecutive whitespace characters and strips ends.
  */
-export function cleanWhitespace(val: string | null | undefined): string {
+function cleanWhitespace(val: string | null | undefined): string {
   if (!val) return "";
   return String(val).replace(/\s+/g, " ").trim();
 }
@@ -190,11 +250,15 @@ export function formatPersonName(rawName: string | null | undefined): string {
     // Helper for single word formatting
     const formatWord = (w: string): string => {
       if (!w) return "";
+      const wLower = w.toLowerCase();
+      // Preserve or uppercase alphanumeric tokens (e.g. E2E, 3M, A1) and business acronyms (LLC, HOA, etc.)
+      if (UPPERCASE_ACRONYMS.has(wLower) || (/\d/.test(w) && /[a-zA-Z]/.test(w))) {
+        return w.toUpperCase();
+      }
       // If word is already mixed case and input wasn't uniform case, preserve it
       if (!isUniformCase && w !== w.toLowerCase() && w !== w.toUpperCase() && /[A-Z]/.test(w.slice(1))) {
         return w;
       }
-      const wLower = w.toLowerCase();
       // Celtic 'Mc' prefix
       if (wLower.startsWith("mc") && w.length > 2) {
         return "Mc" + w[2].toUpperCase() + w.slice(3).toLowerCase();
@@ -246,10 +310,37 @@ export function formatStreetAddress(rawAddress: string | null | undefined): stri
   const commaSegments = clean.split(",").map(s => s.trim()).filter(Boolean);
   const formattedSegments: string[] = [];
 
-  for (const segment of commaSegments) {
+  for (let segIdx = 0; segIdx < commaSegments.length; segIdx++) {
+    const segment = commaSegments[segIdx];
     const tokens = segment.split(" ");
     const formattedTokens: string[] = [];
     let skipNext = false;
+
+    let unitStartIdx = tokens.length;
+    for (let j = 0; j < tokens.length; j++) {
+      const t = tokens[j];
+      const lowerC = t.replace(/\.+$/, "").toLowerCase();
+      if (
+        UNIT_DESIGNATORS[lowerC] ||
+        /^#([a-zA-Z0-9\-]+)$/.test(t) ||
+        /^(apt|ste|unit)\.?([a-zA-Z0-9\-]+)$/i.test(t)
+      ) {
+        unitStartIdx = j;
+        break;
+      }
+    }
+
+    const streetEndIdx = unitStartIdx - 1;
+    let suffixIdx = -1;
+    if (streetEndIdx >= 1) {
+      const endCore = tokens[streetEndIdx].replace(/\.+$/, "").toLowerCase();
+      const prevCore = streetEndIdx >= 2 ? tokens[streetEndIdx - 1].replace(/\.+$/, "").toLowerCase() : "";
+      if (DIRECTIONALS[endCore] && prevCore && STREET_SUFFIX_MAP[prevCore]) {
+        suffixIdx = streetEndIdx - 1;
+      } else if (STREET_SUFFIX_MAP[endCore]) {
+        suffixIdx = streetEndIdx;
+      }
+    }
 
     for (let i = 0; i < tokens.length; i++) {
       if (skipNext) {
@@ -261,8 +352,14 @@ export function formatStreetAddress(rawAddress: string | null | undefined): stri
       const lowerToken = token.toLowerCase();
       const lowerCore = coreToken.toLowerCase();
 
-      // 1. Directionals
-      if (DIRECTIONALS[lowerCore]) {
+      // State code in trailing comma segment (e.g. "123 Main St, Oceanside, CA")
+      if (segIdx > 0 && coreToken.length === 2 && US_STATE_MAP[lowerCore]) {
+        formattedTokens.push(US_STATE_MAP[lowerCore]);
+        continue;
+      }
+
+      // 1. Directionals (do not abbreviate if it is the street name immediately before the suffix)
+      if (DIRECTIONALS[lowerCore] && i !== suffixIdx - 1) {
         formattedTokens.push(DIRECTIONALS[lowerCore]);
         continue;
       }
@@ -300,9 +397,9 @@ export function formatStreetAddress(rawAddress: string | null | undefined): stri
         continue;
       }
 
-      // 3. Street Suffixes
-      if (STREET_SUFFIX_MAP[lowerToken]) {
-        formattedTokens.push(STREET_SUFFIX_MAP[lowerToken]);
+      // 3. Street Suffixes (only at the suffix position)
+      if (i === suffixIdx && (STREET_SUFFIX_MAP[lowerToken] || STREET_SUFFIX_MAP[lowerCore])) {
+        formattedTokens.push(STREET_SUFFIX_MAP[lowerToken] || STREET_SUFFIX_MAP[lowerCore]);
         continue;
       }
 
@@ -327,7 +424,11 @@ export function formatStreetAddress(rawAddress: string | null | undefined): stri
         formattedTokens.push(token.charAt(0).toUpperCase() + token.slice(1).toLowerCase());
       }
     }
-    formattedSegments.push(formattedTokens.join(" "));
+    const segResult = formattedTokens.join(" ");
+    // Collapse duplicate consecutive trailing segments (e.g. "Oceanside, CA, CA" -> "Oceanside, CA")
+    if (formattedSegments.length === 0 || formattedSegments[formattedSegments.length - 1].toLowerCase() !== segResult.toLowerCase()) {
+      formattedSegments.push(segResult);
+    }
   }
 
   let result = formattedSegments.join(", ");
@@ -336,10 +437,19 @@ export function formatStreetAddress(rawAddress: string | null | undefined): stri
 }
 
 /**
- * Standardizes city name capitalization and spacing.
+ * Standardizes city name capitalization and spacing, stripping any accidental trailing state/zip segments.
  */
 export function formatCityName(rawCity: string | null | undefined): string {
-  const clean = cleanWhitespace(rawCity);
+  let clean = cleanWhitespace(rawCity);
+  if (!clean) return "";
+
+  // Strip trailing state/zip comma segments (e.g. "Oceanside, CA" or "Oceanside, CA, CA" -> "Oceanside")
+  if (clean.includes(",")) {
+    const parts = clean.split(",").map(s => s.trim()).filter(Boolean);
+    clean = parts[0] || "";
+  }
+  // Also strip trailing 2-letter state code + optional zip if separated by space after comma removal
+  clean = clean.replace(/\s+\b(?:CA|California)\b(?:\s+\d{5}(?:-\d{4})?)?$/i, "").trim();
   if (!clean) return "";
 
   const words = clean.split(" ");
@@ -350,14 +460,28 @@ export function formatCityName(rawCity: string | null | undefined): string {
     const wLower = w.toLowerCase();
     if ((wLower === "de" || wLower === "del") && i > 0) {
       formattedWords.push(wLower);
-    } else if (["al", "el", "la", "las", "los", "san", "santa"].includes(wLower)) {
-      formattedWords.push(wLower.charAt(0).toUpperCase() + wLower.slice(1));
     } else {
       formattedWords.push(wLower.charAt(0).toUpperCase() + wLower.slice(1));
     }
   }
 
   return formattedWords.join(" ");
+}
+
+/**
+ * Standardizes US state names and 2-letter postal abbreviations (e.g. "california" -> "CA", "ca" -> "CA").
+ */
+export function formatStateCode(rawState: string | null | undefined): string {
+  const clean = cleanWhitespace(rawState).replace(/\.+$/, "");
+  if (!clean) return "";
+  const lower = clean.toLowerCase();
+  if (US_STATE_MAP[lower]) {
+    return US_STATE_MAP[lower];
+  }
+  if (/^[a-zA-Z]{2}$/.test(clean)) {
+    return clean.toUpperCase();
+  }
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
 }
 
 /**

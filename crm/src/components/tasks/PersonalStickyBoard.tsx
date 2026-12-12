@@ -14,29 +14,36 @@ import {
 } from 'lucide-react';
 import {
   PersonalTask,
-  TaskPriority,
-  WorkCategory,
   PRIORITY_OPTIONS,
   PRIORITY_WEIGHTS,
   PRIORITY_THEMES,
   formatDueDate,
   useUserCustomCategories,
   getCategoryStyle,
+  usePersonalTasks,
 } from '@/lib/personalTasksStore';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import { useBulkSelection } from '@/hooks/useBulkSelection';
+import { BulkSelectionBar } from '@/components/common/BulkSelectionBar';
+import { canDeleteStickyNote, type TaskAuthContext } from '@/utils/taskPermissions';
 import { CreatePersonalTaskModal } from '@/components/common/CreatePersonalTaskModal';
 import { PersonalTaskDetailModal } from '@/components/common/PersonalTaskDetailModal';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 
 interface PersonalStickyBoardProps {
   tasks: PersonalTask[];
-  onAddTask: (task: Omit<PersonalTask, 'id' | 'createdAt'>) => Promise<any>;
+  onAddTask: (task: Omit<PersonalTask, 'id' | 'createdAt'>) => Promise<unknown>;
   onUpdateTask: (id: string, updates: Partial<PersonalTask>) => Promise<void>;
   onToggleTask: (id: string) => Promise<void>;
   onTogglePin: (id: string) => Promise<void>;
   onDeleteTask: (id: string) => Promise<void>;
+  onBulkDeleteTasks?: (ids: string[]) => Promise<void>;
   completedCount: number;
   progressPercent: number;
+  searchQuery?: string;
+  viewMode?: 'table' | 'cards';
+  onViewModeChange?: (mode: 'table' | 'cards') => void;
 }
 
 export function PersonalStickyBoard({
@@ -46,16 +53,30 @@ export function PersonalStickyBoard({
   onToggleTask,
   onTogglePin,
   onDeleteTask,
+  onBulkDeleteTasks,
   completedCount,
   progressPercent,
+  searchQuery: externalSearchQuery = '',
+  viewMode = 'cards',
 }: PersonalStickyBoardProps) {
-  const { user } = useAuth();
+  const { user, isOwner, hasPermission, getScope } = useAuth();
+  const { bulkDeleteTasks } = usePersonalTasks();
+  const { toast } = useToast();
   const { categories: userCategories } = useUserCustomCategories(user?.id);
   const [selectedCategory, setSelectedCategory] = useState<'all' | string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery] = useState('');
+  const effectiveSearch = (externalSearchQuery || searchQuery).trim();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<PersonalTask | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<PersonalTask | null>(null);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+
+  const taskAuth = useMemo<TaskAuthContext>(
+    () => ({ userId: user?.id, isOwner, hasPermission, getScope }),
+    [user?.id, isOwner, hasPermission, getScope]
+  );
+  const canDelete = canDeleteStickyNote(taskAuth);
+  const effectiveBulkDelete = onBulkDeleteTasks ?? bulkDeleteTasks;
 
   const extraCategories = useMemo(() => {
     const customSet = new Set(userCategories.map((c) => c.toLowerCase()));
@@ -106,8 +127,8 @@ export function PersonalStickyBoard({
         ) {
           return false;
         }
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
+        if (effectiveSearch) {
+          const q = effectiveSearch.toLowerCase();
           const matchTitle = t.title.toLowerCase().includes(q);
           const matchNotes = (t.notes || '').toLowerCase().includes(q);
           const matchCategory = t.workCategory.toLowerCase().includes(q);
@@ -137,12 +158,43 @@ export function PersonalStickyBoard({
         const timeB = new Date(b.createdAt || 0).getTime();
         return timeB - timeA;
       });
-  }, [tasks, selectedCategory, searchQuery]);
+  }, [tasks, selectedCategory, effectiveSearch]);
+
+  const {
+    selectedIds,
+    selectedCount,
+    totalSelectableCount,
+    isAllSelected,
+    isPartiallySelected,
+    isSelected,
+    toggleOne,
+    toggleAll,
+    clearSelection,
+  } = useBulkSelection({
+    items: filteredTasks,
+    getId: (t) => t.id,
+    canSelect: () => canDelete,
+  });
+
+  const handleBulkDelete = async () => {
+    if (!canDelete || selectedIds.length === 0 || isBulkDeleting) return;
+    setIsBulkDeleting(true);
+    const count = selectedIds.length;
+    try {
+      await effectiveBulkDelete(selectedIds);
+      clearSelection();
+      toast.success(`Deleted ${count} sticky ${count === 1 ? 'note' : 'notes'}.`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to delete selected sticky notes.');
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-4 select-none">
       {/* 1. Header Card with Live Progress & Quick Add */}
-      <div className="p-4 rounded-3xl bg-white/90 dark:bg-slate-900/60 light-glass-panel border border-white/90 dark:border-white/10 shadow-2xs space-y-3">
+      <div className="p-4 rounded-3xl light-glass-panel glossy-sheen border border-white/90 dark:border-white/10 shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -168,7 +220,7 @@ export function PersonalStickyBoard({
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1878B8] via-[#0284c7] to-[#38bdf8] text-white font-black text-xs shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer border border-sky-300/60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#087CAE] via-[#0284c7] to-[#38bdf8] text-white font-black text-xs shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer border border-sky-300/60"
             >
               <Plus size={14} className="stroke-[3]" />
               <span>New Sticky Note</span>
@@ -182,7 +234,7 @@ export function PersonalStickyBoard({
           <div className="flex items-center gap-3 min-w-[240px]">
             <div className="flex-1 max-w-[200px] bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 rounded-full h-2 overflow-hidden shadow-inner">
               <div
-                className="bg-gradient-to-r from-[#1878B8] to-emerald-500 h-full rounded-full transition-all duration-500 ease-out"
+                className="bg-gradient-to-r from-[#087CAE] to-emerald-500 h-full rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -254,29 +306,188 @@ export function PersonalStickyBoard({
         </div>
       </div>
 
-      {/* 2. Sticky Notes Grid */}
+      {/* 2. Bulk Selection Bar + Sticky Notes Board / List */}
+      {canDelete && filteredTasks.length > 0 && (
+        <BulkSelectionBar
+          totalSelectableCount={totalSelectableCount}
+          selectedCount={selectedCount}
+          isAllSelected={isAllSelected}
+          isPartiallySelected={isPartiallySelected}
+          onToggleAll={toggleAll}
+          onClear={clearSelection}
+          onConfirmDelete={handleBulkDelete}
+          isDeleting={isBulkDeleting}
+          itemSingularLabel="sticky note"
+          itemPluralLabel="sticky notes"
+        />
+      )}
+
       {filteredTasks.length === 0 ? (
-        <div className="text-center py-16 px-4 rounded-3xl bg-white/60 dark:bg-slate-900/60 light-glass-panel border border-dashed border-slate-300 dark:border-slate-700">
+        <div className="text-center py-16 px-4 rounded-3xl light-glass-panel glossy-sheen border border-dashed border-slate-300 dark:border-slate-700">
           <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-[#0284c7] dark:text-sky-400 flex items-center justify-center mx-auto mb-3 border border-sky-200/80 dark:border-sky-800/60 shadow-2xs">
             <FileText size={22} />
           </div>
           <h4 className="font-bold text-sm text-slate-800 dark:text-white">No Sticky Notes Found</h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1 mb-4">
-            {searchQuery
+            {effectiveSearch
               ? 'No notes match your current search query. Try clearing the filter.'
               : 'Add your first personal reminder or to-do. It will instantly sync with your dashboard dock.'}
           </p>
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1878B8] hover:bg-sky-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#087CAE] hover:bg-sky-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
           >
             <Plus size={14} className="stroke-[3]" />
             <span>Create New Note</span>
           </button>
         </div>
+      ) : viewMode === 'table' ? (
+        <div className="light-glass-card rounded-2xl divide-y divide-slate-200/70 dark:divide-white/10 overflow-hidden border border-slate-200/80 dark:border-white/10">
+          {filteredTasks.map((task) => {
+            const currentPriority =
+              PRIORITY_OPTIONS.find((p) => p.id === task.priority) || PRIORITY_OPTIONS[2];
+            const currentCategoryStyle = getCategoryStyle(task.workCategory, userCategories);
+            const isPinned = task.isPinned || (task.sortOrder !== undefined && task.sortOrder < 0);
+            const formattedDue = formatDueDate(task.dueDate);
+            const selected = isSelected(task.id);
+            const noteText = (draftNotes[task.id] !== undefined ? draftNotes[task.id] : task.notes || '').trim();
+
+            return (
+              <div
+                key={task.id}
+                onClick={() => setSelectedTaskForDetail(task)}
+                className={[
+                  'px-4 py-3 flex items-center gap-3 transition-colors cursor-pointer group hover:bg-white/60 dark:hover:bg-slate-800/40',
+                  task.completed ? 'opacity-65' : '',
+                  selected ? 'bg-sky-50/70 dark:bg-sky-950/30' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {canDelete && (
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${task.title}`}
+                    checked={selected}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => toggleOne(task.id)}
+                    className="h-4 w-4 rounded border-slate-300 dark:border-white/20 text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0"
+                  />
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleTask(task.id);
+                  }}
+                  aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
+                  className={[
+                    'w-5 h-5 rounded-lg border flex items-center justify-center transition-all shrink-0 cursor-pointer',
+                    task.completed
+                      ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs'
+                      : 'border-slate-300 dark:border-slate-600 group-hover:border-[#087CAE] bg-white dark:bg-slate-900 text-transparent hover:bg-sky-50 dark:hover:bg-slate-800',
+                  ].join(' ')}
+                >
+                  <Check size={12} className="stroke-[3]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTogglePin(task.id);
+                  }}
+                  title={isPinned ? 'Unpin Note' : 'Pin to Top'}
+                  aria-label={isPinned ? 'Unpin Note' : 'Pin to Top'}
+                  className={[
+                    'p-1.5 rounded-lg transition-colors cursor-pointer shrink-0',
+                    isPinned
+                      ? 'text-amber-700 dark:text-amber-300 bg-amber-200/70 dark:bg-amber-950/60'
+                      : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5',
+                  ].join(' ')}
+                >
+                  <Pin size={12} className={isPinned ? 'fill-current' : ''} />
+                </button>
+
+                <div className="min-w-0 flex-1">
+                  <div
+                    className={[
+                      'font-bold text-xs truncate',
+                      task.completed
+                        ? 'line-through text-slate-400 dark:text-slate-500'
+                        : 'text-slate-900 dark:text-white group-hover:text-[#0284c7] dark:group-hover:text-sky-400',
+                    ].join(' ')}
+                  >
+                    {task.title}
+                  </div>
+                  {noteText && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                      {noteText}
+                    </p>
+                  )}
+                </div>
+
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                  {task.workCategory && task.workCategory.trim() && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border shadow-2xs ${currentCategoryStyle.badgeClass}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${currentCategoryStyle.dotClass}`} />
+                      {task.workCategory}
+                    </span>
+                  )}
+
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md border shadow-2xs shrink-0 inline-flex items-center gap-1 ${currentPriority.badgeClass}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${currentPriority.dotClass}`} />
+                    {currentPriority.label}
+                  </span>
+
+                  {formattedDue && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 shadow-2xs">
+                      {formattedDue}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedTaskForDetail(task);
+                    }}
+                    title="Edit Details"
+                    aria-label={`Edit ${task.title}`}
+                    className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  >
+                    <Edit3 size={13} />
+                  </button>
+
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTaskToDelete(task);
+                      }}
+                      title="Delete Note"
+                      aria-label={`Delete ${task.title}`}
+                      className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredTasks.map((task) => {
             const currentPriority =
               PRIORITY_OPTIONS.find((p) => p.id === task.priority) || PRIORITY_OPTIONS[2];
@@ -284,15 +495,20 @@ export function PersonalStickyBoard({
             const theme = PRIORITY_THEMES[task.priority] || PRIORITY_THEMES['normal'];
             const isPinned = task.isPinned || (task.sortOrder !== undefined && task.sortOrder < 0);
             const formattedDue = formatDueDate(task.dueDate);
+            const selected = isSelected(task.id);
 
             return (
               <div
                 key={task.id}
-                className={`p-4 pl-5 rounded-3xl border transition-all flex flex-col justify-between space-y-3 relative group ${
+                className={[
+                  'p-4 pl-5 rounded-3xl border transition-all flex flex-col justify-between space-y-3 relative group',
                   task.completed
                     ? 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-200/70 dark:border-white/5 opacity-70 hover:opacity-100 shadow-2xs'
-                    : `${theme.bg} ${theme.border} shadow-2xs hover:shadow-md hover:scale-[1.01]`
-                }`}
+                    : `${theme.bg} ${theme.border} shadow-2xs hover:shadow-md hover:scale-[1.01]`,
+                  selected ? 'ring-2 ring-sky-400/60' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 {/* Left colored priority accent stripe */}
                 <div
@@ -302,9 +518,20 @@ export function PersonalStickyBoard({
                 />
 
                 <div className="space-y-2.5">
-                  {/* Card Header: Checkbox + Title + Badges + Actions */}
+                  {/* Card Header: Selection Checkbox + Completion Checkbox + Title + Badges + Actions */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      {canDelete && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${task.title}`}
+                          checked={selected}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => toggleOne(task.id)}
+                          className="h-4 w-4 mt-1 rounded border-slate-300 dark:border-white/20 text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0"
+                        />
+                      )}
+
                       {/* Checkbox */}
                       <button
                         type="button"
@@ -316,7 +543,7 @@ export function PersonalStickyBoard({
                         className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-all shrink-0 mt-0.5 cursor-pointer ${
                           task.completed
                             ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs scale-105'
-                            : 'border-slate-300 dark:border-slate-600 group-hover:border-[#1878B8] bg-white dark:bg-slate-900 text-transparent hover:bg-sky-50 dark:hover:bg-slate-800'
+                            : 'border-slate-300 dark:border-slate-600 group-hover:border-[#087CAE] bg-white dark:bg-slate-900 text-transparent hover:bg-sky-50 dark:hover:bg-slate-800'
                         }`}
                       >
                         <Check size={12} className="stroke-[3]" />
@@ -398,19 +625,21 @@ export function PersonalStickyBoard({
                         <Edit3 size={12} />
                       </button>
 
-                      {/* Delete button */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setTaskToDelete(task);
-                        }}
-                        title="Delete Note"
-                        aria-label="Delete Note"
-                        className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                      >
-                        <Trash2 size={12} />
-                      </button>
+                      {/* Delete button (gated by canDeleteStickyNote) */}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTaskToDelete(task);
+                          }}
+                          title="Delete Note"
+                          aria-label="Delete Note"
+                          className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
                     </div>
                   </div>
 

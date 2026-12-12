@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Icon } from '@/components/shared/Icon';
-import { buildMetadata, buildLocalBusinessJsonLd } from '@/lib/seo/metadata';
+import { buildMetadata } from '@/lib/seo/metadata';
 import { GUIDES } from '@/lib/data/guides';
 import { Section, Container } from '@/components/shared/Container';
 import { SectionHeading } from '@/components/shared/SectionHeading';
@@ -17,16 +17,8 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function GuidesIndexPage() {
-  const localBusinessJsonLd = buildLocalBusinessJsonLd();
-
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
-      />
-
-      <Section className="pt-32 sm:pt-36 pb-20">
+    <Section className="pt-32 sm:pt-36 pb-20">
         <Container>
           <Breadcrumbs
             items={[
@@ -90,7 +82,14 @@ export default function GuidesIndexPage() {
                 <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-slate-400 mb-3">
-                      <span>Updated September 2026</span>
+                      <span>
+                        Updated{' '}
+                        {new Date(guide.updatedAt || guide.publishedAt).toLocaleDateString('en-US', {
+                          month: 'long',
+                          year: 'numeric',
+                          timeZone: 'UTC',
+                        })}
+                      </span>
                       <span>•</span>
                       <span>{guide.author.license}</span>
                     </div>
@@ -162,7 +161,6 @@ export default function GuidesIndexPage() {
             </div>
           </div>
         </Container>
-      </Section>
-    </>
+    </Section>
   );
 }

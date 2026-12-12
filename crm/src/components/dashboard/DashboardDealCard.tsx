@@ -11,18 +11,6 @@ export interface DashboardDealCardProps {
   canClaimLead: boolean;
   canReassignLead: boolean;
   isDark: boolean;
-  isEditingAddress?: boolean;
-  addressFormStreet?: string;
-  addressFormCity?: string;
-  addressFormZip?: string;
-  isSavingAddress?: boolean;
-  addressSaveError?: string | null;
-  onStreetChange?: (val: string) => void;
-  onCityChange?: (val: string) => void;
-  onZipChange?: (val: string) => void;
-  onStartEditAddress?: (deal: PipelineDealItem, e: React.SyntheticEvent) => void;
-  onCancelEditAddress?: (e?: React.SyntheticEvent) => void;
-  onSaveAddress?: (deal: PipelineDealItem, e: React.SyntheticEvent) => void;
   onDragStart: (cardId: string, colId: string) => void;
   onDragEnd: () => void;
   onClick: () => void;
@@ -30,6 +18,7 @@ export interface DashboardDealCardProps {
   onReassignLead: (card: DealCard) => void;
   onFollowUp: (card: DealCard) => void;
   getServiceBadgeClass: (color?: string) => string;
+  animationDelay?: number;
 }
 
 function DashboardDealCardComponent({
@@ -40,18 +29,6 @@ function DashboardDealCardComponent({
   canClaimLead,
   canReassignLead,
   isDark,
-  isEditingAddress,
-  addressFormStreet,
-  addressFormCity,
-  addressFormZip,
-  isSavingAddress,
-  addressSaveError,
-  onStreetChange,
-  onCityChange,
-  onZipChange,
-  onStartEditAddress,
-  onCancelEditAddress,
-  onSaveAddress,
   onDragStart,
   onDragEnd,
   onClick,
@@ -59,6 +36,7 @@ function DashboardDealCardComponent({
   onReassignLead,
   onFollowUp,
   getServiceBadgeClass,
+  animationDelay,
 }: DashboardDealCardProps) {
   // Adapt Dashboard DealCard to PipelineDealItem
   const dealItem: PipelineDealItem = {
@@ -124,18 +102,6 @@ function DashboardDealCardComponent({
       canClaimLead={canClaimLead}
       canReassignLead={canReassignLead}
       isDark={isDark}
-      isEditingAddress={isEditingAddress}
-      addressFormStreet={addressFormStreet}
-      addressFormCity={addressFormCity}
-      addressFormZip={addressFormZip}
-      isSavingAddress={isSavingAddress}
-      addressSaveError={addressSaveError}
-      onStreetChange={onStreetChange}
-      onCityChange={onCityChange}
-      onZipChange={onZipChange}
-      onStartEditAddress={onStartEditAddress}
-      onCancelEditAddress={onCancelEditAddress}
-      onSaveAddress={onSaveAddress}
       onSelectDeal={() => onClick()}
       onDragStart={(id, stageId) => onDragStart(id, stageId)}
       onDragEnd={onDragEnd}
@@ -143,6 +109,7 @@ function DashboardDealCardComponent({
       onReassignDeal={() => onReassignLead(card)}
       onFollowUpDeal={() => onFollowUp(card)}
       getServiceBadgeClass={getServiceBadgeClass}
+      animationDelay={animationDelay}
     />
   );
 }
@@ -179,16 +146,8 @@ function areDashboardDealCardPropsEqual(
   if (prev.isDark !== next.isDark) return false;
   if (prev.col.id !== next.col.id) return false;
   if (prev.col.accentColor !== next.col.accentColor) return false;
-  if (prev.isEditingAddress !== next.isEditingAddress) return false;
-  if (next.isEditingAddress) {
-    if (prev.addressFormStreet !== next.addressFormStreet) return false;
-    if (prev.addressFormCity !== next.addressFormCity) return false;
-    if (prev.addressFormZip !== next.addressFormZip) return false;
-    if (prev.isSavingAddress !== next.isSavingAddress) return false;
-    if (prev.addressSaveError !== next.addressSaveError) return false;
-  }
   return true;
 }
 
 export const DashboardDealCard = React.memo(DashboardDealCardComponent, areDashboardDealCardPropsEqual);
-export default DashboardDealCard;
+
