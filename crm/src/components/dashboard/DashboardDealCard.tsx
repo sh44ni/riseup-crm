@@ -76,6 +76,8 @@ function DashboardDealCardComponent({
     estimateTemplateKey: card.estimateTemplateKey,
     isContractSigned: card.isContractSigned,
     leadSource: card.leadSource,
+    attributedChannel: card.attributedChannel,
+    utmCampaign: card.utmCampaign,
     hoursUntilAutoMove: card.hoursUntilAutoMove,
   };
 
@@ -139,6 +141,8 @@ function areDashboardDealCardPropsEqual(
   if (prev.card.assignedToUserId !== next.card.assignedToUserId) return false;
   if (prev.card.assignedToName !== next.card.assignedToName) return false;
   if (prev.card.leadSource !== next.card.leadSource) return false;
+  if (prev.card.attributedChannel !== next.card.attributedChannel) return false;
+  if (prev.card.utmCampaign !== next.card.utmCampaign) return false;
   if (prev.canAdvanceStage !== next.canAdvanceStage) return false;
   if (prev.canViewFinances !== next.canViewFinances) return false;
   if (prev.canClaimLead !== next.canClaimLead) return false;

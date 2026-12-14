@@ -330,6 +330,7 @@ async def get_sales_pipeline(
             COALESCE(c.zip, l.zip) as zip,
             l.service_type,
             l.lead_source, l.lead_source_detail, COALESCE(l.lead_score, 0) as lead_score,
+            l.attributed_channel, l.utm_campaign,
             COALESCE(l.priority, 'cool') as priority, l.status, COALESCE(NULLIF(l.notes, ''), c.notes) as notes, c.notes as client_notes,
             c.status as client_status, c.client_category,
             COALESCE(l.pipeline_stage, 'stage_1_lead_gen') as pipeline_stage,

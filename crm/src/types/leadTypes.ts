@@ -21,6 +21,8 @@ export interface Lead {
   source: string;
   sourceLabel: string;
   leadSourceDetail?: string;
+  attributedChannel?: string | null;
+  utmCampaign?: string | null;
   isClaimed?: boolean;
   claimedBy?: string;
   createdByName?: string;

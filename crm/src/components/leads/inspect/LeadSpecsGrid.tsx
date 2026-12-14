@@ -202,8 +202,16 @@ export function LeadSpecsGrid({ lead, canViewFinances, onUpdateDealValue }: Lead
           <Globe size={12} className="text-slate-400 dark:text-slate-500" />
           <span>Lead Source Attribution</span>
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <LeadSourceBadge dealOrLead={lead} size="sm" />
+          {lead.attributedChannel === 'google_ads' && lead.utmCampaign && (
+            <span
+              className="max-w-[200px] truncate rounded-md bg-slate-200/70 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300"
+              title={lead.utmCampaign}
+            >
+              {lead.utmCampaign}
+            </span>
+          )}
           {lead.leadSourceDetail && (
             <span
               className="text-slate-600 dark:text-slate-300 font-semibold bg-slate-200/70 dark:bg-white/10 px-2 py-0.5 rounded-md text-[10px] max-w-[200px] truncate"

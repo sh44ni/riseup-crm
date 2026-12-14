@@ -424,6 +424,8 @@ function areDealCardPropsEqual(
   if (prev.deal.assignedToUserId !== next.deal.assignedToUserId) return false;
   if (prev.deal.estimator?.name !== next.deal.estimator?.name) return false;
   if (prev.deal.photosCount !== next.deal.photosCount) return false;
+  if (prev.deal.attributedChannel !== next.deal.attributedChannel) return false;
+  if (prev.deal.utmCampaign !== next.deal.utmCampaign) return false;
   if (prev.canAdvanceStage !== next.canAdvanceStage) return false;
   if (prev.canViewFinances !== next.canViewFinances) return false;
   if (prev.canClaimLead !== next.canClaimLead) return false;

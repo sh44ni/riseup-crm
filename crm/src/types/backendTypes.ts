@@ -55,6 +55,8 @@ export interface BackendLead {
   photo_count?: number;
   lead_source?: string | null;
   lead_source_detail?: string | null;
+  attributed_channel?: string | null;
+  utm_campaign?: string | null;
   source_type?: string | null;
   created_by_user_id?: number | null;
   created_by_name?: string | null;

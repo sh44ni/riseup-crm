@@ -30,6 +30,8 @@ export interface DealCard {
   followUpAt?: string | null;
   leadSource?: string;
   leadSourceDetail?: string;
+  attributedChannel?: string | null;
+  utmCampaign?: string | null;
   sourceType?: string;
   assignedToUserId?: number | null;
   assignedToName?: string | null;
@@ -334,6 +336,8 @@ export interface PipelineDealItem {
   score?: number;
   leadSource?: string;
   leadSourceDetail?: string;
+  attributedChannel?: string | null;
+  utmCampaign?: string | null;
   sourceType?: string;
   assignedToUserId?: number | null;
   assignedToName?: string | null;

@@ -32,6 +32,8 @@ export interface Lead {
   source: string; // 'website' | 'manual'
   sourceLabel: string;
   leadSourceDetail?: string;
+  attributedChannel?: string | null;
+  utmCampaign?: string | null;
   isClaimed?: boolean;
   claimedBy?: string;
   createdByName?: string;
@@ -285,6 +287,8 @@ function backendLeadToLead(raw: BackendLead): Lead {
     source: sourceInfo.source,
     sourceLabel: sourceInfo.label,
     leadSourceDetail: raw.lead_source_detail || undefined,
+    attributedChannel: raw.attributed_channel,
+    utmCampaign: raw.utm_campaign,
     isClaimed: sourceInfo.isClaimed,
     claimedBy: sourceInfo.claimedBy,
     createdByName: raw.created_by_name || undefined,
